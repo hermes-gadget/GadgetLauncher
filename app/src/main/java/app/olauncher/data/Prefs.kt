@@ -144,6 +144,30 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(LOCK_MODE, false)
         set(value) = prefs.edit { putBoolean(LOCK_MODE, value).apply() }
 
+    // 0 = off, 1 = physical right, 2 = physical left.
+    var alphabetSide: Int
+        get() = prefs.getInt("ALPHABET_SIDE", 1).coerceIn(0, 2)
+        set(value) = prefs.edit { putInt("ALPHABET_SIDE", value.coerceIn(0, 2)) }
+
+    var alphabetHaptics: Boolean
+        get() = prefs.getBoolean("ALPHABET_HAPTICS", true)
+        set(value) = prefs.edit { putBoolean("ALPHABET_HAPTICS", value) }
+
+    var favouriteContrast: Boolean
+        get() = prefs.getBoolean("FAVOURITE_CONTRAST", false)
+        set(value) = prefs.edit { putBoolean("FAVOURITE_CONTRAST", value) }
+
+    var roomierFavourites: Boolean
+        get() = prefs.getBoolean("ROOMIER_FAVOURITES", false)
+        set(value) = prefs.edit { putBoolean("ROOMIER_FAVOURITES", value) }
+
+    fun favouriteGroup(slot: Int): Set<String> =
+        prefs.getStringSet("FAVOURITE_GROUP_$slot", emptySet()).orEmpty().toSet()
+
+    fun saveFavouriteGroup(slot: Int, packages: Set<String>) {
+        prefs.edit { putStringSet("FAVOURITE_GROUP_$slot", packages.toSet()) }
+    }
+
     var autoShowKeyboard: Boolean
         get() = prefs.getBoolean(AUTO_SHOW_KEYBOARD, true)
         set(value) = prefs.edit { putBoolean(AUTO_SHOW_KEYBOARD, value).apply() }

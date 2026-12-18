@@ -8,6 +8,10 @@ import android.text.Spannable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.InputMethodManager
@@ -46,6 +50,8 @@ class AppDrawerFragment : BaseFragment() {
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
+    private val useAlphabet get() = flag == Constants.FLAG_LAUNCH_APP && prefs.alphabetSide != 0
+    private var alphabetPositions = emptyMap<Char, Int>()
     private var currentAppList: List<AppModel>? = null
     private var currentPrivateSpaceApps: List<AppModel>? = null
     private var currentPrivateSpaceLocked: Boolean = true
@@ -75,6 +81,7 @@ class AppDrawerFragment : BaseFragment() {
         initViews()
         initSearch()
         initAdapter()
+        initAlphabet()
         initObservers()
         initClickListeners()
     }
@@ -107,6 +114,7 @@ class AppDrawerFragment : BaseFragment() {
             override fun onQueryTextChange(newText: String): Boolean {
                 try {
                     adapter.allowAutoLaunch = !isSearchComposing()
+                    if (newText.isNotBlank()) syncAlphabet()
                     adapter.filter.filter(newText)
                     binding.appRename.visibility =
                         if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
@@ -197,6 +205,7 @@ class AppDrawerFragment : BaseFragment() {
                 }
                 adapter.appFilteredList.removeAt(position)
                 adapter.notifyItemRemoved(position)
+                syncAlphabet()
                 adapter.appsList.remove(appModel)
 
                 val newSet = mutableSetOf<String>()
@@ -259,6 +268,63 @@ class AppDrawerFragment : BaseFragment() {
         else if (requireContext().isSystemAnimationsDisabled().not())
             binding.recyclerView.layoutAnimation =
                 AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_anim_from_bottom)
+    }
+
+    private fun initAlphabet() {
+        if (!useAlphabet) return
+        binding.search.queryHint = getString(R.string.drawer_search_apps)
+        // Use physical sides regardless of text/layout direction.
+        binding.drawerBody.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        binding.recyclerView.layoutDirection = resources.configuration.layoutDirection
+        val rail = binding.alphabetRail
+        val left = prefs.alphabetSide == 2
+        if (left) {
+            binding.drawerBody.removeView(rail)
+            binding.drawerBody.addView(rail, 0)
+        }
+        val minimumInset = (28 * resources.displayMetrics.density).toInt()
+        fun inset(px: Int) {
+            val lp = rail.layoutParams as LinearLayout.LayoutParams
+            val wanted = maxOf(minimumInset, px)
+            if ((if (left) lp.leftMargin else lp.rightMargin) != wanted) {
+                lp.leftMargin = if (left) wanted else 0
+                lp.rightMargin = if (left) 0 else wanted
+                rail.layoutParams = lp
+            }
+        }
+        inset(0)
+        ViewCompat.setOnApplyWindowInsetsListener(rail) { _, insets ->
+            val gestures = insets.getInsets(WindowInsetsCompat.Type.systemGestures())
+            inset(if (left) gestures.left else gestures.right)
+            insets
+        }
+        rail.haptics = prefs.alphabetHaptics
+        rail.jumpTo = { section ->
+            alphabetPositions[section]?.let { position ->
+                binding.search.hideKeyboard()
+                binding.search.clearFocus()
+                binding.recyclerView.stopScroll()
+                linearLayoutManager.scrollToPositionWithOffset(position, 0)
+            }
+        }
+        adapter.onVisibleAppsChanged = { syncAlphabet() }
+        syncAlphabet()
+    }
+
+    private fun syncAlphabet() {
+        val views = _binding ?: return
+        if (!useAlphabet || !views.search.query.isNullOrBlank()) {
+            views.alphabetRail.isVisible = false
+            return
+        }
+        // The Private Space divider terminates the index: never expose its labels via
+        // the rail. Use exactly the existing visible list rather than a second app query.
+        val hidden = prefs.hiddenApps
+        val labels = adapter.appFilteredList.takeWhile { it !is AppModel.PrivateSpaceHeader }
+            .map { if (it.appPackage.isEmpty() || "${it.appPackage}|${it.user}" in hidden) "" else it.appLabel }
+        alphabetPositions = AlphabetIndex.positions(labels)
+        views.alphabetRail.setSections(alphabetPositions.keys)
+        views.alphabetRail.isVisible = alphabetPositions.isNotEmpty()
     }
 
     private fun initObservers() {
@@ -350,7 +416,7 @@ class AppDrawerFragment : BaseFragment() {
                             binding.search.hideKeyboard()
                         else if (!recyclerView.canScrollVertically(-1))
                             if (!onTop && isRemoving.not())
-                                binding.search.showKeyboard(prefs.autoShowKeyboard)
+                                binding.search.showKeyboard(prefs.autoShowKeyboard && !useAlphabet)
                     }
                 }
             }
@@ -370,7 +436,7 @@ class AppDrawerFragment : BaseFragment() {
     override fun onStart() {
         super.onStart()
         cachedIsCjkKeyboard = null
-        binding.search.showKeyboard(prefs.autoShowKeyboard)
+        binding.search.showKeyboard(prefs.autoShowKeyboard && !useAlphabet)
     }
 
     override fun onStop() {
@@ -380,6 +446,7 @@ class AppDrawerFragment : BaseFragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        adapter.onVisibleAppsChanged = {}
         searchTextView = null
         _binding = null
     }

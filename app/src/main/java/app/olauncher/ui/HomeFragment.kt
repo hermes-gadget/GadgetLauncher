@@ -2,12 +2,15 @@ package app.olauncher.ui
 
 import android.app.admin.DevicePolicyManager
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.res.Configuration
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -18,11 +21,13 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import app.olauncher.MainViewModel
 import app.olauncher.R
@@ -34,6 +39,7 @@ import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.expandNotificationDrawer
 import app.olauncher.helper.getChangedAppTheme
+import app.olauncher.helper.getAppsList
 import app.olauncher.helper.getUserHandleFromString
 import app.olauncher.helper.isPackageInstalled
 import app.olauncher.helper.openAlarmApp
@@ -44,12 +50,14 @@ import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.showToast
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
 
+    private val defaultFavouriteColors = mutableMapOf<Int, android.content.res.ColorStateList>()
     private lateinit var prefs: Prefs
     private lateinit var viewModel: MainViewModel
     private lateinit var deviceManager: DevicePolicyManager
@@ -80,6 +88,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     override fun onResume() {
         super.onResume()
         populateHomeScreen(false)
+        updateThumbHome()
         viewModel.isOlauncherDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
@@ -132,14 +141,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.homeApp1 -> showAppList(Constants.FLAG_SET_HOME_APP_1, prefs.appName1.isNotEmpty(), true)
-            R.id.homeApp2 -> showAppList(Constants.FLAG_SET_HOME_APP_2, prefs.appName2.isNotEmpty(), true)
-            R.id.homeApp3 -> showAppList(Constants.FLAG_SET_HOME_APP_3, prefs.appName3.isNotEmpty(), true)
-            R.id.homeApp4 -> showAppList(Constants.FLAG_SET_HOME_APP_4, prefs.appName4.isNotEmpty(), true)
-            R.id.homeApp5 -> showAppList(Constants.FLAG_SET_HOME_APP_5, prefs.appName5.isNotEmpty(), true)
-            R.id.homeApp6 -> showAppList(Constants.FLAG_SET_HOME_APP_6, prefs.appName6.isNotEmpty(), true)
-            R.id.homeApp7 -> showAppList(Constants.FLAG_SET_HOME_APP_7, prefs.appName7.isNotEmpty(), true)
-            R.id.homeApp8 -> showAppList(Constants.FLAG_SET_HOME_APP_8, prefs.appName8.isNotEmpty(), true)
+            R.id.homeApp1 -> showFavouriteMenu(1)
+            R.id.homeApp2 -> showFavouriteMenu(2)
+            R.id.homeApp3 -> showFavouriteMenu(3)
+            R.id.homeApp4 -> showFavouriteMenu(4)
+            R.id.homeApp5 -> showFavouriteMenu(5)
+            R.id.homeApp6 -> showFavouriteMenu(6)
+            R.id.homeApp7 -> showFavouriteMenu(7)
+            R.id.homeApp8 -> showFavouriteMenu(8)
             R.id.clock -> {
                 showAppList(Constants.FLAG_SET_CLOCK_APP)
                 prefs.clockAppPackage = ""
@@ -171,6 +180,52 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             }
         }
         return true
+    }
+
+    private var favouriteDialog: AlertDialog? = null
+
+    private fun showFavouriteMenu(slot: Int) {
+        val name = prefs.getAppName(slot)
+        val flag = Constants.FLAG_SET_HOME_APP_1 + slot - 1
+        if (name.isBlank()) {
+            showAppList(flag, false, true)
+            return
+        }
+        val group = prefs.favouriteGroup(slot)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val apps = getAppsList(requireContext(), prefs, includeRegularApps = true, includeHiddenApps = false)
+                .filterIsInstance<AppModel.App>()
+                .filter { it.user == Process.myUserHandle() && it.appPackage != prefs.getAppPackage(slot) }
+                .distinctBy { it.appPackage }
+            val shortcuts = apps.filter { it.appPackage in group }
+            val entries = shortcuts.map { it.appLabel } + listOf(
+                getString(R.string.configure_favourite_group),
+                getString(R.string.change_favourite)
+            )
+            favouriteDialog?.dismiss()
+            favouriteDialog = AlertDialog.Builder(requireContext()).setTitle(name)
+                .setItems(entries.toTypedArray()) { _, index ->
+                    when {
+                        index < shortcuts.size -> viewModel.selectedApp(shortcuts[index], Constants.FLAG_LAUNCH_APP)
+                        index == shortcuts.size -> editFavouriteGroup(slot, apps, group)
+                        else -> showAppList(flag, true, true)
+                    }
+                }.show()
+        }
+    }
+
+    private fun editFavouriteGroup(slot: Int, apps: List<AppModel.App>, group: Set<String>) {
+        val selected = apps.map { it.appPackage in group }.toBooleanArray()
+        favouriteDialog = AlertDialog.Builder(requireContext())
+            .setTitle(R.string.configure_favourite_group)
+            .setMultiChoiceItems(apps.map { it.appLabel }.toTypedArray(), selected) { _, index, checked ->
+                selected[index] = checked
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                prefs.saveFavouriteGroup(slot, apps.filterIndexed { index, _ -> selected[index] }
+                    .map { it.appPackage }.toSet())
+            }.show()
     }
 
     private fun initObservers() {
@@ -311,6 +366,34 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         binding.tvScreenTime.layoutParams = params
         binding.tvScreenTime.setPadding(10.dpToPx())
+    }
+
+    private fun updateThumbHome() {
+        binding.openAlphabet.isVisible = prefs.alphabetSide != 0
+        val buttonParams = binding.openAlphabet.layoutParams as FrameLayout.LayoutParams
+        buttonParams.gravity = Gravity.BOTTOM or if (prefs.alphabetSide == 2) Gravity.LEFT else Gravity.RIGHT
+        binding.openAlphabet.layoutParams = buttonParams
+        binding.openAlphabet.setOnClickListener { showAppList(Constants.FLAG_LAUNCH_APP) }
+
+        val panel = binding.homeAppsLayout
+        panel.background = if (prefs.favouriteContrast) GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.TRANSPARENT, 0xAA000000.toInt(), Color.TRANSPARENT)
+        ) else null
+        val padding = resources.getDimensionPixelSize(R.dimen.home_app_padding_vertical) +
+            if (prefs.roomierFavourites) 4.dpToPx() else 0
+        listOf(binding.homeApp1, binding.homeApp2, binding.homeApp3, binding.homeApp4,
+            binding.homeApp5, binding.homeApp6, binding.homeApp7, binding.homeApp8).forEach {
+            it.setPadding(it.paddingLeft, padding, it.paddingRight, padding)
+            defaultFavouriteColors.putIfAbsent(it.id, it.textColors)
+            if (prefs.favouriteContrast) {
+                it.setTextColor(Color.WHITE)
+                it.setShadowLayer(2f, 0f, 1f, Color.BLACK)
+            } else {
+                it.setTextColor(defaultFavouriteColors.getOrPut(it.id) { it.textColors })
+                it.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+            }
+        }
     }
 
     private fun populateHomeScreen(appCountUpdated: Boolean) {
@@ -721,6 +804,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
+        favouriteDialog?.dismiss()
+        favouriteDialog = null
         super.onDestroyView()
         _binding = null
     }

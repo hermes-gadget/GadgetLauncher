@@ -59,6 +59,13 @@ class AppDrawerAdapter(
         }
     }
 
+    var onVisibleAppsChanged: () -> Unit = {}
+
+    override fun onCurrentListChanged(previousList: List<AppModel>, currentList: List<AppModel>) {
+        super.onCurrentListChanged(previousList, currentList)
+        onVisibleAppsChanged()
+    }
+
     private var autoLaunch = true
     private var isBangSearch = false
     private var autoLaunchedQuery: String? = null
@@ -164,6 +171,7 @@ class AppDrawerAdapter(
         try {
             if (itemCount == 1
                 && autoLaunch
+                && !query.isNullOrBlank()
                 && isBangSearch.not()
                 && flag == Constants.FLAG_LAUNCH_APP
                 && appFilteredList.isNotEmpty()

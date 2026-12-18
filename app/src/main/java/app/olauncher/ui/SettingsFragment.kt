@@ -17,6 +17,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
@@ -176,6 +177,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.aboutOlauncher.setOnClickListener(this)
         binding.moreFeatures.setOnClickListener(this)
         binding.autoShowKeyboard.setOnClickListener(this)
+        binding.thumbSettings.setOnClickListener { showThumbSettings() }
         binding.toggleLock.setOnClickListener(this)
         // Home button for recents feature disabled
         // binding.homeButtonRecents.setOnClickListener(this)
@@ -224,6 +226,43 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         viewModel.updateSwipeApps.observe(viewLifecycleOwner) {
             populateSwipeApps()
         }
+    }
+
+    private fun showThumbSettings() {
+        val labels = arrayOf(
+            getString(R.string.thumb_left),
+            getString(R.string.thumb_right),
+            getString(R.string.thumb_off),
+            getString(R.string.thumb_haptics),
+            getString(R.string.thumb_contrast),
+            getString(R.string.thumb_spacing)
+        )
+        val checks = booleanArrayOf(
+            prefs.alphabetSide == 2, prefs.alphabetSide == 1, prefs.alphabetSide == 0,
+            prefs.alphabetHaptics, prefs.favouriteContrast, prefs.roomierFavourites
+        )
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.thumb_settings)
+            .setMultiChoiceItems(labels, checks) { dialog, index, checked ->
+                if (index < 3) {
+                    checks[index] = true
+                    for (choice in 0..2) {
+                        checks[choice] = choice == index
+                        (dialog as AlertDialog).listView.setItemChecked(choice, checks[choice])
+                    }
+                } else checks[index] = checked
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                prefs.alphabetSide = when {
+                    checks[0] -> 2
+                    checks[1] -> 1
+                    else -> 0
+                }
+                prefs.alphabetHaptics = checks[3]
+                prefs.favouriteContrast = checks[4]
+                prefs.roomierFavourites = checks[5]
+            }.show()
     }
 
     // Popup menus

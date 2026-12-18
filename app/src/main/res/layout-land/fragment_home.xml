@@ -191,6 +191,20 @@
         android:layout_marginBottom="56dp"
         android:text="@string/swipe_up_for_apps" />
 
+    <TextView
+        android:id="@+id/openAlphabet"
+        style="@style/TextSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom|right"
+        android:layout_marginHorizontal="32dp"
+        android:layout_marginBottom="16dp"
+        android:gravity="center"
+        android:minWidth="48dp"
+        android:contentDescription="@string/open_alphabet"
+        android:text="@string/alphabet_short"
+        android:visibility="gone" />
+
     <!-- Set default launcher -->
     <TextView
         android:id="@+id/setDefaultLauncher"

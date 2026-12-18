@@ -41,3 +41,15 @@ Developer: [@tanujnotes](https://x.com/tanujnotes)
 ##
 
 Thank you!
+
+## One-handed fork preview
+
+- Tap **A–Z** from Home or swipe up. Drag the alphabet rail to a section,
+  then tap the app. Use **Search apps** to type instead.
+- Long-press an empty spot on Home → **One-handed app picker** to move or
+  hide the rail, toggle haptics, or adjust favourite spacing and contrast.
+- Long-press a configured favourite to edit its optional shortcut group.
+  Groups use visible apps in the current profile and never show app notifications.
+- The package remains `app.olauncher`. The preview uses a separate fork signing
+  key. Android cannot install it over an APK signed by another publisher.
+  Keep a backup of anything you need before switching installers.

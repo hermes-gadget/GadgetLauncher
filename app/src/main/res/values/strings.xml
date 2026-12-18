@@ -180,4 +180,17 @@
     <string name="invalid_shortcut">Invalid shortcut</string>
     <string name="shortcut_not_found">Shortcut not found</string>
     <string name="unable_to_open_shortcut">Unable to open shortcut</string>
+    <string name="alphabet_jump">Jump to a letter</string>
+    <string name="alphabet_short">A–Z</string>
+    <string name="open_alphabet">Browse apps A to Z</string>
+    <string name="drawer_search_apps">Search apps</string>
+    <string name="thumb_settings">One-handed app picker</string>
+    <string name="thumb_right">Right-hand rail</string>
+    <string name="thumb_left">Left-hand rail</string>
+    <string name="thumb_off">Hide alphabet rail</string>
+    <string name="thumb_haptics">Section haptics</string>
+    <string name="thumb_contrast">Wallpaper contrast behind favourites</string>
+    <string name="thumb_spacing">Roomier favourite rows</string>
+    <string name="configure_favourite_group">Edit shortcut group</string>
+    <string name="change_favourite">Change or rename favourite</string>
 </resources>
