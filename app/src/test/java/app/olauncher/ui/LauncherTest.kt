@@ -58,7 +58,6 @@ class LauncherTest {
     fun compactMonochromeKeepsFiveMeasuredRowsBesideTheButton() {
         val apps = listOf("Camera", "Phone", "Files", "Messaging", "Calendar").map { app(it) }
         Prefs(ctx).apply {
-            firstSettingsOpen = false
             hideSetDefaultLauncher = true
             saveFavourites(apps.map { Prefs.Favourite(null, it) })
         }

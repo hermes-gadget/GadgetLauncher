@@ -11,7 +11,6 @@ import android.os.Process
 import android.provider.Settings
 import android.view.Gravity
 import android.view.LayoutInflater
-import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
@@ -32,14 +31,13 @@ import app.olauncher.helper.createDialog
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideStatusBar
 import app.olauncher.helper.isAccessServiceEnabled
-import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isTablet
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
 import app.olauncher.helper.OlDialog
-import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
+import app.olauncher.helper.showLauncherSelector
 import app.olauncher.listener.DeviceAdmin
 
 class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
@@ -71,10 +69,21 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         checkAdminPermission()
 
         val ctx = requireContext()
-        binding.root.setBackgroundColor(if (ctx.dark) 0xf7091419.toInt() else 0xf7eef3f5.toInt())
-        for (link in listOf(binding.personalise, binding.privacy)) link.setTextColor(ctx.highlight)
-        binding.root.setPadding(0, ctx.px(30), 0, ctx.px(48))
-        binding.homeAppsNum.text = getString(R.string.number_value, prefs.homeAppsNum)
+        binding.settingsToolbar.setNavigationOnClickListener { findNavController().popBackStack() }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
+            val bars = insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            root.setPadding(bars.left, bars.top, bars.right, bars.bottom + ctx.px(24))
+            insets
+        }
+        binding.chooseWallpaper.setText(R.string.pick_wallpaper)
+        binding.dimSearch.isChecked = ctx.personal.getBoolean("dimSearch", false)
+        binding.dimSearch.setOnCheckedChangeListener { _, value ->
+            ctx.personal.edit { putBoolean("dimSearch", value) }
+        }
+        binding.accent.setOnClickListener { chooseAccent(ctx) { populateAccent() } }
+        populateAccent()
+        binding.homeAppsNum.text = getString(R.string.number_value, minOf(prefs.homeAppsNum, ctx.favouriteLimit))
         populateKeyboardText()
         populateScreenTimeOnOff()
         populateLockSettings()
@@ -92,7 +101,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     override fun onClick(view: View) {
         when (view.id) {
-            R.id.olauncherHiddenApps, R.id.hiddenApps -> showHiddenApps()
+            R.id.hiddenApps -> showHiddenApps()
             R.id.screenTimeOnOff -> {
                 val ctx = requireContext()
                 val enabled = ctx.personal.getBoolean("screenTime", false) && ctx.appUsagePermissionGranted()
@@ -109,27 +118,27 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 populateScreenTimeOnOff()
             }
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
-            R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
+            R.id.setLauncher -> requireActivity().showLauncherSelector()
             R.id.toggleLock -> toggleLockMode()
             R.id.autoShowKeyboard -> toggleKeyboardText()
             R.id.openSingleMatch -> {
                 prefs.openSingleMatch = !prefs.openSingleMatch
                 populateKeyboardText()
             }
-            R.id.homeAppsNum -> showHomeAppsNumMenu(view)
+            R.id.homeAppsNum -> showHomeAppsNumMenu()
             R.id.chooseWallpaper -> wallpaper.choose()
-            R.id.alignment -> showAlignmentMenu(view)
+            R.id.alignment -> showAlignmentMenu()
             R.id.statusBar -> toggleStatusBar()
-            R.id.dateTime -> showDateTimeMenu(view)
-            R.id.appThemeText -> showAppThemeMenu(view, showSystem = false)
+            R.id.dateTime -> showDateTimeMenu()
+            R.id.appThemeText -> showAppThemeMenu()
             R.id.textSizeValue -> showTextSizeDialog()
             R.id.boldFont -> toggleBoldFont()
 
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
 
-            R.id.personalise -> {
-                parentFragmentManager.setFragmentResult("personalise", Bundle())
+            R.id.personalise, R.id.fonts, R.id.editFavourites, R.id.homeWidgets -> {
+                parentFragmentManager.setFragmentResult("personalise", bundleOf("target" to view.id))
                 findNavController().popBackStack()
             }
             R.id.privacy -> about()
@@ -156,7 +165,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 requireContext().showToast(getString(R.string.alignment_changed))
             }
 
-            R.id.appThemeText -> showAppThemeMenu(view, showSystem = true)
             R.id.swipeLeftApp -> toggleSwipeLeft()
             R.id.swipeRightApp -> toggleSwipeRight()
             R.id.toggleLock -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -171,14 +179,16 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun initClickListeners() {
-        binding.olauncherHiddenApps.setOnClickListener(this)
+        binding.editFavourites.setOnClickListener(this)
+        binding.homeWidgets.setOnClickListener(this)
+        binding.fonts.setOnClickListener(this)
         binding.appInfo.setOnClickListener(this)
         binding.setLauncher.setOnClickListener(this)
         binding.personalise.setOnClickListener(this)
         binding.hiddenApps.setOnClickListener(this)
         binding.displayPrivateSpace.setOnClickListener {
             prefs.showPrivateSpace = !prefs.showPrivateSpace
-            binding.displayPrivateSpace.setText(if (prefs.showPrivateSpace) R.string.on else R.string.off)
+            binding.displayPrivateSpace.isChecked = prefs.showPrivateSpace
             viewModel.clearPrivateSpace()
             viewModel.getPrivateSpaceAppList()
         }
@@ -198,11 +208,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.boldFont.setOnClickListener(this)
 
         binding.privacy.setOnClickListener(this)
-        for (control in listOf(binding.displayPrivateSpace, binding.homeAppsNum, binding.autoShowKeyboard, binding.openSingleMatch, binding.dateTime,
+        for (control in listOf(binding.dimSearch, binding.accent, binding.displayPrivateSpace, binding.homeAppsNum, binding.autoShowKeyboard, binding.openSingleMatch, binding.dateTime,
             binding.alignment, binding.screenTimeOnOff, binding.chooseWallpaper, binding.statusBar,
             binding.appThemeText, binding.textSizeValue, binding.boldFont, binding.swipeLeftApp,
             binding.swipeRightApp, binding.toggleLock)) {
-            control.setTextColor(requireContext().highlight)
             val row = control.parent as ViewGroup
             val label = row.getChildAt(0) as android.widget.TextView
             label.labelFor = control.id
@@ -210,7 +219,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
 
         binding.alignment.setOnLongClickListener(this)
-        binding.appThemeText.setOnLongClickListener(this)
         binding.swipeLeftApp.setOnLongClickListener(this)
         binding.swipeRightApp.setOnLongClickListener(this)
         binding.toggleLock.setOnLongClickListener(this)
@@ -219,13 +227,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private val wallpaper = PersonalWallpaper(this)
 
     private fun initObservers() {
-        prefs.firstSettingsOpen = false
         viewModel.isOlauncherDefault.observe(viewLifecycleOwner) {
             binding.setLauncher.setText(if (it) R.string.change_default_launcher else R.string.set_as_default_launcher)
         }
         viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) { available ->
             binding.privateSpaceRow.visibility = if (available) View.VISIBLE else View.GONE
-            binding.displayPrivateSpace.setText(if (prefs.showPrivateSpace) R.string.on else R.string.off)
+            binding.displayPrivateSpace.isChecked = prefs.showPrivateSpace
         }
         viewModel.homeAppAlignment.observe(viewLifecycleOwner) {
             populateAlignment()
@@ -234,57 +241,69 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         viewModel.updateSwipeApps.observe(viewLifecycleOwner) { populateSwipeApps() }
     }
 
-    // Popup menus
-
-    private fun showHomeAppsNumMenu(anchor: View) {
-        anchor.showPopupMenu(
-            configure = { menu ->
-                for (num in 0..8) menu.add(Menu.NONE, num, num, num.toString())
-            }
-        ) { item -> updateHomeAppsNum(item.itemId) }
-    }
-
-    private fun showDateTimeMenu(anchor: View) {
-        anchor.showPopupMenu(R.menu.date_time) { item ->
-            when (item.itemId) {
-                R.id.dateTimeOn -> toggleDateTime(Constants.DateTime.ON)
-                R.id.dateTimeOff -> toggleDateTime(Constants.DateTime.OFF)
-                R.id.dateOnly -> toggleDateTime(Constants.DateTime.DATE_ONLY)
-                R.id.timeOnly -> toggleDateTime(Constants.DateTime.TIME_ONLY)
-            }
+    private fun populateAccent() {
+        val ctx = requireContext()
+        binding.accent.apply {
+            text = ctx.personal.accentName
+            val sample = swatch(ctx.personal.customAccent ?: ctx.personal.palette.accent)
+            sample.setBounds(0, 0, ctx.px(20), ctx.px(20))
+            compoundDrawablePadding = ctx.px(8)
+            setCompoundDrawablesRelative(sample, null, null, null)
+        }
+        binding.setLauncher.setTextColor(ctx.highlight)
+        for (toggle in listOf(binding.dimSearch, binding.autoShowKeyboard, binding.openSingleMatch,
+            binding.displayPrivateSpace, binding.screenTimeOnOff, binding.toggleLock, binding.statusBar, binding.boldFont)) {
+            val checked = intArrayOf(android.R.attr.state_checked)
+            val states = arrayOf(checked, intArrayOf())
+            toggle.trackTintList = android.content.res.ColorStateList(states,
+                intArrayOf(ctx.highlight, ctx.getColorFromAttr(com.google.android.material.R.attr.colorSurfaceVariant)))
+            toggle.thumbTintList = android.content.res.ColorStateList(states,
+                intArrayOf(ctx.getColor(R.color.settings_surface), ctx.getColor(R.color.settings_detail)))
         }
     }
 
-    private fun showAlignmentMenu(anchor: View) {
-        anchor.showPopupMenu(
-            R.menu.alignment,
-            configure = { menu ->
-                menu.findItem(R.id.alignmentBottom).setTitle(
-                    if (prefs.homeBottomAlignment) R.string.bottom_on else R.string.bottom_off
-                )
-            }
-        ) { item ->
-            when (item.itemId) {
-                R.id.alignmentLeft -> viewModel.updateHomeAlignment(Gravity.START)
-                R.id.alignmentCenter -> viewModel.updateHomeAlignment(Gravity.CENTER)
-                R.id.alignmentRight -> viewModel.updateHomeAlignment(Gravity.END)
-                R.id.alignmentBottom -> updateHomeBottomAlignment()
-            }
-        }
+    private fun select(title: Int, options: List<Pair<Int, String>>, current: Int, apply: (Int) -> Unit) {
+        HomeDialog(requireContext()).setTitle(title)
+            .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == current }) { d, i ->
+                d.dismiss()
+                apply(options[i].first)
+            }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    // "System" stays hidden unless the row is long pressed
-    private fun showAppThemeMenu(anchor: View, showSystem: Boolean) {
-        anchor.showPopupMenu(
-            R.menu.app_theme,
-            configure = { menu -> menu.findItem(R.id.themeSystem).isVisible = showSystem }
-        ) { item ->
-            when (item.itemId) {
-                R.id.themeLight -> updateTheme(AppCompatDelegate.MODE_NIGHT_NO)
-                R.id.themeDark -> updateTheme(AppCompatDelegate.MODE_NIGHT_YES)
-                R.id.themeSystem -> updateTheme(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+    private fun showHomeAppsNumMenu() {
+        val max = requireContext().favouriteLimit
+        select(R.string.apps_on_home_screen, (0..max).map { it to it.toString() },
+            minOf(max, prefs.homeAppsNum), ::updateHomeAppsNum)
+    }
+
+    private fun showDateTimeMenu() {
+        select(R.string.date_and_clock, listOf(
+            Constants.DateTime.AUTO to getString(R.string.clock_auto),
+            Constants.DateTime.ON to getString(R.string.date_and_clock),
+            Constants.DateTime.TIME_ONLY to getString(R.string.time_only),
+            Constants.DateTime.DATE_ONLY to getString(R.string.date_only),
+            Constants.DateTime.OFF to getString(R.string.off)
+        ), prefs.dateTimeVisibility, ::toggleDateTime)
+    }
+
+    private fun showAlignmentMenu() {
+        Actions(requireContext(), getString(R.string.home_layout_alignment)).apply {
+            row(getString(R.string.left)) { viewModel.updateHomeAlignment(Gravity.START) }
+            row(getString(R.string.center)) { viewModel.updateHomeAlignment(Gravity.CENTER) }
+            row(getString(R.string.right)) { viewModel.updateHomeAlignment(Gravity.END) }
+            divider()
+            row(getString(if (prefs.homeBottomAlignment) R.string.bottom_on else R.string.bottom_off)) {
+                updateHomeBottomAlignment()
             }
-        }
+        }.show()
+    }
+
+    private fun showAppThemeMenu() {
+        select(R.string.theme_mode, listOf(
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM to getString(R.string.system_default),
+            AppCompatDelegate.MODE_NIGHT_NO to getString(R.string.light),
+            AppCompatDelegate.MODE_NIGHT_YES to getString(R.string.dark)
+        ), prefs.appTheme, ::updateTheme)
     }
 
     // Dialogs
@@ -357,10 +376,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun populateStatusBar() {
         if (prefs.showStatusBar) {
             requireActivity().window.showStatusBar()
-            binding.statusBar.text = getString(R.string.on)
+            binding.statusBar.isChecked = true
         } else {
             requireActivity().window.hideStatusBar()
-            binding.statusBar.text = getString(R.string.off)
+            binding.statusBar.isChecked = false
         }
     }
 
@@ -373,6 +392,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun populateDateTime() {
         binding.dateTime.text = getString(
             when (prefs.dateTimeVisibility) {
+                Constants.DateTime.AUTO -> R.string.automatic
                 Constants.DateTime.DATE_ONLY -> R.string.date
                 Constants.DateTime.TIME_ONLY -> R.string.time_only
                 Constants.DateTime.ON -> R.string.on
@@ -407,6 +427,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun toggleLockMode() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             if (!isAccessServiceEnabled(requireContext())) {
+                populateLockSettings()
                 showAccessibilityDialog()
                 return
             }
@@ -472,8 +493,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         prefs.textSizeScale = pendingTextSizeScale
         pendingTextSizeScale = -1f
         val activity = activity ?: return
-        if (activity.isChangingConfigurations.not())
-            activity.recreate()
+        if (!activity.isChangingConfigurations) activity.recreate()
     }
 
     private fun toggleKeyboardText() {
@@ -507,11 +527,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateBoldFont() {
-        binding.boldFont.text = getString(if (prefs.boldFont) R.string.on else R.string.off)
+        binding.boldFont.isChecked = prefs.boldFont
     }
 
     override fun onResume() {
         super.onResume()
+        viewModel.isOlauncherDefault()
         checkAdminPermission()
         populateScreenTimeOnOff()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !isAccessServiceEnabled(requireContext())) {
@@ -522,17 +543,15 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun populateScreenTimeOnOff() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            if (requireContext().personal.getBoolean("screenTime", false) && requireContext().appUsagePermissionGranted()) binding.screenTimeOnOff.text = getString(R.string.on)
-            else binding.screenTimeOnOff.text = getString(R.string.off)
+            binding.screenTimeOnOff.isChecked = requireContext().personal.getBoolean("screenTime", false)
+                && requireContext().appUsagePermissionGranted()
         } else binding.screenTimeLayout.visibility = View.GONE
     }
 
     private fun populateKeyboardText() {
-        binding.openSingleMatch.setText(if (prefs.openSingleMatch) R.string.on else R.string.off)
-        if (prefs.autoShowKeyboard) binding.autoShowKeyboard.text = getString(R.string.on)
-        else binding.autoShowKeyboard.text = getString(R.string.off)
+        binding.openSingleMatch.isChecked = prefs.openSingleMatch
+        binding.autoShowKeyboard.isChecked = prefs.autoShowKeyboard
     }
-
 
     private fun updateHomeBottomAlignment() {
         if (viewModel.isOlauncherDefault.value != true) {
@@ -553,17 +572,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateLockSettings() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            binding.toggleLock.text = getString(
-                if (prefs.lockModeOn && isAccessServiceEnabled(requireContext())) R.string.on
-                else R.string.off
-            )
-        } else {
-            binding.toggleLock.text = getString(
-                if (prefs.lockModeOn) R.string.on
-                else R.string.off
-            )
-        }
+        binding.toggleLock.isChecked = prefs.lockModeOn &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || isAccessServiceEnabled(requireContext()))
     }
 
     private fun populateSwipeApps() {

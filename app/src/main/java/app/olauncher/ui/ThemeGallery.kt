@@ -52,7 +52,7 @@ internal class ThemeGallery(private val owner: Fragment, private val refresh: ()
     private fun Actions.themeRow(theme: Theme, local: Boolean = false) {
         val sample = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(theme.palette.accent)
+            setColor((theme.customAccent ?: theme.palette.accent))
         }
         val detail = theme.author.ifBlank { theme.icons.title }
         row("${theme.name}   ·   $detail", sample) { preview(theme, local) }
@@ -130,7 +130,7 @@ internal class ThemeGallery(private val owner: Fragment, private val refresh: ()
                 gravity = Gravity.CENTER_VERTICAL
                 minHeight = ctx.px(46)
                 compoundDrawablePadding = ctx.px(12)
-                val accent = theme.palette.accent
+                val accent = (theme.customAccent ?: theme.palette.accent)
                 val icon = when (theme.icons) {
                     IconStyle.ORIGINAL -> AppCompatResources.getDrawable(ctx, if (glyph == Glyph.CHAT)
                         android.R.drawable.sym_action_chat else android.R.drawable.ic_menu_camera)
@@ -148,7 +148,7 @@ internal class ThemeGallery(private val owner: Fragment, private val refresh: ()
         Actions(ctx, theme.name).apply {
             if (theme.author.isNotBlank()) note("By ${theme.author}")
             content(sample)
-            note("${theme.palette.title}   ·   ${theme.icons.title}   ·   ${theme.layout.title} clock\nYour apps, custom icons and wallpaper stay as they are.")
+            note("${theme.customAccent?.hexColour() ?: theme.palette.title}   ·   ${theme.icons.title}   ·   ${theme.layout.title} clock\nYour apps, custom icons and wallpaper stay as they are.")
             row("Apply theme") {
                 theme.applyTo(prefs)
                 prefs.edit { putString("themeName", theme.name) }

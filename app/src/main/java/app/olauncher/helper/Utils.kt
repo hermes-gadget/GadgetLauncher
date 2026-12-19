@@ -260,6 +260,13 @@ suspend fun getPrivateSpaceApps(
 }
 
 fun isOlauncherDefault(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val roles = context.getSystemService(android.app.role.RoleManager::class.java)
+        runCatching {
+            if (roles.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME))
+                return roles.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+        }
+    }
     val launcherPackageName = getDefaultLauncherPackage(context)
     return BuildConfig.APPLICATION_ID == launcherPackageName
 }

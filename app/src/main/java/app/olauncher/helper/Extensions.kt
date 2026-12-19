@@ -3,7 +3,6 @@ package app.olauncher.helper
 import android.app.Activity
 import android.app.AppOpsManager
 import android.app.SearchManager
-import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
@@ -57,13 +56,8 @@ fun View.showKeyboard(show: Boolean = true) {
 }
 
 fun Activity.showLauncherSelector() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !isOlauncherDefault(this)) {
-        val role = getSystemService(RoleManager::class.java)
-        if (role.isRoleAvailable(RoleManager.ROLE_HOME)) {
-            val opened = runCatching { startActivity(role.createRequestRoleIntent(RoleManager.ROLE_HOME)) }
-            if (opened.isSuccess) return
-        }
-    }
+    // Role requests launched without a result can be silently cancelled by Android.
+    // Go directly to the system Home app picker, also when changing away from us.
     runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
         .recoverCatching { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
         .onFailure { showToast(R.string.unable_to_open_app) }

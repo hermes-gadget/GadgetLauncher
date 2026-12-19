@@ -43,6 +43,7 @@ import app.olauncher.helper.openCalendar
 import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.showToast
+import app.olauncher.helper.showLauncherSelector
 import app.olauncher.listener.OnSwipeTouchListener
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -88,8 +89,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             binding.homeScroll.scrollTo(0, 0)
         }
         if (drawer != null) displayDrawer(true)
-        parentFragmentManager.setFragmentResultListener("personalise", viewLifecycleOwner) { _, _ ->
-            binding.root.post { if (isResumed) personalise() }
+        parentFragmentManager.setFragmentResultListener("personalise", viewLifecycleOwner) { _, data ->
+            binding.root.post {
+                if (!isResumed || _binding == null) return@post
+                when (data.getInt("target")) {
+                    R.id.editFavourites -> editFavourites()
+                    R.id.homeWidgets -> widgets.manageHome()
+                    R.id.fonts -> appearance.show()
+                    else -> personalise()
+                }
+            }
         }
         HomeAlerts.changed.observe(viewLifecycleOwner) { renderAlerts() }
     }
@@ -108,7 +117,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         when (view.id) {
             R.id.clock -> openClockApp()
             R.id.date -> openCalendarApp()
-            R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
+            R.id.setDefaultLauncher -> requireActivity().showLauncherSelector()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
 
             else -> {
@@ -165,7 +174,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 fitHomeRows()
                 if (viewModel.isOlauncherDefault.value != true) {
                     requireContext().showToast(R.string.set_as_default_launcher)
-                    findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
+                    openSettings()
                 }
             }
         }
@@ -173,16 +182,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun initObservers() {
-        if (prefs.firstSettingsOpen) {
-            binding.firstRunTips.visibility = View.VISIBLE
-            binding.setDefaultLauncher.visibility = View.GONE
-        } else binding.firstRunTips.visibility = View.GONE
-
         viewModel.refreshHome.observe(viewLifecycleOwner) {
             populateHomeScreen()
         }
         viewModel.isOlauncherDefault.observe(viewLifecycleOwner, Observer {
-            if (binding.firstRunTips.isVisible) return@Observer
             binding.setDefaultLauncher.isVisible = !it && !prefs.hideSetDefaultLauncher
             fitHomeRows()
         })
@@ -200,7 +203,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun initSwipeTouchListener() {
         val context = requireContext()
-        binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context))
+        binding.homeContent.setOnTouchListener(getSwipeGestureListener(context))
         binding.column.setOnTouchListener(getSwipeGestureListener(context))
         slots.forEachIndexed { index, row ->
             row.setOnTouchListener(getViewSwipeTouchListener(context, row) { popup(index + 1) })
@@ -212,6 +215,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun initClickListeners() {
+        binding.homeSettings.setOnClickListener { openSettings() }
         binding.clock.setOnClickListener(this)
         binding.date.setOnClickListener(this)
         binding.clock.setOnLongClickListener(this)
@@ -235,9 +239,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateDateTime() {
-        binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
-        binding.clock.isVisible = Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility)
-        binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
+        val mode = requireContext().effectiveDateTime(prefs)
+        binding.dateTimeLayout.isVisible = mode != Constants.DateTime.OFF
+        binding.clock.isVisible = Constants.DateTime.isTimeVisible(mode)
+        binding.date.isVisible = Constants.DateTime.isDateVisible(mode)
 
         val dateFormat = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
         var dateText = dateFormat.format(Date())
@@ -295,7 +300,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onStart() {
         super.onStart()
-        widgets.attach(binding.glance, binding.glanceBottom, ::panelAction) { briefing.render() }
+        widgets.attach(binding.glance, binding.glanceBottom, ::panelAction) {
+            populateHomeScreen()
+            briefing.render()
+        }
         tickJob = viewLifecycleOwner.lifecycleScope.launch {
             while (isActive) {
                 delay(60_000L - System.currentTimeMillis() % 60_000L)
@@ -344,6 +352,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private val personal get() = requireContext().personal
     internal var apps = emptyList<AppModel>()
         private set
+    internal val appCatalogue: androidx.lifecycle.LiveData<List<AppModel>> get() = viewModel.visibleApps
 
     internal fun favourite(n: Int): AppModel? {
         val folder = prefs.folderId(n)
@@ -369,12 +378,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun fitHomeRows() = with(binding) {
         val ctx = root.context
-        val hasFooter = firstRunTips.isVisible || setDefaultLauncher.isVisible ||
+        val hasFooter = setDefaultLauncher.isVisible || moreFavourites.isVisible ||
             prefs.homeAppsNum == 0 || ctx.stackIds(BOTTOM_STACK).isNotEmpty()
         val bottom = if (hasFooter) 106 else ctx.homeSpace.bottom
         homeScroll.setBottomSpace(bottom, 0)
-        // The column reserves 56dp for the alphabet. The button needs 74dp plus a small gap.
-        val extra = if (quick.isVisible && bottom < 106) ctx.px(26) else 0
+        // Reserve horizontal space for actions when the last rows share their vertical space.
+        val extra = if (bottom < 106) ctx.px(if (quick.isVisible) 78 else 26) else 0
         if (homeAppsLayout.paddingRight != extra) homeAppsLayout.setPadding(0, 0, extra, 0)
     }
 
@@ -383,6 +392,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         populateDateTime()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) populateScreenTime()
         binding.date.setTextColor(ctx.highlight)
+        binding.homeSettings.setColorFilter(ctx.ink)
+        binding.setDefaultLauncher.setTextColor(ctx.highlight)
         binding.clock.apply {
             val layout = personal.clockLayout
             val face = ctx.face(personal.getString("clock", "sans-serif-light"))
@@ -400,21 +411,42 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             textSize = layout.size * minOf(1f, available / width)
         }
         binding.quick.isVisible = !personal.getBoolean("hideButton", false)
-        fitHomeRows()
+        (binding.homeSettings.layoutParams as FrameLayout.LayoutParams).rightMargin =
+            ctx.px(if (binding.quick.isVisible) 76 else 20)
         styleButton()
         previewTint(personal.wallpaperTint)
         binding.rail.ink = ctx.ink
         binding.rail.accent = ctx.accent
         binding.rail.quietAtRest = personal.getBoolean("hideRail", false) && drawer == null
         binding.rail.invalidate()
-        val showAdd = !personal.getBoolean("hideAdd", false) ||
-            (1..prefs.homeAppsNum).none { prefs.hasFavourite(it) }
+        val limit = ctx.favouriteLimit
+        val chosen = (1..prefs.homeAppsNum).filter(prefs::hasFavourite)
+        val shown = chosen.take(limit)
+        val overflow = chosen.drop(limit)
+        binding.moreFavourites.apply {
+            isVisible = overflow.isNotEmpty()
+            text = getString(R.string.extra_count, overflow.size)
+            contentDescription = resources.getQuantityString(R.plurals.extra_favourites, overflow.size, overflow.size)
+            (layoutParams as FrameLayout.LayoutParams).rightMargin = ctx.px(if (binding.quick.isVisible) 132 else 76)
+            setTextColor(ctx.highlight)
+            setOnClickListener {
+                Actions(ctx, "More favourites").apply {
+                    for (slot in overflow) row(prefs.getAppName(slot)) { homeAppClicked(slot) }
+                    row("Edit favourites") { editFavourites() }
+                }.show()
+            }
+        }
+        (binding.setDefaultLauncher.layoutParams as FrameLayout.LayoutParams).apply {
+            rightMargin = ctx.px((if (binding.quick.isVisible) 132 else 76) + if (overflow.isEmpty()) 0 else 50)
+        }
+        fitHomeRows()
+        val showAdd = chosen.isEmpty() || (!personal.getBoolean("hideAdd", true) && chosen.size < limit)
         val spacing = ctx.px(ctx.favouriteSpacing)
         var add: TextView? = null
         slots.forEachIndexed { index, row ->
             val n = index + 1
             val occupied = prefs.hasFavourite(n) && prefs.getAppName(n).isNotBlank()
-            row.isVisible = n <= prefs.homeAppsNum && (occupied || showAdd && add == null)
+            row.isVisible = n <= prefs.homeAppsNum && (if (occupied) n in shown else showAdd && add == null)
             row.minHeight = spacing
             if (!row.isVisible) {
                 row.cancelIcon()
@@ -454,7 +486,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (suggestions.selected.isEmpty()) return
         val slots = 1..prefs.homeAppsNum
         val occupied = slots.mapNotNull { favourite(it)?.ref }.toSet() + listening.displayed
-        val ranked = suggestions.ranked(apps, occupied, slots.count { !prefs.hasFavourite(it) })
+        val free = minOf(box.context.favouriteLimit, prefs.homeAppsNum) - slots.count(prefs::hasFavourite)
+        if (free <= 0) return
+        val ranked = suggestions.ranked(apps, occupied, free)
         if (ranked.isEmpty()) return
         val ctx = requireContext()
         box.addView(TextView(ctx).apply {
@@ -491,7 +525,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun observeApps() {
-        viewModel.visibleApps.observe(viewLifecycleOwner) {
+        appCatalogue.observe(viewLifecycleOwner) {
             apps = it
             widgets.updateVisibility()
             refreshIndex()
@@ -523,12 +557,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             else -> "Search apps" to null
         }
         binding.quick.apply {
-            val dark = personal.getBoolean("darkButton", false)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(if (dark) 0xdf13181c.toInt() else ctx.accent)
-            }
-            val ink = if (dark) -1 else 0xff102025.toInt()
+            val ink = ctx.ink
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             setPadding(ctx.px(14))
             if (icon == null && app == null) {
@@ -559,6 +588,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
+    private fun openSettings() {
+        if (isResumed && findNavController().currentDestination?.id == R.id.mainFragment) {
+            findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
+        }
+    }
+
     private fun bindControls() {
         binding.rail.jump = { letter, released ->
             if (letter == HOME_MARK) {
@@ -579,9 +614,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             true
         }
         binding.quick.setOnLongClickListener {
-            prefs.firstSettingsOpen = false
-            binding.firstRunTips.isVisible = false
-            fitHomeRows()
             personalise()
             true
         }
@@ -626,17 +658,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun editFavourites() = FavouriteEditor(this) {
-        prefs.firstSettingsOpen = false
-        binding.firstRunTips.isVisible = false
-        binding.setDefaultLauncher.isVisible = viewModel.isOlauncherDefault.value == false && !prefs.hideSetDefaultLauncher
         populateHomeScreen()
     }.show()
 
     private fun personalise() {
         Actions(requireContext(), "Personalise").apply {
-            row("Edit favourites", Glyph.STAR) { editFavourites() }
+            row(getString(R.string.edit_favourites), Glyph.STAR) { editFavourites() }
             row("Home layout", Glyph.HOME) { HomeLayout(this@HomeFragment).show() }
-            row("Home widgets", Glyph.WIDGETS) { widgets.manageHome() }
+            row(getString(R.string.home_widgets), Glyph.WIDGETS) { widgets.manageHome() }
             row("Appearance", Glyph.PALETTE) { appearance.show() }
             row("Wallpaper", Glyph.PHOTO) { wallpaper.choose() }
             row("At a glance", Glyph.WEATHER) { briefing.settings() }
@@ -650,7 +679,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 }.show()
             }
             row("Focus and time reminders", Glyph.FOCUS) { focusSettings() }
-            row("Launcher settings", Glyph.SETTINGS) { findNavController().navigate(R.id.action_mainFragment_to_settingsFragment) }
+            row(getString(R.string.launcher_settings), Glyph.SETTINGS) { openSettings() }
         }.show()
     }
 
@@ -668,10 +697,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     internal fun pin(app: AppModel) {
-        val n = (1..8).firstOrNull { favourite(it)?.ref == app.ref }
-            ?: (1..8).firstOrNull { !prefs.hasFavourite(it) }
+        val limit = requireContext().favouriteLimit
+        val existing = (1..8).firstOrNull { favourite(it)?.ref == app.ref }
+        val n = existing ?: (1..8).firstOrNull { !prefs.hasFavourite(it) }
+            ?.takeIf { (1..8).count(prefs::hasFavourite) < limit }
         if (n == null) {
-            requireContext().showToast("All eight favourites are in use. Hold one to replace it.")
+            requireContext().showToast("All $limit favourites are in use. Hold one to replace it.")
             return
         }
         if (n > prefs.homeAppsNum) prefs.homeAppsNum = n
@@ -801,6 +832,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun displayDrawer(open: Boolean) {
+        binding.mainLayout.closeDrawer = if (open) ::closeDrawer else null
         binding.homeContent.isVisible = !open
         binding.liveDrawer.isVisible = open
         binding.rail.quietAtRest = !open && personal.getBoolean("hideRail", false)
@@ -822,6 +854,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     internal fun closeDrawer() {
         if (_binding == null || childFragmentManager.isStateSaved) return
         val child = drawer ?: return
+        child.hideSearchKeyboard()
         displayDrawer(false)
         childFragmentManager.beginTransaction().remove(child).commitNow()
     }
@@ -856,7 +889,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 deviceManager.lockNow()
             } catch (e: SecurityException) {
                 requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock), Toast.LENGTH_LONG)
-                findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
+                openSettings()
             } catch (e: Exception) {
                 requireContext().showToast(getString(R.string.launcher_failed_to_lock_device), Toast.LENGTH_LONG)
                 prefs.lockModeOn = false
@@ -922,11 +955,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         override fun onSwipeRight() = openSwipeRightApp()
         override fun onSwipeUp() = showAppList(Constants.FLAG_LAUNCH_APP)
         override fun onSwipeDown() = expandNotificationDrawer(requireContext())
-        override fun onLongClick() {
-            if (isResumed && findNavController().currentDestination?.id == R.id.mainFragment) {
-                findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
-            }
-        }
+        override fun onLongClick() = openSettings()
         override fun onDoubleClick() = doubleTapLock()
     }
 
@@ -939,6 +968,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onDestroyView() {
         super.onDestroyView()
+        binding.mainLayout.closeDrawer = null
         slots.forEach { it.cancelIcon() }
         binding.suggestions.children.filterIsInstance<TextView>().forEach { it.cancelIcon() }
         _binding = null

@@ -1,7 +1,6 @@
 package app.olauncher.ui
 
 import android.content.SharedPreferences
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.widget.SeekBar
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,15 +42,12 @@ internal class Appearance(private val home: HomeFragment, private val refresh: (
 
     fun show() {
         Actions(ctx, "Appearance").apply {
-            row("Themes   ·   Presets, files and community") { gallery.show() }
-            row("Accent   ·   ${prefs.palette.title}") {
-                Actions(ctx, "Accent").apply {
-                    for (palette in Palette.entries) {
-                        val sample = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(palette.accent) }
-                        row(palette.title, sample) { change { putInt("palette", palette.ordinal) } }
-                    }
-                }.show()
+            row("Accent colour   ·   ${prefs.accentName}", swatch(prefs.customAccent ?: prefs.palette.accent)) {
+                chooseAccent(ctx, refresh)
             }
+            row("Wallpaper tint   ·   ${prefs.wallpaperTint}%") { editTint() }
+            row("Themes   ·   Presets and saved themes") { gallery.show() }
+            divider()
             val pack = prefs.getString("iconPack", null)
             val label = pack?.let { IconPacks.activeLabel(ctx, it) }
             val iconTitle = if (pack == null) prefs.iconStyle.title else label ?: "Pack unavailable"
@@ -80,7 +76,7 @@ internal class Appearance(private val home: HomeFragment, private val refresh: (
             for ((key, title) in listOf("font" to "App font", "clock" to "Clock font")) {
                 val fonts = typefaces.toMutableMap()
                 if (ctx.fontFile.isFile) fonts["custom"] = "Imported"
-                val current = prefs.getString(key, if (key == "clock") "sans-serif-light" else "sans-serif")
+                val current = prefs.getString(key, LABEL_FONT)
                 row("$title   ·   ${fonts[current] ?: "Sans"}") {
                     choices(title, fonts.values.toList(), fonts.keys.indexOf(current)) { i ->
                         change { putString(key, fonts.keys.elementAt(i)) }
@@ -92,14 +88,13 @@ internal class Appearance(private val home: HomeFragment, private val refresh: (
                     importFont.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-opentype", "application/octet-stream"))
                 }.onFailure { ctx.showToast("No file picker available") }
             }
-            val size = prefs.getInt("size", 19)
+            val size = prefs.getInt("size", LABEL_SIZE)
             row("Label size   ·   $size sp") {
                 val sizes = (14..28).toList()
                 choices("Label size", sizes.map { "$it sp" }, sizes.indexOf(size)) { index ->
                     change { putInt("size", sizes[index]) }
                 }
             }
-            row("Wallpaper tint   ·   ${prefs.wallpaperTint}%") { editTint() }
         }.show()
     }
 
@@ -188,7 +183,7 @@ internal class Appearance(private val home: HomeFragment, private val refresh: (
             change { putString(key, source) }
         }
         fun Actions.glyph(glyph: Glyph) {
-            row(glyph.title, PersonalGlyph(ctx.accent, tile, glyph, label)) { assign("glyph:${glyph.name}") }
+            row(glyph.title, PersonalGlyph(ctx.highlight, tile, glyph, label)) { assign("glyph:${glyph.name}") }
         }
         Actions(ctx, "Icon for $label").apply {
             if (prefs.iconStyle == IconStyle.NONE) note("Your choice will appear when you turn icons on.")
@@ -197,7 +192,7 @@ internal class Appearance(private val home: HomeFragment, private val refresh: (
                 note("Suggested for this app")
                 suggestions.forEach { glyph(it) }
             }
-            row("Initial", PersonalGlyph(ctx.accent, true, null, label)) { assign("initial") }
+            row("Initial", PersonalGlyph(ctx.highlight, true, null, label)) { assign("initial") }
             row("All symbols") {
                 Actions(ctx, "Symbols").apply {
                     Glyph.entries.sortedBy { it.title }.forEach { glyph(it) }

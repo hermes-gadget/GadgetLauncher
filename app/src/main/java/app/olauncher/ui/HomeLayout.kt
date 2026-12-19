@@ -2,7 +2,6 @@ package app.olauncher.ui
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.graphics.Color
 import android.view.Gravity
 import androidx.core.content.edit
 import app.olauncher.data.AppModel
@@ -27,6 +26,18 @@ internal val Context.homeSpace: HomeSpace get() = with(resources.displayMetrics)
     HomeSpace((heightPixels / density).toInt())
 }
 
+// Both built-in panels already show the clock and date. Keep the layout
+// stable when swiping a mixed stack and honour explicit clock choices.
+internal fun Context.effectiveDateTime(prefs: Prefs): Int {
+    val mode = prefs.dateTimeVisibility
+    if (mode != Constants.DateTime.AUTO) return mode
+    return if (stackIds(HOME_STACK).any(::isPanel) || stackIds(BOTTOM_STACK).any(::isPanel))
+        Constants.DateTime.OFF else Constants.DateTime.ON
+}
+
+internal val Context.favouriteLimit: Int get() =
+    if (stackIds(HOME_STACK).isNotEmpty() || stackIds(BOTTOM_STACK).isNotEmpty()) 6 else 8
+
 internal val Context.favouriteSpacing: Int get() {
     if (personal.contains("spacing")) return personal.getInt("spacing", 54).coerceIn(48, 70)
     return if (hasMonochromeLayout) homeSpace.spacing else 54
@@ -43,8 +54,8 @@ internal class Monochrome(private val context: Context) {
     private val previous = context.getSharedPreferences("before_monochrome", Context.MODE_PRIVATE)
     val active get() = context.hasMonochromeLayout
     private val fields = listOf(
-        "palette", "font", "clock", "clockLayout", "size", "iconStyle", "iconPack", "tint", "tintAmount",
-        "panelInk", "panelAccent", "colourMarkers", "hideRail", "hideAdd", "darkButton",
+        "palette", "customAccent", "font", "clock", "clockLayout", "size", "iconStyle", "iconPack", "tint", "tintAmount",
+        "panelInk", "panelAccent", "colourMarkers", "hideRail", "hideAdd",
         "spacing", "iconSize", "widgetHeight", "widgetWidth", "widgetOffset", "widgetGap", "widgetBackground"
     )
 
@@ -79,7 +90,6 @@ internal class Monochrome(private val context: Context) {
         personal.edit {
             putBoolean("hideRail", true)
             putBoolean("hideAdd", true)
-            putBoolean("darkButton", true)
             putBoolean("colourMarkers", false)
             // Unset dimensions adapt to display size until manually overridden.
             remove("spacing")
@@ -120,11 +130,11 @@ internal class HomeLayout(private val home: HomeFragment) {
         val preset = Monochrome(ctx)
         Actions(ctx, "Home layout").apply {
             if (!preset.active) {
-                row("Use Monochrome", PersonalGlyph(Color.WHITE, false, Glyph.HOME, "")) {
+                row("Use Monochrome", PersonalGlyph(ctx.ink, false, Glyph.HOME, "")) {
                     preset.apply()
                     home.refreshHomeLayout()
                 }
-                note("Swipe between the weekday and weather. Outline icons, a dark button and a hidden alphabet leave room for your wallpaper. You can undo this here.")
+                note("Swipe between the weekday and weather. Outline icons and a hidden alphabet leave room for your wallpaper.")
             } else {
                 row("Restore previous layout") {
                     preset.restore()
@@ -133,7 +143,7 @@ internal class HomeLayout(private val home: HomeFragment) {
                 note("Restoring keeps your current favourites, wallpaper and Android widgets.")
             }
             fun toggle(key: String, hide: String, show: String) {
-                val hidden = prefs.getBoolean(key, false)
+                val hidden = prefs.getBoolean(key, key == "hideAdd")
                 row(if (hidden) show else hide) {
                     prefs.edit { putBoolean(key, !hidden) }
                     home.refreshHomeLayout()
@@ -142,12 +152,11 @@ internal class HomeLayout(private val home: HomeFragment) {
             toggle("hideRail", "Hide alphabet until touched", "Keep alphabet visible")
             toggle("hideAdd", "Hide Add favourite after setup", "Keep Add favourite visible")
             toggle("hideButton", "Hide button", "Show button")
-            toggle("darkButton", "Use a dark button", "Use accent on button")
             sizes(this, "Favourite spacing", "spacing", ctx.favouriteSpacing, listOf(48, 54, 56, 62, 70))
             sizes(this, "Icon size", "iconSize", 32, listOf(24, 29, 32, 36, 40, 44))
             val count = home.suggestions.selected.size
             row("Often used   ·   " + if (count == 0) "Off" else "$count selected") { suggestionSettings() }
-            note("With the button hidden, hold an empty space and choose Personalise in launcher settings.")
+            note("The settings gear stays available when search is hidden.")
         }.show()
     }
 

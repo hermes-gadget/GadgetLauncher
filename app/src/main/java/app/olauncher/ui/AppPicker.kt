@@ -3,12 +3,10 @@ package app.olauncher.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.ViewGroup
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -30,8 +28,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 internal class AppListSheet(private val ctx: Context, private val newFolder: (() -> Unit)? = null) {
     private val dialog = BottomSheetDialog(ctx).onHome(ctx)
     val heading = TextView(ctx).apply {
-        textSize = 17f
-        setTextColor(ctx.accent)
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+        setTextColor(ctx.ink)
         maxLines = 3
         ellipsize = TextUtils.TruncateAt.END
         ViewCompat.setAccessibilityHeading(this, true)
@@ -39,9 +37,18 @@ internal class AppListSheet(private val ctx: Context, private val newFolder: (()
     val search = EditText(ctx).apply {
         setHint(R.string.search_apps)
         setSingleLine()
-        setTextColor(Color.WHITE)
-        setHintTextColor(0xffadc1c4.toInt())
-        textSize = 19f
+        setTextColor(ctx.getColor(R.color.settings_ink))
+        setHintTextColor(ctx.getColor(R.color.settings_detail))
+        textSize = 16f
+        background = GradientDrawable().apply {
+            cornerRadius = ctx.px(26).toFloat()
+            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(ctx.ink, 20))
+        }
+        setPadding(ctx.px(18), 0, ctx.px(12), 0)
+        val glass = ctx.getDrawable(R.drawable.ic_quick)?.mutate()
+        glass?.setTint(ctx.getColor(R.color.settings_detail))
+        setCompoundDrawablesRelativeWithIntrinsicBounds(glass, null, null, null)
+        compoundDrawablePadding = ctx.px(12)
         minHeight = ctx.px(50)
     }
     val list = RecyclerView(ctx).apply {
@@ -53,9 +60,9 @@ internal class AppListSheet(private val ctx: Context, private val newFolder: (()
             }
         })
     }
-    private val empty = TextView(ctx).apply {
+    val empty = TextView(ctx).apply {
         setText(R.string.no_matching_apps)
-        setTextColor(Color.WHITE)
+        setTextColor(ctx.getColor(R.color.settings_ink))
         gravity = Gravity.CENTER
         textSize = 16f
         minHeight = ctx.px(80)
@@ -72,32 +79,27 @@ internal class AppListSheet(private val ctx: Context, private val newFolder: (()
             minimumHeight = ctx.px(48)
             addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        if (done != null) header.addView(TextView(ctx).apply {
+        if (done != null) header.addView(com.google.android.material.button.MaterialButton(ctx).apply {
             setText(R.string.finish_choosing)
             gravity = Gravity.CENTER
             minWidth = ctx.px(82)
             minHeight = ctx.px(48)
             textSize = 16f
-            setTextColor(0xff102025.toInt())
-            background = GradientDrawable().apply { cornerRadius = ctx.px(24).toFloat(); setColor(ctx.accent) }
+            setTextColor(ctx.getColor(R.color.settings_surface))
+            backgroundTintList = ColorStateList.valueOf(ctx.highlight)
             setOnClickListener { dismiss(); done() }
         })
         val panel = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(0xff152126.toInt())
-                val r = ctx.px(24).toFloat()
-                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            }
             setPadding(ctx.px(18), ctx.px(16), ctx.px(18), ctx.px(12))
-            addView(header, -1, -2)
+            addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.px(12) })
             if (newFolder == null) addView(search, -1, -2)
             else addView(LinearLayout(ctx).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(search, LinearLayout.LayoutParams(0, -2, 1f))
                 addView(TextView(ctx).apply {
                     setText(R.string.new_folder)
-                    setTextColor(ctx.accent)
+                    setTextColor(ctx.highlight)
                     gravity = Gravity.CENTER
                     setPadding(ctx.px(10), 0, ctx.px(4), 0)
                     minHeight = ctx.px(48)
@@ -123,8 +125,6 @@ internal class AppListSheet(private val ctx: Context, private val newFolder: (()
             onDismiss()
         }
         dialog.show()
-        dialog.findViewById<android.view.View>(com.google.android.material.R.id.design_bottom_sheet)
-            ?.setBackgroundColor(Color.TRANSPARENT)
         if (!Prefs(ctx).showStatusBar) dialog.window?.hideStatusBar()
     }
 }
@@ -169,13 +169,13 @@ private class AppChoices(
         val label = TextView(ctx).apply {
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END
-            setTextColor(Color.WHITE)
+            setTextColor(ctx.getColor(R.color.settings_ink))
         }
-        val check = CheckBox(ctx).apply {
+        val check = com.google.android.material.checkbox.MaterialCheckBox(ctx).apply {
             isVisible = saved != null
             isClickable = false
             isFocusable = false
-            buttonTintList = ColorStateList.valueOf(ctx.accent)
+            buttonTintList = ColorStateList.valueOf(ctx.highlight)
         }
         init {
             box.layoutParams = RecyclerView.LayoutParams(-1, -2)

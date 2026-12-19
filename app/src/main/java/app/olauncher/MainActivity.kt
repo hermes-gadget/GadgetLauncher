@@ -29,7 +29,6 @@ import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.hasBeenMinutes
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
-import app.olauncher.helper.showLauncherSelector
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -86,7 +85,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         viewModel.retireWallpaperFeed()
-        initObservers(viewModel)
         registerShortcutCallback()
 
         observeProfiles()
@@ -197,10 +195,6 @@ class MainActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
-    }
-
-    private fun initObservers(viewModel: MainViewModel) {
-        viewModel.resetLauncherLiveData.observe(this) { showLauncherSelector() }
     }
 
     private fun backToHomeScreen() {

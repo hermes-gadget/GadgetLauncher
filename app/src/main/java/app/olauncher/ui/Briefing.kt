@@ -44,8 +44,9 @@ internal class Briefing(
     fun settings() {
         Actions(ctx, "At a glance").apply {
             val base = Prefs(ctx)
-            val clock = DateTime.isTimeVisible(base.dateTimeVisibility)
-            val date = DateTime.isDateVisible(base.dateTimeVisibility)
+            val mode = ctx.effectiveDateTime(base)
+            val clock = DateTime.isTimeVisible(mode)
+            val date = DateTime.isDateVisible(mode)
             fun change(time: Boolean, day: Boolean) {
                 base.dateTimeVisibility = DateTime.visible(time, day)
                 owner.refreshHomeLayout()

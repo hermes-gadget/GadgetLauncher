@@ -84,6 +84,7 @@
             android:layout_gravity="bottom|right"
             android:layout_marginRight="20dp"
             android:layout_marginBottom="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/search_apps"
             android:src="@drawable/ic_quick"
             android:visibility="gone" />

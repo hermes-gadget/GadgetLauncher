@@ -15,7 +15,7 @@ internal fun <D : Dialog> D.onHome(owner: Context): D = apply {
     (owner as? MainActivity)?.overlays?.add(this)
 }
 
-internal class HomeDialog(private val owner: Context) : AlertDialog.Builder(owner) {
+internal class HomeDialog(private val owner: Context) : com.google.android.material.dialog.MaterialAlertDialogBuilder(owner) {
     override fun create(): AlertDialog = super.create().onHome(owner)
 }
 

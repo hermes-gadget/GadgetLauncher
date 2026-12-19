@@ -23,8 +23,21 @@ import kotlinx.coroutines.*
 internal val Context.personal get() = getSharedPreferences("personal", Context.MODE_PRIVATE)
 internal val Context.dark get() = getColorFromAttr(R.attr.primaryColor) == android.graphics.Color.WHITE
 internal val Context.ink get() = if (dark) -1 else 0xff102025.toInt()
-internal val Context.accent get() = personal.palette.accent
-internal val Context.highlight get() = if (dark) accent else personal.palette.onLight
+internal val Context.accent get() = personal.customAccent?.readableAccent(true) ?: personal.palette.accent
+internal val Context.highlight get() = personal.customAccent?.readableAccent(dark)
+    ?: if (dark) personal.palette.accent else personal.palette.onLight
+
+// Keep the chosen RGB value, adjusting only its displayed tone for legibility.
+internal fun Int.readableAccent(dark: Boolean): Int {
+    val surface = if (dark) 0xff222327.toInt() else 0xfffafafa.toInt()
+    val toward = if (dark) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+    for (i in 0..20) {
+        val tone = androidx.core.graphics.ColorUtils.blendARGB(this, toward, i / 20f)
+        if (androidx.core.graphics.ColorUtils.calculateContrast(tone, surface) >= 4.5) return tone
+    }
+    return toward
+}
+
 internal fun Context.px(value: Int) = (value * resources.displayMetrics.density).toInt()
 /** The basic layout already reserves 32dp for gesture navigation and a 12dp button gap.
  * Make extra room on three-button devices. Avoid stretching the wallpaper background. */
@@ -85,8 +98,8 @@ internal fun TextView.styleRow(app: AppModel?, size: Int, label: String = app?.a
     setCompoundDrawablesRelative(null, null, null, null)
     val prefs = context.personal
     val settings = Prefs(context)
-    setTypeface(context.face(prefs.getString("font", "sans-serif")), if (settings.boldFont) Typeface.BOLD else Typeface.NORMAL)
-    textSize = prefs.getInt("size", 19).toFloat()
+    setTypeface(context.face(prefs.getString("font", LABEL_FONT)), if (settings.boldFont) Typeface.BOLD else Typeface.NORMAL)
+    textSize = prefs.getInt("size", LABEL_SIZE).toFloat()
     val style = prefs.iconStyle
     if (app == null || app.appPackage.isEmpty() || style == IconStyle.NONE) return
     val pkg = app.appPackage
@@ -161,19 +174,17 @@ internal class Actions(private val context: Context, title: String) {
     private val dialog = BottomSheetDialog(context).onHome(context)
     private val column = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(0xff152126.toInt())
-            val r = context.px(24).toFloat()
-            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-        }
-        setPadding(context.px(18), context.px(12), context.px(18), context.px(32))
+        setPadding(context.px(16), 0, context.px(16), context.px(24))
     }
 
     init {
+        column.addView(com.google.android.material.bottomsheet.BottomSheetDragHandleView(dialog.context),
+            LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
         column.addView(TextView(context).apply {
             text = title
-            setTextColor(context.accent)
-            textSize = 22f
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge)
+            setTextColor(context.getColor(R.color.settings_ink))
+            ViewCompat.setAccessibilityHeading(this, true)
             gravity = Gravity.CENTER_VERTICAL
             minHeight = context.px(60)
             setPadding(context.px(8), 0, context.px(8), 0)
@@ -183,7 +194,7 @@ internal class Actions(private val context: Context, title: String) {
     fun content(view: android.view.View) { column.addView(view, -1, -2) }
 
     fun divider() {
-        column.addView(View(context).apply { setBackgroundColor(0x26c2d8d9) },
+        column.addView(com.google.android.material.divider.MaterialDivider(context),
             LinearLayout.LayoutParams(-1, context.px(1)).apply {
                 setMargins(context.px(8), context.px(8), context.px(8), context.px(8))
             })
@@ -192,26 +203,37 @@ internal class Actions(private val context: Context, title: String) {
     fun note(label: CharSequence) {
         content(TextView(context).apply {
             text = label
-            setTextColor(0xffbdd0d2.toInt())
-            textSize = 14f
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+            setTextColor(context.getColor(R.color.settings_detail))
             setPadding(context.px(8), context.px(4), context.px(8), context.px(12))
         })
     }
 
+    private fun supportingText(label: CharSequence): CharSequence {
+        if (label !is String) return label
+        val split = label.split("   ·   ", limit = 2)
+        if (split.size == 1) return label
+        return android.text.SpannableString(split.joinToString("\n")).apply {
+            val start = split.first().length + 1
+            setSpan(android.text.style.RelativeSizeSpan(.875f), start, length, 0)
+            setSpan(android.text.style.ForegroundColorSpan(context.getColor(R.color.settings_detail)), start, length, 0)
+        }
+    }
+
     fun row(label: CharSequence, glyph: Glyph, action: () -> Unit) {
-        row(label, PersonalGlyph(context.accent, false, glyph, ""), action)
+        row(label, PersonalGlyph(context.highlight, false, glyph, ""), action)
     }
 
     fun row(label: CharSequence, icon: android.graphics.drawable.Drawable? = null, action: () -> Unit) {
         content(TextView(context).apply {
-            text = label
-            setTextColor(-1)
-            textSize = 17f
-            minHeight = context.px(52)
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
+            setTextColor(context.getColor(R.color.settings_ink))
+            text = supportingText(label)
+            minHeight = context.px(if ('\n' in text) 72 else 56)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(context.px(8), context.px(6), context.px(8), context.px(6))
             if (icon != null) {
-                icon.setBounds(0, 0, context.px(28), context.px(28))
+                icon.setBounds(0, 0, context.px(24), context.px(24))
                 compoundDrawablePadding = context.px(16)
                 setCompoundDrawablesRelative(icon, null, null, null)
             }
@@ -230,8 +252,7 @@ internal class Actions(private val context: Context, title: String) {
             dialog.setContentView(androidx.core.widget.NestedScrollView(context).apply { addView(column) })
         }
         dialog.setOnShowListener {
-            dialog.findViewById<android.view.View>(com.google.android.material.R.id.design_bottom_sheet)
-                ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            dialog.behavior.skipCollapsed = true
             dialog.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
         }
         dialog.show()

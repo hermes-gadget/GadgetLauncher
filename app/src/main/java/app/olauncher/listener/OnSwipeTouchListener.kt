@@ -12,6 +12,7 @@ internal open class OnSwipeTouchListener(context: Context, private val target: V
     private val threshold = 44 * context.resources.displayMetrics.density
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var startX = 0f
+    private var fromEdge = false
     private var startY = 0f
     private var handled = false
     private var touched: View? = null
@@ -41,6 +42,8 @@ internal open class OnSwipeTouchListener(context: Context, private val target: V
         val action = event.actionMasked
         if (action == MotionEvent.ACTION_DOWN) {
             startX = event.x
+            val edge = 32 * view.resources.displayMetrics.density
+            fromEdge = event.rawX < edge || event.rawX > view.rootView.width - edge
             startY = event.y
             touched = view
             handled = false
@@ -58,7 +61,7 @@ internal open class OnSwipeTouchListener(context: Context, private val target: V
             touched = null
             if (!handled && action == MotionEvent.ACTION_UP) {
                 when {
-                    abs(dx) > abs(dy) && abs(dx) > threshold -> if (dx > 0) onSwipeRight() else onSwipeLeft()
+                    !fromEdge && abs(dx) > abs(dy) && abs(dx) > threshold -> if (dx > 0) onSwipeRight() else onSwipeLeft()
                     abs(dy) > abs(dx) && abs(dy) > threshold -> if (dy > 0) onSwipeDown() else onSwipeUp()
                 }
             }

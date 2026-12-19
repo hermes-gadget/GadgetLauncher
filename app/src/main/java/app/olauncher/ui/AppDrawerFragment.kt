@@ -39,6 +39,7 @@ class AppDrawerFragment : BaseFragment() {
     private var apps = emptyList<AppModel>()
     private var filtered = emptyList<AppModel>()
     private var letter: String? = null
+    private var pendingSection = RecyclerView.NO_POSITION
     private var previewing = false
     private var searchMode = false
     private var revealPrivateApps = false
@@ -55,11 +56,10 @@ class AppDrawerFragment : BaseFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val ctx = requireContext()
         prefs = Prefs(ctx)
-        view.setBackgroundColor(when {
-            ctx.dark && quiet -> 0x5c090d11
-            ctx.dark -> 0xc511191e.toInt()
-            else -> 0xdeffffff.toInt()
-        })
+        // The embedded drawer already sits over Home's chosen wallpaper tint.
+        if (home == null || ctx.personal.getBoolean("dimSearch", false)) {
+            view.setBackgroundColor(if (ctx.dark) 0x99000000.toInt() else 0xb3ffffff.toInt())
+        }
         val drawer = binding
         view.launcherInsets { extra, keyboard ->
             drawer.drawerButton.setBottomSpace(44, extra)
@@ -69,18 +69,14 @@ class AppDrawerFragment : BaseFragment() {
         }
         binding.drawerButton.apply {
             isVisible = home != null
-            val dark = ctx.personal.getBoolean("darkButton", false)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(if (dark) 0xf523292e.toInt() else ctx.accent)
-            }
-            setColorFilter(if (dark) -1 else 0xff102025.toInt())
+            setColorFilter(ctx.ink)
             setOnClickListener { startSearch() }
         }
         binding.drawerHeader.isVisible = !quiet
         binding.rail.ink = ctx.ink
         binding.rail.accent = ctx.accent
-        binding.rail.jump = { selected, _ -> jumpTo(selected) }
+        binding.rail.jump = { selected, released -> jumpTo(selected, preview = !released) }
+        binding.rail.cancelled = ::endPreview
         binding.folders.isVisible = home != null
         binding.folders.setColorFilter(ctx.highlight)
         binding.folders.setOnClickListener { home?.folders?.manage() }
@@ -89,6 +85,18 @@ class AppDrawerFragment : BaseFragment() {
             adapter = this@AppDrawerFragment.adapter
             itemAnimator = null
             layoutManager = object : LinearLayoutManager(ctx) {
+                override fun onLayoutChildren(recycler: RecyclerView.Recycler, state: RecyclerView.State) {
+                    // The first drag creates the drawer before it has a height. Set
+                    // the anchor in this pass, before rows are laid out. A scroll
+                    // requested from a layout listener can wait until finger-up.
+                    if (!state.isPreLayout && height > 0 && pendingSection != RecyclerView.NO_POSITION) {
+                        if (letter != null && pendingSection in 0 until state.itemCount)
+                            scrollToPositionWithOffset(pendingSection, height / 5)
+                        pendingSection = RecyclerView.NO_POSITION
+                    }
+                    super.onLayoutChildren(recycler, state)
+                }
+
                 override fun scrollVerticallyBy(dy: Int, recycler: RecyclerView.Recycler, state: RecyclerView.State): Int {
                     val scroll = super.scrollVerticallyBy(dy, recycler, state)
                     if (dy - scroll < -ctx.px(12) && scrollState == RecyclerView.SCROLL_STATE_DRAGGING) {
@@ -141,6 +149,9 @@ class AppDrawerFragment : BaseFragment() {
         binding.search.setOnQueryTextFocusChangeListener { _, focused ->
             if (_binding != null && isAdded && home != null && searchMode != focused) {
                 searchMode = focused
+                // A swipe across the unused edge can end on the drawer's
+                // background. Keep the keyboard attached to the search field.
+                binding.root.isFocusableInTouchMode = !focused
                 letter = null
                 adapter.highlight(-1)
                 filter(binding.search.query.toString(), resetScroll = true)
@@ -284,10 +295,15 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     internal fun jumpTo(target: String, preview: Boolean = false) {
+        // Lifting a finger reveals neighbouring rows without moving the list,
+        // even when LinearLayoutManager clamped the preview at the start or end.
+        val release = previewing && !preview && letter == target
         letter = target
         if (!preview) endPreview()
+        if (release) return
         previewing = preview
         val position = adapter.currentList.indexOfFirst { section(it.app.appLabel) == target }
+        pendingSection = position
         if (position < 0) return
         val list = binding.recyclerView
         if (preview) {
@@ -296,8 +312,7 @@ class AppDrawerFragment : BaseFragment() {
         }
         adapter.highlight(position)
         list.stopScroll()
-        val offset = if (preview) list.height / 5 else 0
-        (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(position, offset)
+        list.requestLayout()
     }
 
     private fun open(app: AppModel) {
@@ -400,8 +415,12 @@ class AppDrawerFragment : BaseFragment() {
         super.onPause()
     }
 
+    internal fun hideSearchKeyboard() {
+        _binding?.search?.hideKeyboard()
+    }
+
     override fun onStop() {
-        binding.search.hideKeyboard()
+        hideSearchKeyboard()
         super.onStop()
     }
 

@@ -149,7 +149,7 @@ internal class Folders(private val home: HomeFragment) {
         val members = prefs.getStringSet(key, emptySet()).orEmpty()
         home.apps.filter { it.ref in members }.forEach { app ->
             val glyph = Glyph.suggestions(app.appLabel, app.appPackage).firstOrNull()
-            sheet.row(app.choiceLabel(), PersonalGlyph(ctx.accent, false, glyph, app.appLabel)) { home.launch(app) }
+            sheet.row(app.choiceLabel(), PersonalGlyph(ctx.highlight, false, glyph, app.appLabel)) { home.launch(app) }
         }
     }
 

@@ -12,7 +12,6 @@ class Prefs(context: Context) {
     private val PREFS_FILENAME = "app.olauncher"
 
     private val FIRST_OPEN = "FIRST_OPEN"
-    private val FIRST_SETTINGS_OPEN = "FIRST_SETTINGS_OPEN"
     private val LOCK_MODE = "LOCK_MODE"
     private val HOME_APPS_NUM = "HOME_APPS_NUM"
     private val AUTO_SHOW_KEYBOARD = "AUTO_SHOW_KEYBOARD"
@@ -66,10 +65,6 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(FIRST_OPEN, true)
         set(value) = prefs.edit { putBoolean(FIRST_OPEN, value) }
 
-    var firstSettingsOpen: Boolean
-        get() = prefs.getBoolean(FIRST_SETTINGS_OPEN, true)
-        set(value) = prefs.edit { putBoolean(FIRST_SETTINGS_OPEN, value) }
-
     var lockModeOn: Boolean
         get() = prefs.getBoolean(LOCK_MODE, false)
         set(value) = prefs.edit { putBoolean(LOCK_MODE, value) }
@@ -115,7 +110,7 @@ class Prefs(context: Context) {
         set(value) = prefs.edit { putBoolean(STATUS_BAR, value) }
 
     var dateTimeVisibility: Int
-        get() = prefs.getInt(DATE_TIME_VISIBILITY, Constants.DateTime.ON)
+        get() = prefs.getInt(DATE_TIME_VISIBILITY, Constants.DateTime.AUTO)
         set(value) = prefs.edit { putInt(DATE_TIME_VISIBILITY, value) }
 
     var swipeLeftEnabled: Boolean

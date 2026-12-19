@@ -1,5 +1,7 @@
 <resources>
-    <string translatable="false" name="home_tips">Slide the alphabet for apps\nHold search to personalise</string>
+    <string translatable="false" name="launcher_settings">Launcher settings</string>
+    <string translatable="false" name="dim_search">Dim wallpaper in app search</string>
+    <string translatable="false" name="accent_colour">Accent colour</string>
     <string translatable="false" name="quick_search">Search apps. Hold to personalise</string>
     <string translatable="false" name="open_single_match">Auto-open unique search results</string>
     <string translatable="false" name="search_apps">Search apps</string>
@@ -26,9 +28,10 @@
     <string translatable="false" name="reorder_favourites">Drag to reorder</string>
     <string translatable="false" name="all_applications">All apps</string>
     <string translatable="false" name="no_matching_apps">No matching apps</string>
+    <string translatable="false" name="loading_apps">Loading apps…</string>
     <string translatable="false" name="no_matching_apps_search">No matching apps. Press Search to look online.</string>
     <string translatable="false" name="suggested_apps">Often used</string>
-    <string translatable="false" name="favourites_selected">%1$d of 8 favourites</string>
+    <string translatable="false" name="favourites_selected">%1$d of %2$d favourites</string>
     <string translatable="false" name="favourites_reorder_hint">%1$s\n%2$s</string>
     <string translatable="false" name="favourite_move_up">Move up</string>
     <string translatable="false" name="favourite_move_down">Move down</string>
@@ -44,4 +47,9 @@
     <string translatable="false" name="photo_adjustment">Drag or pinch · Zoom %1$d%%</string>
     <string translatable="false" name="placement_value">%1$s · %2$d%3$s</string>
     <string translatable="false" name="number_value">%1$d</string>
+    <string translatable="false" name="extra_count">+%1$d</string>
+    <plurals translatable="false" name="extra_favourites">
+        <item quantity="one">%1$d more favourite</item>
+        <item quantity="other">%1$d more favourites</item>
+    </plurals>
 </resources>

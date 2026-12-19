@@ -45,6 +45,8 @@ internal class WidgetFrame(
     private val cycle: ((Int) -> Unit)?, private val edit: () -> Unit
 ) : FrameLayout(context) {
     private var position = Placement.read(context, slot)
+    val preferredHeight get() = context.px(position.height.takeIf { it > 0 } ?: naturalHeight)
+    val preferredGap get() = context.px(position.space)
     private var start = position
     private var downX = 0f
     private var downY = 0f
@@ -78,7 +80,7 @@ internal class WidgetFrame(
         position = value
         val parentWidth = (parent as? LinearLayout)?.width ?: 0
         val w = (parentWidth * value.width / 100f).roundToInt()
-        val h = context.px(value.height.takeIf { it > 0 } ?: naturalHeight)
+        val h = preferredHeight
         layoutParams = LinearLayout.LayoutParams(if (w == 0 || value.width == 100) -1 else w, h).apply {
             marginStart = (parentWidth - w) * value.offset / 100
             topMargin = context.px(value.space)

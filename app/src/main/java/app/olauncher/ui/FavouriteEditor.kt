@@ -1,7 +1,6 @@
 package app.olauncher.ui
 
 import android.annotation.SuppressLint
-import android.graphics.Color
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
@@ -9,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.*
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
@@ -23,10 +23,11 @@ import app.olauncher.helper.showToast
 internal class FavouriteEditor(private val home: HomeFragment, private val saved: () -> Unit) {
     private val ctx = home.requireContext()
     private val prefs = Prefs(ctx)
+    private val limit = ctx.favouriteLimit
     private val sheet = AppListSheet(ctx, ::newFolder)
     private val drafts = linkedMapOf<AppModel.Folder, Set<String>>()
     private val original = (1..8).filter(prefs::hasFavourite)
-        .map { Favourite(it, home.favourite(it)) }
+        .mapTo(mutableListOf()) { Favourite(it, home.favourite(it)) }
     private val selected = original.toMutableList()
     private val count get() = sheet.heading
     private val search get() = sheet.search
@@ -56,7 +57,7 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
     }
 
     private fun newFolder() {
-        if (selected.size >= 8) return ctx.showToast("Deselect a favourite to make room")
+        if (selected.size >= limit) return ctx.showToast("Deselect a favourite to make room")
         search.hideKeyboard()
         home.folders.promptName(drafts = drafts.keys) { folder ->
             home.chooseApps(folder.appLabel, home.apps, emptySet()) { members ->
@@ -69,6 +70,22 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
 
     fun show() {
         drag.attachToRecyclerView(list)
+        // The first scan can finish while this sheet is open. Resolve any
+        // existing slots without discarding edits or clearing the search.
+        val catalogue = home.appCatalogue
+        val initialScan = object : Observer<List<AppModel>> {
+            override fun onChanged(value: List<AppModel>) {
+                if (value.isNotEmpty()) catalogue.removeObserver(this)
+                fun resolve(item: Favourite) = if (item.previous != null && item.app == null)
+                    item.copy(app = home.favourite(item.previous)) else item
+                original.replaceAll(::resolve)
+                selected.replaceAll(::resolve)
+                reload()
+                sheet.empty.setText(R.string.no_matching_apps)
+                sheet.empty.isVisible = rows.isEmpty()
+            }
+        }
+        if (catalogue.value == null) sheet.empty.setText(R.string.loading_apps)
         sheet.show(adapter, ::reload, done = {
             if (home.isResumed) {
                 for ((folder, members) in drafts) {
@@ -78,7 +95,11 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
                 if (drafts.isNotEmpty()) home.refreshIndex()
                 saved()
             }
-        }, onDismiss = { drag.attachToRecyclerView(null) })
+        }, onDismiss = {
+            catalogue.removeObserver(initialScan)
+            drag.attachToRecyclerView(null)
+        })
+        if (home.apps.isEmpty()) catalogue.observe(home.viewLifecycleOwner, initialScan)
     }
 
     private fun name(item: Favourite): String {
@@ -88,7 +109,8 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
 
     @SuppressLint("NotifyDataSetChanged")
     private fun reload() {
-        val amount = ctx.getString(R.string.favourites_selected, selected.size)
+        val amount = if (selected.size > limit) "$limit on home, ${selected.size - limit} in More"
+            else ctx.getString(R.string.favourites_selected, selected.size, limit)
         count.text = if (selected.size > 1) ctx.getString(
             R.string.favourites_reorder_hint, amount, ctx.getString(R.string.reorder_favourites)
         ) else amount
@@ -104,7 +126,7 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
 
     private fun toggle(item: Favourite) {
         if (!selected.remove(item)) {
-            if (selected.size >= 8) return ctx.showToast("Deselect a favourite to make room")
+            if (selected.size >= limit) return ctx.showToast("Deselect a favourite to make room")
             selected.add(item)
         }
         if (search.text.isNotEmpty()) {
@@ -115,21 +137,21 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
 
     @SuppressLint("ClickableViewAccessibility")
     private inner class Row(val box: LinearLayout) : RecyclerView.ViewHolder(box) {
-        private val check = CheckBox(ctx).apply {
+        private val check = com.google.android.material.checkbox.MaterialCheckBox(ctx).apply {
             isClickable = false
             isFocusable = false
-            buttonTintList = android.content.res.ColorStateList.valueOf(ctx.accent)
+            buttonTintList = android.content.res.ColorStateList.valueOf(ctx.highlight)
         }
         private val label = TextView(ctx).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setTextColor(Color.WHITE)
+            setTextColor(ctx.getColor(R.color.settings_ink))
         }
         private val handle = TextView(ctx).apply {
             text = "⠿"
             textSize = 23f
             gravity = Gravity.CENTER
-            setTextColor(ctx.accent)
+            setTextColor(ctx.highlight)
             contentDescription = ctx.getString(R.string.reorder_favourites)
             isFocusable = true
             ViewCompat.addAccessibilityAction(this, ctx.getString(R.string.favourite_move_up)) { _, _ ->

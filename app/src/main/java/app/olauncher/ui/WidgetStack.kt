@@ -203,10 +203,15 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
     }
 
     fun manageHome() {
+        fun summary(slot: String) = when (val count = owner.stackIds(slot).size) {
+            0 -> "Add a widget"
+            1 -> "1 widget"
+            else -> "$count widgets"
+        }
         Actions(owner, "Home widgets").apply {
-            note("Swipe a stack to switch widgets. Hold to edit, or hold and drag vertically to resize.")
-            row("Above favourites   ·   ${owner.stackIds(HOME_STACK).size}") { manage(HOME_STACK) }
-            row("Below favourites   ·   ${owner.stackIds(BOTTOM_STACK).size}") { manage(BOTTOM_STACK) }
+            note("Swipe to switch widgets. Hold and drag to resize. A widget leaves room for six favourites.")
+            row("Above favourites   ·   ${summary(HOME_STACK)}") { manage(HOME_STACK) }
+            row("Below favourites   ·   ${summary(BOTTOM_STACK)}") { manage(BOTTOM_STACK) }
             row("Add weekday and weather stack") {
                 installPanels()
                 stackChanged?.invoke()
@@ -401,7 +406,7 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
             text = available.indices.joinToString("   ") { if (it == index) "●" else "○" }
             textSize = 11f
             contentDescription = "Next widget, ${index + 1} of ${available.size}"
-            setTextColor(if (isHomeStack(slot)) owner.highlight else owner.accent)
+            setTextColor(owner.highlight)
             minHeight = owner.px(48)
             setOnClickListener { cycle(1) }
             setOnLongClickListener { manage(slot); true }

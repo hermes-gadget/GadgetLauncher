@@ -1,40 +1,15 @@
 package app.olauncher.helper
 
 import android.content.Context
-import android.view.Gravity
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import androidx.annotation.MenuRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogBaseBinding
-
-/**
- * Shows a popup menu hanging off the end edge of this view.
- * [configure] can add or tweak items before the menu is shown.
- */
-fun View.showPopupMenu(
-    @MenuRes menuRes: Int = 0,
-    configure: (Menu) -> Unit = {},
-    onItemClick: (MenuItem) -> Unit,
-): PopupMenu {
-    val popup = PopupMenu(context, this, Gravity.END)
-    if (menuRes != 0) popup.menuInflater.inflate(menuRes, popup.menu)
-    configure(popup.menu)
-    popup.setOnMenuItemClickListener { item ->
-        onItemClick(item)
-        true
-    }
-    popup.show()
-    return popup
-}
 
 /**
  * App dialog: shows without bringing back a hidden status bar, and blurs the

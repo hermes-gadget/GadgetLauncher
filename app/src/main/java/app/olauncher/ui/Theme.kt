@@ -33,17 +33,25 @@ internal val typefaces = linkedMapOf(
 )
 
 internal val SharedPreferences.palette: Palette
-    get() = Palette.entries.getOrNull(getInt("palette", 0)) ?: Palette.MINT
+    get() = Palette.entries.getOrNull(getInt("palette", Palette.CHALK.ordinal)) ?: Palette.CHALK
 
 internal val SharedPreferences.iconStyle: IconStyle
     get() = IconStyle.entries.find { it.name == getString("iconStyle", null) } ?: when {
-        !getBoolean("icons", true) -> IconStyle.NONE
+        contains("icons") && !getBoolean("icons", false) -> IconStyle.NONE
         getBoolean("dots", false) -> IconStyle.DOTS
-        else -> IconStyle.ORIGINAL
+        getBoolean("icons", false) || contains("iconPack") -> IconStyle.ORIGINAL
+        else -> IconStyle.NONE
     }
 
 internal val SharedPreferences.clockLayout: ClockLayout
     get() = ClockLayout.entries.find { it.name == getString("clockLayout", null) } ?: ClockLayout.LARGE
+
+internal const val LABEL_FONT = "sans-serif-light"
+internal const val LABEL_SIZE = 26
+internal val SharedPreferences.customAccent: Int?
+    get() = if (contains("customAccent")) getInt("customAccent", 0) or 0xff000000.toInt() else null
+internal val SharedPreferences.accentName get() = customAccent?.hexColour() ?: palette.title
+internal fun Int.hexColour() = "#%06X".format(java.util.Locale.ROOT, this and 0xffffff)
 
 internal const val DEFAULT_TINT = 55
 
@@ -60,17 +68,20 @@ internal data class Theme(
     val size: Int = 19,
     val tint: Boolean = true,
     val author: String = "",
-    val tintAmount: Int = DEFAULT_TINT
+    val tintAmount: Int = DEFAULT_TINT,
+    val customAccent: Int? = null
 ) {
     init {
         require(name.isNotBlank() && name.length <= 48 && author.length <= 48)
         require((name + author).none { Character.isISOControl(it) || Character.getType(it) == Character.FORMAT.toInt() })
+        require(customAccent == null || customAccent ushr 24 == 255)
         require(font in typefaces && clock in typefaces && size in 14..28 && tintAmount in 0..100)
     }
 
     fun applyTo(prefs: SharedPreferences) {
         prefs.edit {
             putInt("palette", palette.ordinal)
+            if (customAccent == null) remove("customAccent") else putInt("customAccent", customAccent)
             putString("iconStyle", icons.name)
             remove("iconPack")
             putString("font", font)
@@ -86,9 +97,11 @@ internal data class Theme(
         .put("name", name).put("author", author).put("palette", palette.name)
         .put("icons", icons.name).put("font", font).put("clock", clock)
         .put("layout", layout.name).put("size", size).put("tint", tint).put("tintAmount", tintAmount)
+        .put("customAccent", customAccent)
 
     companion object {
         val builtIns = listOf(
+            Theme("GadgetLauncher", Palette.CHALK, IconStyle.NONE, LABEL_FONT, size = LABEL_SIZE),
             Theme("Mint"),
             Theme("Amber", Palette.AMBER, IconStyle.DOTS, "serif", "serif"),
             Theme("Lilac", Palette.LILAC, IconStyle.NONE, "sans-serif-light", "monospace"),
@@ -100,10 +113,11 @@ internal data class Theme(
 
         fun capture(prefs: SharedPreferences, name: String) = Theme(
             name, prefs.palette, prefs.iconStyle,
-            prefs.getString("font", null)?.takeIf { it in typefaces } ?: "sans-serif",
+            prefs.getString("font", LABEL_FONT)?.takeIf { it in typefaces } ?: "sans-serif",
             prefs.getString("clock", null)?.takeIf { it in typefaces } ?: "sans-serif-light",
-            prefs.clockLayout, prefs.getInt("size", 19).coerceIn(14, 28), prefs.getBoolean("tint", true),
-            tintAmount = prefs.getInt("tintAmount", DEFAULT_TINT).coerceIn(0, 100)
+            prefs.clockLayout, prefs.getInt("size", LABEL_SIZE).coerceIn(14, 28), prefs.getBoolean("tint", true),
+            tintAmount = prefs.getInt("tintAmount", DEFAULT_TINT).coerceIn(0, 100),
+            customAccent = prefs.customAccent
         )
 
         fun decode(data: JSONObject): Theme {
@@ -113,10 +127,11 @@ internal data class Theme(
                 data.getString("clock"), ClockLayout.valueOf(data.getString("layout")),
                 data.get("size") as Int, data.get("tint") as Boolean,
                 if (data.has("author")) data.get("author") as String else "",
-                if (data.has("tintAmount")) data.get("tintAmount") as Int else DEFAULT_TINT)
+                if (data.has("tintAmount")) data.get("tintAmount") as Int else DEFAULT_TINT,
+                if (data.has("customAccent")) data.get("customAccent") as Int else null)
         }
 
-        private val fields = setOf("name", "author", "palette", "icons", "font", "clock", "layout", "size", "tint", "tintAmount")
+        private val fields = setOf("name", "author", "palette", "icons", "font", "clock", "layout", "size", "tint", "tintAmount", "customAccent")
     }
 }
 
