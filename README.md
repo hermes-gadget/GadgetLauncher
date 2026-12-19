@@ -1,4 +1,4 @@
-# Olauncher Personal
+# GadgetLauncher
 
 A free, portrait-only Android launcher based on [Olauncher](https://github.com/tanujnotes/Olauncher). Choose your own favourites, put a photo behind them and slide your thumb along the right edge to reach everything else.
 
@@ -8,7 +8,7 @@ A free, portrait-only Android launcher based on [Olauncher](https://github.com/t
 
 ## Start here
 
-1. Open **Olauncher Personal**. Tap **Add favourite**, select apps, folders or pinned shortcuts and drag the handles into the order you want. Tap **Done**. The examples above use test selections. See [first open](docs/screenshots/start.png) and [the default look with five apps](docs/screenshots/default.png).
+1. Open **GadgetLauncher**. Tap **Add favourite**, select apps, folders or pinned shortcuts and drag the handles into the order you want. Tap **Done**. The examples above use test selections. See [first open](docs/screenshots/start.png) and [the default look with five apps](docs/screenshots/default.png).
 2. Tap the lower-right button to search. Swipe up on it to browse all apps. Slide the right edge to jump by letter. The star takes you home.
 3. Hold the button to open **Personalise**. Under **Home layout**, try **Use Monochrome** for the two swipeable panels from the walkthrough. **Restore previous layout** brings back your previous styling.
 4. Choose **Wallpaper** for a photo or a solid colour. Adjust darkness separately under **Appearance → Wallpaper tint**. There is no wallpaper feed.

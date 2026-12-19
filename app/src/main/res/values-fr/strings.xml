@@ -4,7 +4,7 @@
     <string name="set_as_default_launcher">Définir comme lanceur par défaut</string>
     <string name="set_as_default_launcher_u"><u>Définir comme lanceur par défaut</u></string>
     <string name="double_tap_to_lock_screen">Double appui pour verrouiller</string>
-    <string name="admin_permission_message">Olauncher promet d\'utiliser l\'autorisation d\'accessibilité de manière responsable. Olauncher ne collecte ni ne partage aucune donnée.</string>
+    <string name="admin_permission_message">GadgetLauncher promet d\'utiliser l\'autorisation d\'accessibilité de manière responsable. GadgetLauncher ne collecte ni ne partage aucune donnée.</string>
     <string name="off">Désactivé</string>
     <string name="on">Activé</string>
     <string name="change_default_launcher">Changer le lanceur par défaut</string>
@@ -29,16 +29,16 @@
     <string name="light">Clair</string>
     <string name="app_usage_message">Pour afficher/masquer le temps d\'écran sur l\'écran d\'accueil, autorisez ou refusez l\'autorisation d\'utilisation de l\'application.
         \n\nRemarque : Aucune donnée d\'utilisation de l\'application n\'est collectée. Tout est traité sur votre appareil.</string>
-    <string name="accessibility_service_description">L\'autorisation d\'accessibilité est requise pour activer le geste Double appui pour verrouiller. Les données obtenues par Olauncher via ce service ne quitteront pas votre appareil.</string>
+    <string name="accessibility_service_description">L\'autorisation d\'accessibilité est requise pour activer le geste Double appui pour verrouiller. Les données obtenues par GadgetLauncher via ce service ne quitteront pas votre appareil.</string>
     <string name="close">Fermer</string>
     <string name="not_now">Plus tard</string>
     <string name="date">Date</string>
     <string name="date_only">Date uniquement</string>
     <string name="bottom_on">Bas : Activé</string>
     <string name="bottom_off">Bas : Désactivé</string>
-    <string name="please_set_olauncher_as_default_first">Veuillez d\'abord définir Olauncher comme lanceur par défaut.</string>
+    <string name="please_set_olauncher_as_default_first">Veuillez d\'abord définir GadgetLauncher comme lanceur par défaut.</string>
     <string name="accessibility_permission">Autorisation d\'accessibilité</string>
-    <string name="accessibility_disclosure">Olauncher utilise l\'API Accessibility Service pour une seule fonctionnalité : Appuyer deux fois pour verrouiller. Elle permet à Olauncher de verrouiller votre écran lorsque vous appuyez deux fois sur l\'écran d\'accueil.\n\nLe service voit uniquement les appuis effectués dans Olauncher et ne s\'en sert que pour verrouiller votre écran. Il ne regarde ni les autres applications ni ce que vous saisissez.\n\nAucune donnée n\'est collectée, stockée ou partagée. Rien ne quitte votre appareil.\n\nAppuyez sur Accepter, puis activez Olauncher dans les paramètres d\'Accessibilité de votre appareil.</string>
+    <string name="accessibility_disclosure">GadgetLauncher utilise l\'API Accessibility Service pour une seule fonctionnalité : Appuyer deux fois pour verrouiller. Elle permet à GadgetLauncher de verrouiller votre écran lorsque vous appuyez deux fois sur l\'écran d\'accueil.\n\nLe service voit uniquement les appuis effectués dans GadgetLauncher et ne s\'en sert que pour verrouiller votre écran. Il ne regarde ni les autres applications ni ce que vous saisissez.\n\nAucune donnée n\'est collectée, stockée ou partagée. Rien ne quitte votre appareil.\n\nAppuyez sur Accepter, puis activez GadgetLauncher dans les paramètres d\'Accessibilité de votre appareil.</string>
     <string name="accept">Accepter</string>
     <string name="permission">Autorisation</string>
     <string name="not_working"><u>Ne fonctionne pas?</u></string>
@@ -48,7 +48,7 @@
     <string name="text_size">Taille du texte</string>
     <string name="enabled">Activé</string>
     <string name="please_turn_on_double_tap_to_unlock">Veuillez appuyer deux fois pour verrouiller.</string>
-    <string name="launcher_failed_to_lock_device">Olauncher n\'a pas réussi à verrouiller l\'appareil.\nVeuillez vérifier les paramètres de votre application.</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncher n\'a pas réussi à verrouiller l\'appareil.\nVeuillez vérifier les paramètres de votre application.</string>
     <string name="long_press_to_select_app">Appuyez longuement pour sélectionner une application.</string>
     <string name="unable_to_open_app">Impossible d\'ouvrir l\'application</string>
     <string name="system_app_cannot_delete">Application système, impossible de désinstaller</string>

@@ -3,7 +3,7 @@
     <string name="set_as_default_launcher">Aseta oletuskäynnistimeksi</string>
     <string name="set_as_default_launcher_u"><u>Aseta oletuskäynnistimeksi</u></string>
     <string name="double_tap_to_lock_screen">Lukitse kaksoisnapautuksella</string>
-    <string name="admin_permission_message">Olauncher lupaa käyttää esteettömyysoikeutta vastuullisesti. Olauncher ei kerää tai jaa mitään tietoja.</string>
+    <string name="admin_permission_message">GadgetLauncher lupaa käyttää esteettömyysoikeutta vastuullisesti. GadgetLauncher ei kerää tai jaa mitään tietoja.</string>
     <string name="off">Pois</string>
     <string name="on">Päällä</string>
     <string name="change_default_launcher">Vaihda oletuskäynnistintä</string>
@@ -27,16 +27,16 @@
     <string name="light">Vaalea</string>
     <string name="app_usage_message">Näyttääksesi/piilottaaksesi ruutuajan aloitusnäytöllä, salli tai kiellä sovellusten käyttöoikeus.
         \n\nHuomio: Sovellusten käyttötietoja ei kerätä. Kaikki käsitellään laitteellasi.</string>
-    <string name="accessibility_service_description">Esteettömyysoikeus vaaditaan Lukitse kaksoisnapautuksella -eleen käyttöönottoon. Mitään Olauncherin tämän palvelun kautta hankkimaa tietoa ei lähetetä laitteestasi pois.</string>
+    <string name="accessibility_service_description">Esteettömyysoikeus vaaditaan Lukitse kaksoisnapautuksella -eleen käyttöönottoon. Mitään GadgetLauncherin tämän palvelun kautta hankkimaa tietoa ei lähetetä laitteestasi pois.</string>
     <string name="close">Sulje</string>
     <string name="not_now">Ei nyt</string>
     <string name="date">Päivämäärä</string>
     <string name="date_only">Vain päivämäärä</string>
     <string name="bottom_on">Alaosa: Päällä</string>
     <string name="bottom_off">Alaosa: Pois</string>
-    <string name="please_set_olauncher_as_default_first">Aseta ensin Olauncher oletukseksi</string>
+    <string name="please_set_olauncher_as_default_first">Aseta ensin GadgetLauncher oletukseksi</string>
     <string name="accessibility_permission">Esteettömyyslupa</string>
-    <string name="accessibility_disclosure">Olauncher käyttää Accessibility Service API:a vain yhteen ominaisuuteen: Lukitse kaksoisnapautuksella. Sen avulla Olauncher voi lukita näytön, kun napautat aloitusnäyttöä kahdesti.\n\nPalvelu näkee vain Olauncherin sisällä tehdyt napautukset ja käyttää niitä vain näytön lukitsemiseen. Se ei katso muita sovelluksia eikä mitään, mitä kirjoitat.\n\nMitään tietoja ei kerätä, tallenneta eikä jaeta. Mikään ei poistu laitteeltasi.\n\nNapauta Hyväksy ja ota sitten Olauncher käyttöön laitteesi Esteettömyys-asetuksista.</string>
+    <string name="accessibility_disclosure">GadgetLauncher käyttää Accessibility Service API:a vain yhteen ominaisuuteen: Lukitse kaksoisnapautuksella. Sen avulla GadgetLauncher voi lukita näytön, kun napautat aloitusnäyttöä kahdesti.\n\nPalvelu näkee vain GadgetLauncherin sisällä tehdyt napautukset ja käyttää niitä vain näytön lukitsemiseen. Se ei katso muita sovelluksia eikä mitään, mitä kirjoitat.\n\nMitään tietoja ei kerätä, tallenneta eikä jaeta. Mikään ei poistu laitteeltasi.\n\nNapauta Hyväksy ja ota sitten GadgetLauncher käyttöön laitteesi Esteettömyys-asetuksista.</string>
     <string name="accept">Hyväksy</string>
     <string name="permission">Käyttöoikeus</string>
     <string name="not_working"><u>Eikö toimi?</u></string>
@@ -46,7 +46,7 @@
     <string name="text_size">Tekstin koko</string>
     <string name="enabled">Käytössä</string>
     <string name="please_turn_on_double_tap_to_unlock">Ota käyttöön lukitus kaksoisnapautuksella</string>
-    <string name="launcher_failed_to_lock_device">Olauncher ei pystynyt lukitsemaan laitetta.\nTarkista sovelluksen asetukset.</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncher ei pystynyt lukitsemaan laitetta.\nTarkista sovelluksen asetukset.</string>
     <string name="long_press_to_select_app">Pitkä painallus valitaksesi sovelluksen</string>
     <string name="unable_to_open_app">Sovellusta ei voida avata</string>
     <string name="unable_to_open_app_info">Sovelluksen tietoja ei voida avata</string>

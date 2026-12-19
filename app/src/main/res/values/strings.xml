@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Olauncher Personal</string>
+    <string name="app_name" translatable="false">GadgetLauncher</string>
     <string name="day_battery" formatted="false" translatable="false">%s, %d%%</string>
     <string name="tag_1" translatable="false">1</string>
     <string name="tag_2" translatable="false">2</string>
@@ -16,7 +16,7 @@
     <string name="set_as_default_launcher">Set as default launcher</string>
     <string name="set_as_default_launcher_u"><u>Set as default launcher</u></string>
     <string name="double_tap_to_lock_screen">Double tap to lock</string>
-    <string name="admin_permission_message">Allow Olauncher Personal to lock the screen when you double tap home or the alphabet. You can turn this off in launcher settings.</string>
+    <string name="admin_permission_message">Allow GadgetLauncher to lock the screen when you double tap home or the alphabet. You can turn this off in launcher settings.</string>
     <string name="off">Off</string>
     <string name="on">On</string>
     <string name="wallpaper">Wallpaper</string>
@@ -49,9 +49,9 @@
     <string name="date_only">Date only</string>
     <string name="bottom_on">Bottom: On</string>
     <string name="bottom_off">Bottom: Off</string>
-    <string name="please_set_olauncher_as_default_first">Please set Olauncher as default first</string>
+    <string name="please_set_olauncher_as_default_first">Please set GadgetLauncher as default first</string>
     <string name="accessibility_permission">Accessibility permission</string>
-    <string name="accessibility_disclosure">Double-tap lock uses Android’s accessibility service to lock the screen when you double tap home or the alphabet.\n\nThis service does not read screen contents, observe other apps or send any data.\n\nTap Accept and enable Olauncher in Android’s Accessibility settings.</string>
+    <string name="accessibility_disclosure">Double-tap lock uses Android’s accessibility service to lock the screen when you double tap home or the alphabet.\n\nThis service does not read screen contents, observe other apps or send any data.\n\nTap Accept and enable GadgetLauncher in Android’s Accessibility settings.</string>
     <string name="accept">Accept</string>
     <string name="permission">Permission</string>
     <string name="not_working"><u>Not working?</u></string>
@@ -62,7 +62,7 @@
     <string name="bold_font">Bold font</string>
     <string name="enabled">Enabled</string>
     <string name="please_turn_on_double_tap_to_unlock">Please turn on double tap to lock</string>
-    <string name="launcher_failed_to_lock_device">Olauncher failed to lock device.\nPlease check your app settings.</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncher failed to lock device.\nPlease check your app settings.</string>
     <string name="long_press_to_select_app">Long press to select app</string>
     <string name="unable_to_open_app">Unable to open app</string>
     <string name="unable_to_open_app_info">Unable to open app info</string>

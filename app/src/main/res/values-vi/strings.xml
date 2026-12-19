@@ -3,7 +3,7 @@
     <string name="set_as_default_launcher">Đặt làm trình khởi chạy mặc định</string>
     <string name="set_as_default_launcher_u"><u>Đặt làm trình khởi chạy mặc định</u></string>
     <string name="double_tap_to_lock_screen">Chạm hai lần để khóa</string>
-    <string name="admin_permission_message">Olauncher cam kết sử dụng quyền trợ năng một cách có trách nhiệm. Olauncher không thu thập hoặc chia sẻ bất kỳ dữ liệu nào.</string>
+    <string name="admin_permission_message">GadgetLauncher cam kết sử dụng quyền trợ năng một cách có trách nhiệm. GadgetLauncher không thu thập hoặc chia sẻ bất kỳ dữ liệu nào.</string>
     <string name="off">Tắt</string>
     <string name="on">Bật</string>
     <string name="change_default_launcher">Đổi trình khởi chạy mặc định</string>
@@ -27,16 +27,16 @@
     <string name="light">Sáng</string>
     <string name="app_usage_message">Để hiện/ẩn thời gian sử dụng màn hình trên màn hình chính, vui lòng cho phép hoặc từ chối quyền sử dụng ứng dụng.
         \n\nLưu ý: Không có dữ liệu sử dụng ứng dụng nào được thu thập. Mọi thứ đều được xử lý trên thiết bị của bạn.</string>
-    <string name="accessibility_service_description">Quyền trợ năng là bắt buộc để bật cử chỉ - chạm hai lần để khóa. Không có bất kỳ dữ liệu nào mà Olauncher thu được qua dịch vụ này rời khỏi thiết bị của bạn.</string>
+    <string name="accessibility_service_description">Quyền trợ năng là bắt buộc để bật cử chỉ - chạm hai lần để khóa. Không có bất kỳ dữ liệu nào mà GadgetLauncher thu được qua dịch vụ này rời khỏi thiết bị của bạn.</string>
     <string name="close">Đóng</string>
     <string name="not_now">Để sau</string>
     <string name="date">Ngày</string>
     <string name="date_only">Chỉ ngày</string>
     <string name="bottom_on">Dưới cùng: Bật</string>
     <string name="bottom_off">Dưới cùng: Tắt</string>
-    <string name="please_set_olauncher_as_default_first">Vui lòng đặt Olauncher làm mặc định trước</string>
+    <string name="please_set_olauncher_as_default_first">Vui lòng đặt GadgetLauncher làm mặc định trước</string>
     <string name="accessibility_permission">Quyền trợ năng</string>
-    <string name="accessibility_disclosure">Olauncher chỉ dùng Accessibility Service API cho một tính năng: Chạm hai lần để khóa. Tính năng này cho phép Olauncher khóa màn hình khi bạn chạm hai lần vào màn hình chính.\n\nDịch vụ chỉ thấy các lần chạm bên trong Olauncher và chỉ dùng chúng để khóa màn hình. Dịch vụ không xem các ứng dụng khác hay bất cứ nội dung nào bạn nhập.\n\nKhông có dữ liệu nào được thu thập, lưu trữ hay chia sẻ. Không có gì rời khỏi thiết bị của bạn.\n\nNhấn Đồng ý, sau đó bật Olauncher trong phần cài đặt Hỗ trợ tiếp cận của thiết bị.</string>
+    <string name="accessibility_disclosure">GadgetLauncher chỉ dùng Accessibility Service API cho một tính năng: Chạm hai lần để khóa. Tính năng này cho phép GadgetLauncher khóa màn hình khi bạn chạm hai lần vào màn hình chính.\n\nDịch vụ chỉ thấy các lần chạm bên trong GadgetLauncher và chỉ dùng chúng để khóa màn hình. Dịch vụ không xem các ứng dụng khác hay bất cứ nội dung nào bạn nhập.\n\nKhông có dữ liệu nào được thu thập, lưu trữ hay chia sẻ. Không có gì rời khỏi thiết bị của bạn.\n\nNhấn Đồng ý, sau đó bật GadgetLauncher trong phần cài đặt Hỗ trợ tiếp cận của thiết bị.</string>
     <string name="accept">Đồng ý</string>
     <string name="permission">Quyền</string>
     <string name="not_working"><u>Không hoạt động?</u></string>
@@ -46,7 +46,7 @@
     <string name="text_size">Cỡ chữ</string>
     <string name="enabled">Đã bật</string>
     <string name="please_turn_on_double_tap_to_unlock">Vui lòng bật chạm hai lần để khóa</string>
-    <string name="launcher_failed_to_lock_device">Olauncher không thể khóa thiết bị.\nVui lòng kiểm tra cài đặt ứng dụng của bạn.</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncher không thể khóa thiết bị.\nVui lòng kiểm tra cài đặt ứng dụng của bạn.</string>
     <string name="long_press_to_select_app">Nhấn giữ để chọn ứng dụng</string>
     <string name="unable_to_open_app">Không thể mở ứng dụng</string>
     <string name="unable_to_open_app_info">Không thể mở thông tin ứng dụng</string>

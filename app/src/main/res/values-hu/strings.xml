@@ -4,7 +4,7 @@
     <string name="set_as_default_launcher">Beállítás alapért. indítóként</string>
     <string name="set_as_default_launcher_u"><u>Beállítás alapért. indítóként</u></string>
     <string name="double_tap_to_lock_screen">Dupla koppintás a képernyő lezárásához</string>
-    <string name="admin_permission_message">Az Olauncher vállalja, hogy felelősségteljesen használja a kisegítő lehetőségek engedélyét. Az Olauncher nem gyűjt és nem oszt meg semmilyen adatot.</string>
+    <string name="admin_permission_message">Az GadgetLauncher vállalja, hogy felelősségteljesen használja a kisegítő lehetőségek engedélyét. Az GadgetLauncher nem gyűjt és nem oszt meg semmilyen adatot.</string>
     <string name="off">Ki</string>
     <string name="on">Be</string>
     <string name="change_default_launcher">Alapértelmezett indító módosítása</string>
@@ -29,16 +29,16 @@
     <!--        \n\nHa van egy kis ideje, kérjük, ossza meg másokkal is az Olauncher-t. Az Olauncher-nek szüksége van emberekre. De ami még fontosabb, az embereknek szüksége van az Olauncher-re..</string>-->
     <string name="app_usage_message">A képernyőidő megjelenítéséhez/elrejtéséhez a kezdőképernyőn engedélyezze vagy tagadja meg az alkalmazás használati engedélyét.
         \n\nMegjegyzés: Nem gyűjtünk alkalmazás-használati adatokat. Minden az Ön eszközén kerül feldolgozásra.</string>
-    <string name="accessibility_service_description">A kisegítő lehetőségek engedélye szükséges a dupla koppintás a lezáráshoz mozdulat engedélyezéséhez. Az Olauncher által ezen a szolgáltatáson keresztül megszerzett adatok nem hagyják el a készüléket.</string>
+    <string name="accessibility_service_description">A kisegítő lehetőségek engedélye szükséges a dupla koppintás a lezáráshoz mozdulat engedélyezéséhez. Az GadgetLauncher által ezen a szolgáltatáson keresztül megszerzett adatok nem hagyják el a készüléket.</string>
     <string name="close">Bezárás</string>
     <string name="not_now">Később</string>
     <string name="date">Dátum</string>
     <string name="date_only">Csak dátum</string>
     <string name="bottom_on">Alsó: Be</string>
     <string name="bottom_off">Alsó: Ki</string>
-    <string name="please_set_olauncher_as_default_first">Kérjük, először állítsa be az Olauncher-t alapértelmezettként</string>
+    <string name="please_set_olauncher_as_default_first">Kérjük, először állítsa be az GadgetLauncher-t alapértelmezettként</string>
     <string name="accessibility_permission">Kisegítő lehetőségek engedély</string>
-    <string name="accessibility_disclosure">Az Olauncher csak egy funkcióhoz használja az Accessibility Service API-t: Dupla koppintás a lezáráshoz. Ennek segítségével az Olauncher lezárja a képernyőt, ha duplán koppint a kezdőképernyőn.\n\nA szolgáltatás csak az Olauncheren belüli koppintásokat látja, és csak a képernyő lezárására használja őket. Nem nézi a többi alkalmazást, sem azt, amit begépel.\n\nSemmilyen adatot nem gyűjtünk, tárolunk vagy osztunk meg. Semmi sem hagyja el az eszközét.\n\nKoppintson az Elfogad gombra, majd kapcsolja be az Olaunchert az eszköz Kisegítő lehetőségek beállításaiban.</string>
+    <string name="accessibility_disclosure">Az GadgetLauncher csak egy funkcióhoz használja az Accessibility Service API-t: Dupla koppintás a lezáráshoz. Ennek segítségével az GadgetLauncher lezárja a képernyőt, ha duplán koppint a kezdőképernyőn.\n\nA szolgáltatás csak az GadgetLauncheren belüli koppintásokat látja, és csak a képernyő lezárására használja őket. Nem nézi a többi alkalmazást, sem azt, amit begépel.\n\nSemmilyen adatot nem gyűjtünk, tárolunk vagy osztunk meg. Semmi sem hagyja el az eszközét.\n\nKoppintson az Elfogad gombra, majd kapcsolja be az GadgetLaunchert az eszköz Kisegítő lehetőségek beállításaiban.</string>
     <string name="accept">Elfogad</string>
     <string name="permission">Engedély</string>
     <string name="not_working"><u>Nem működik?</u></string>
@@ -48,7 +48,7 @@
     <string name="text_size">Szövegméret</string>
     <string name="enabled">Engedélyezve</string>
     <string name="please_turn_on_double_tap_to_unlock">Kérjük, kapcsolja be a dupla koppintást a lezáráshoz</string>
-    <string name="launcher_failed_to_lock_device">Az Olauncher nem tudta lezárni az eszközt.\nKérjük, ellenőrizze az alkalmazás beállításait.</string>
+    <string name="launcher_failed_to_lock_device">Az GadgetLauncher nem tudta lezárni az eszközt.\nKérjük, ellenőrizze az alkalmazás beállításait.</string>
     <string name="long_press_to_select_app">Hosszan nyomva tartás az alkalmazás kiválasztásához</string>
     <string name="unable_to_open_app">Nem lehet megnyitni az alkalmazást</string>
     <string name="system_app_cannot_delete">Rendszeralkalmazás, nem távolítható el</string>

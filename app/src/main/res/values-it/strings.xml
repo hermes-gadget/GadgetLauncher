@@ -4,7 +4,7 @@
     <string name="set_as_default_launcher">Imposta come launcher predefinito</string>
     <string name="set_as_default_launcher_u"><u>Imposta come launcher predefinito</u></string>
     <string name="double_tap_to_lock_screen">Tocca due volte per bloccare</string>
-    <string name="admin_permission_message">Olauncher si impegna a usare l\'autorizzazione di accessibilità in modo responsabile. Olauncher non raccoglie né condivide alcun dato.</string>
+    <string name="admin_permission_message">GadgetLauncher si impegna a usare l\'autorizzazione di accessibilità in modo responsabile. GadgetLauncher non raccoglie né condivide alcun dato.</string>
     <string name="off">Off</string>
     <string name="on">On</string>
     <string name="change_default_launcher">Cambia il launcher predefinito</string>
@@ -28,16 +28,16 @@
     <string name="dark">Scuro</string>
     <string name="light">Chiaro</string>
     <string name="app_usage_message">Per mostrare/nascondere il tempo di utilizzo dello schermo nella schermata iniziale, concedi o nega l\'autorizzazione all\'utilizzo delle app.\n\nNota: non vengono raccolti dati sull\'utilizzo delle app. Tutto viene elaborato sul tuo dispositivo.</string>
-    <string name="accessibility_service_description">L\'autorizzazione di accessibilità è necessaria per abilitare il gesto Doppio tocco per bloccare. Qualsiasi dato acquisito da Olauncher tramite questo servizio non lascerà il tuo dispositivo.</string>
+    <string name="accessibility_service_description">L\'autorizzazione di accessibilità è necessaria per abilitare il gesto Doppio tocco per bloccare. Qualsiasi dato acquisito da GadgetLauncher tramite questo servizio non lascerà il tuo dispositivo.</string>
     <string name="close">Chiudi</string>
     <string name="not_now">Non ora</string>
     <string name="date">Data</string>
     <string name="date_only">Solo data</string>
     <string name="bottom_on">In basso: acceso</string>
     <string name="bottom_off">In basso: spento</string>
-    <string name="please_set_olauncher_as_default_first">Imposta prima Olauncher come launcher predefinito</string>
+    <string name="please_set_olauncher_as_default_first">Imposta prima GadgetLauncher come launcher predefinito</string>
     <string name="accessibility_permission">Autorizzazione di accessibilità</string>
-    <string name="accessibility_disclosure">Olauncher usa l\'API Accessibility Service per una sola funzionalità: Tocca due volte per bloccare. Permette a Olauncher di bloccare lo schermo quando tocchi due volte la schermata Home.\n\nIl servizio vede solo i tocchi all\'interno di Olauncher e li usa solo per bloccare lo schermo. Non guarda le altre app né ciò che digiti.\n\nNessun dato viene raccolto, memorizzato o condiviso. Nulla lascia il tuo dispositivo.\n\nTocca Accetta, poi attiva Olauncher nelle impostazioni di Accessibilità del dispositivo.</string>
+    <string name="accessibility_disclosure">GadgetLauncher usa l\'API Accessibility Service per una sola funzionalità: Tocca due volte per bloccare. Permette a GadgetLauncher di bloccare lo schermo quando tocchi due volte la schermata Home.\n\nIl servizio vede solo i tocchi all\'interno di GadgetLauncher e li usa solo per bloccare lo schermo. Non guarda le altre app né ciò che digiti.\n\nNessun dato viene raccolto, memorizzato o condiviso. Nulla lascia il tuo dispositivo.\n\nTocca Accetta, poi attiva GadgetLauncher nelle impostazioni di Accessibilità del dispositivo.</string>
     <string name="accept">Accetta</string>
     <string name="permission">Autorizzazione</string>
     <string name="not_working"><u>Problemi?</u></string>
@@ -47,7 +47,7 @@
     <string name="text_size">Dimensione del testo</string>
     <string name="enabled">Abilitato</string>
     <string name="please_turn_on_double_tap_to_unlock">Attiva il doppio tocco per bloccare</string>
-    <string name="launcher_failed_to_lock_device">Olauncher non è riuscito a bloccare il dispositivo.\nControlla le impostazioni dell\'app.</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncher non è riuscito a bloccare il dispositivo.\nControlla le impostazioni dell\'app.</string>
     <string name="long_press_to_select_app">Premere a lungo per selezionare l\'app</string>
     <string name="unable_to_open_app">Impossibile aprire l\'app</string>
     <string name="system_app_cannot_delete">App di sistema, impossibile disinstallare</string>

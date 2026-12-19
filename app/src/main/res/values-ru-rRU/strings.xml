@@ -4,7 +4,7 @@
     <string name="set_as_default_launcher">Сделать лаунчером по умолчанию</string>
     <string name="set_as_default_launcher_u"><u>Сделать лаунчером по умолчанию</u></string>
     <string name="double_tap_to_lock_screen">Блокировка двойным тапом</string>
-    <string name="admin_permission_message">Olauncher обещает ответственно использовать разрешение специальных возможностей. Olauncher не собирает и не передаёт какие-либо данные.</string>
+    <string name="admin_permission_message">GadgetLauncher обещает ответственно использовать разрешение специальных возможностей. GadgetLauncher не собирает и не передаёт какие-либо данные.</string>
     <string name="off">Выкл</string>
     <string name="on">Вкл</string>
     <string name="change_default_launcher">Изменить лаунчер по умолчанию</string>
@@ -29,16 +29,16 @@
     <string name="light">Светлая</string>
     <string name="app_usage_message">Чтобы показать/скрыть время экрана на домашнем экране, разрешите или запретите разрешение на использование приложения.
         \n\nПримечание: Не собираются данные об использовании приложения. Все обрабатывается на вашем устройстве.</string>
-    <string name="accessibility_service_description">Разрешение специальных возможностей требуется для включения жеста двойного касания для блокировки. Любые данные, полученные Olauncher через этот сервис, не покинут ваше устройство.</string>
+    <string name="accessibility_service_description">Разрешение специальных возможностей требуется для включения жеста двойного касания для блокировки. Любые данные, полученные GadgetLauncher через этот сервис, не покинут ваше устройство.</string>
     <string name="close">Закрыть</string>
     <string name="not_now">Не сейчас</string>
     <string name="date">Дата</string>
     <string name="date_only">Только дата</string>
     <string name="bottom_on">Внизу: Вкл</string>
     <string name="bottom_off">Внизу: Выкл</string>
-    <string name="please_set_olauncher_as_default_first">Сначала установите Olauncher в качестве лаунчера по умолчанию.</string>
+    <string name="please_set_olauncher_as_default_first">Сначала установите GadgetLauncher в качестве лаунчера по умолчанию.</string>
     <string name="accessibility_permission">Разрешение специальных возможностей</string>
-    <string name="accessibility_disclosure">Olauncher использует Accessibility Service API только для одной функции: «Блокировка двойным касанием». Она позволяет Olauncher блокировать экран, когда вы дважды касаетесь главного экрана.\n\nСлужба видит только касания внутри Olauncher и использует их только для блокировки экрана. Она не следит за другими приложениями и за тем, что вы вводите.\n\nНикакие данные не собираются, не хранятся и не передаются. Ничто не покидает ваше устройство.\n\nНажмите «Принять», а затем включите Olauncher в настройках специальных возможностей устройства.</string>
+    <string name="accessibility_disclosure">GadgetLauncher использует Accessibility Service API только для одной функции: «Блокировка двойным касанием». Она позволяет GadgetLauncher блокировать экран, когда вы дважды касаетесь главного экрана.\n\nСлужба видит только касания внутри GadgetLauncher и использует их только для блокировки экрана. Она не следит за другими приложениями и за тем, что вы вводите.\n\nНикакие данные не собираются, не хранятся и не передаются. Ничто не покидает ваше устройство.\n\nНажмите «Принять», а затем включите GadgetLauncher в настройках специальных возможностей устройства.</string>
     <string name="accept">Принять</string>
     <string name="permission">Разрешение</string>
     <string name="not_working"><u>Не работает?</u></string>
@@ -48,7 +48,7 @@
     <string name="text_size">Размер текста</string>
     <string name="enabled">Включено</string>
     <string name="please_turn_on_double_tap_to_unlock">Пожалуйста, включите двойное касание для блокировки</string>
-    <string name="launcher_failed_to_lock_device">Olauncher не удалось заблокировать устройство.\nПожалуйста, проверьте настройки вашего приложения.</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncher не удалось заблокировать устройство.\nПожалуйста, проверьте настройки вашего приложения.</string>
     <string name="long_press_to_select_app">Длительное нажатие для выбора приложения</string>
     <string name="unable_to_open_app">Не удалось открыть приложение</string>
     <string name="system_app_cannot_delete">Невозможно удалить системное приложение</string>

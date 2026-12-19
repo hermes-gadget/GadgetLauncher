@@ -3,7 +3,7 @@
     <string name="set_as_default_launcher">Nastavit jako výchozí spouštěč</string>
     <string name="set_as_default_launcher_u"><u>Nastavit jako výchozí spouštěč</u></string>
     <string name="double_tap_to_lock_screen">Dvojité klepnutí pro zamknutí</string>
-    <string name="admin_permission_message">Olauncher slibuje odpovědně používat oprávnění přístupnosti. Olauncher nesbírá ani nesdílí žádná data.</string>
+    <string name="admin_permission_message">GadgetLauncher slibuje odpovědně používat oprávnění přístupnosti. GadgetLauncher nesbírá ani nesdílí žádná data.</string>
     <string name="off">Vypnuto</string>
     <string name="on">Zapnuto</string>
     <string name="change_default_launcher">Změnit výchozí spouštěč</string>
@@ -27,16 +27,16 @@
     <string name="light">Světlý</string>
     <string name="app_usage_message">Chcete-li zobrazit nebo skrýt dobu používání obrazovky na domovské obrazovce, povolte nebo zakažte prosím oprávnění k používání aplikací.
         \n\nPoznámka: Žádná data o používání aplikací se nesbírají. Vše se zpracovává přímo ve vašem zařízení.</string>
-    <string name="accessibility_service_description">Oprávnění přístupnosti je vyžadováno pro povolení gesta - dvojité klepnutí pro zamknutí. Žádná data získaná Olauncherem prostřednictvím této služby neopustí vaše zařízení.</string>
+    <string name="accessibility_service_description">Oprávnění přístupnosti je vyžadováno pro povolení gesta - dvojité klepnutí pro zamknutí. Žádná data získaná GadgetLauncherem prostřednictvím této služby neopustí vaše zařízení.</string>
     <string name="close">Zavřít</string>
     <string name="not_now">Teď ne</string>
     <string name="date">Datum</string>
     <string name="date_only">Pouze datum</string>
     <string name="bottom_on">Dole: Zapnuto</string>
     <string name="bottom_off">Dole: Vypnuto</string>
-    <string name="please_set_olauncher_as_default_first">Nejprve prosím nastavte Olauncher jako výchozí</string>
+    <string name="please_set_olauncher_as_default_first">Nejprve prosím nastavte GadgetLauncher jako výchozí</string>
     <string name="accessibility_permission">Oprávnění přístupnosti</string>
-    <string name="accessibility_disclosure">Olauncher používá Accessibility Service API jen pro jednu funkci: Dvojité klepnutí pro zamknutí. Díky ní může Olauncher zamknout obrazovku, když dvakrát klepnete na domovskou obrazovku.\n\nSlužba vidí pouze klepnutí uvnitř Olauncheru a používá je jen k zamknutí obrazovky. Nesleduje jiné aplikace ani nic, co píšete.\n\nŽádná data se neshromažďují, neukládají ani nesdílejí. Nic neopouští vaše zařízení.\n\nKlepněte na Přijmout a poté zapněte Olauncher v nastavení Přístupnosti v zařízení.</string>
+    <string name="accessibility_disclosure">GadgetLauncher používá Accessibility Service API jen pro jednu funkci: Dvojité klepnutí pro zamknutí. Díky ní může GadgetLauncher zamknout obrazovku, když dvakrát klepnete na domovskou obrazovku.\n\nSlužba vidí pouze klepnutí uvnitř GadgetLauncheru a používá je jen k zamknutí obrazovky. Nesleduje jiné aplikace ani nic, co píšete.\n\nŽádná data se neshromažďují, neukládají ani nesdílejí. Nic neopouští vaše zařízení.\n\nKlepněte na Přijmout a poté zapněte GadgetLauncher v nastavení Přístupnosti v zařízení.</string>
     <string name="accept">Přijmout</string>
     <string name="permission">Oprávnění</string>
     <string name="not_working"><u>Nefunguje to?</u></string>
@@ -46,7 +46,7 @@
     <string name="text_size">Velikost textu</string>
     <string name="enabled">Povoleno</string>
     <string name="please_turn_on_double_tap_to_unlock">Zapněte prosím dvojité klepnutí pro zamknutí</string>
-    <string name="launcher_failed_to_lock_device">Olauncheru se nepodařilo zamknout zařízení.\nZkontrolujte prosím nastavení aplikace.</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncheru se nepodařilo zamknout zařízení.\nZkontrolujte prosím nastavení aplikace.</string>
     <string name="long_press_to_select_app">Dlouhým podržením vyberte aplikaci</string>
     <string name="unable_to_open_app">Nelze otevřít aplikaci</string>
     <string name="unable_to_open_app_info">Nelze otevřít informace o aplikaci</string>

@@ -4,7 +4,7 @@
     <string name="set_as_default_launcher">Establecer como lanzador principal</string>
     <string name="set_as_default_launcher_u"><u>Establecer como lanzador principal</u></string>
     <string name="double_tap_to_lock_screen">Tocar dos veces para bloquear</string>
-    <string name="admin_permission_message">Olauncher promete usar el permiso de accesibilidad de manera responsable. Olauncher no recopila ni comparte ningún dato.</string>
+    <string name="admin_permission_message">GadgetLauncher promete usar el permiso de accesibilidad de manera responsable. GadgetLauncher no recopila ni comparte ningún dato.</string>
     <string name="off">No</string>
     <string name="on">Sí</string>
     <string name="change_default_launcher">Cambiar lanzador principal</string>
@@ -29,16 +29,16 @@
     <string name="light">Claro</string>
     <string name="app_usage_message">Para mostrar/ocultar el tiempo de pantalla en la pantalla de inicio, permita o deniegue el permiso de uso de la aplicación.
         \n\nNota: No se recopilan datos de uso de la aplicación. Todo se procesa en su dispositivo.</string>
-    <string name="accessibility_service_description">El permiso de accesibilidad es necesario para habilitar el gesto de doble toque para bloquear. Ningún dato obtenido por Olauncher a través de este servicio saldrá de tu dispositivo.</string>
+    <string name="accessibility_service_description">El permiso de accesibilidad es necesario para habilitar el gesto de doble toque para bloquear. Ningún dato obtenido por GadgetLauncher a través de este servicio saldrá de tu dispositivo.</string>
     <string name="close">Cerrar</string>
     <string name="not_now">Ahora no</string>
     <string name="date">Fecha</string>
     <string name="date_only">Solo fecha</string>
     <string name="bottom_on">Abajo: Sí</string>
     <string name="bottom_off">Abajo: No</string>
-    <string name="please_set_olauncher_as_default_first">Primero seleccione Olauncher como su iniciador predeterminado</string>
+    <string name="please_set_olauncher_as_default_first">Primero seleccione GadgetLauncher como su iniciador predeterminado</string>
     <string name="accessibility_permission">Permiso de accesibilidad</string>
-    <string name="accessibility_disclosure">Olauncher usa la Accessibility Service API solo para una función: Tocar dos veces para bloquear. Permite que Olauncher bloquee tu pantalla cuando tocas dos veces la pantalla de inicio.\n\nEl servicio solo ve los toques dentro de Olauncher y solo los usa para bloquear tu pantalla. No mira otras aplicaciones ni nada de lo que escribes.\n\nNo se recopila, almacena ni comparte ningún dato. Nada sale de tu dispositivo.\n\nToca Aceptar y, después, activa Olauncher en los ajustes de Accesibilidad de tu dispositivo.</string>
+    <string name="accessibility_disclosure">GadgetLauncher usa la Accessibility Service API solo para una función: Tocar dos veces para bloquear. Permite que GadgetLauncher bloquee tu pantalla cuando tocas dos veces la pantalla de inicio.\n\nEl servicio solo ve los toques dentro de GadgetLauncher y solo los usa para bloquear tu pantalla. No mira otras aplicaciones ni nada de lo que escribes.\n\nNo se recopila, almacena ni comparte ningún dato. Nada sale de tu dispositivo.\n\nToca Aceptar y, después, activa GadgetLauncher en los ajustes de Accesibilidad de tu dispositivo.</string>
     <string name="accept">Aceptar</string>
     <string name="permission">Permiso</string>
     <string name="not_working"><u>¿No funciona?</u></string>
@@ -48,7 +48,7 @@
     <string name="text_size">Tamaño del texto</string>
     <string name="enabled">Activado</string>
     <string name="please_turn_on_double_tap_to_unlock">Active el bloqueo con doble toque</string>
-    <string name="launcher_failed_to_lock_device">Olauncher no pudo bloquear el dispositivo.\nVerifique la configuración de la aplicación.</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncher no pudo bloquear el dispositivo.\nVerifique la configuración de la aplicación.</string>
     <string name="long_press_to_select_app">Mantenga pulsado para seleccionar una aplicación</string>
     <string name="unable_to_open_app">No se ha podido abrir la aplicación</string>
     <string name="system_app_cannot_delete">Aplicación del sistema, no se puede desinstalar</string>

@@ -8,7 +8,7 @@
     <string name="no_hidden_apps">没有隐藏的应用程序</string>
     <string name="hidden_apps">隐藏的应用程序</string>
     <string name="accessibility_permission">无障碍权限</string>
-    <string name="accessibility_disclosure">Olauncher 仅将 Accessibility Service API 用于一项功能：“双击即可锁定”。它可让 Olauncher 在您双击主屏幕时锁定屏幕。\n\n该服务只能看到 Olauncher 内的点按操作，并且仅用于锁定屏幕。它不会查看其他应用或您输入的任何内容。\n\n不会收集、存储或共享任何数据。任何数据都不会离开您的设备。\n\n请点按“接受”，然后在设备的无障碍设置中开启 Olauncher。</string>
+    <string name="accessibility_disclosure">GadgetLauncher 仅将 Accessibility Service API 用于一项功能：“双击即可锁定”。它可让 GadgetLauncher 在您双击主屏幕时锁定屏幕。\n\n该服务只能看到 GadgetLauncher 内的点按操作，并且仅用于锁定屏幕。它不会查看其他应用或您输入的任何内容。\n\n不会收集、存储或共享任何数据。任何数据都不会离开您的设备。\n\n请点按“接受”，然后在设备的无障碍设置中开启 GadgetLauncher。</string>
     <string name="accept">接受</string>
     <string name="permission">权限</string>
     <string name="not_working"><u>不起作用？</u></string>
@@ -18,14 +18,14 @@
     <string name="text_size">字体大小</string>
     <string name="enabled">已启用</string>
     <string name="please_turn_on_double_tap_to_unlock">请开启双击锁定</string>
-    <string name="launcher_failed_to_lock_device">Olauncher 无法锁定设备。\n请检查您的应用程序设置。</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncher 无法锁定设备。\n请检查您的应用程序设置。</string>
     <string name="long_press_to_select_app">长按选择应用程序</string>
     <string name="unable_to_open_app">无法打开应用程序</string>
     <string name="system_app_cannot_delete">系统应用，无法卸载</string>
     <string name="adapter_show">显示</string>
     <string name="adapter_hide">隐藏</string>
     <string name="double_tap_to_lock_screen">双击即可锁定</string>
-    <string name="admin_permission_message">Olauncher 承诺负责任地使用无障碍权限。Olauncher 不收集或共享任何数据。</string>
+    <string name="admin_permission_message">GadgetLauncher 承诺负责任地使用无障碍权限。GadgetLauncher 不收集或共享任何数据。</string>
     <string name="off">关</string>
     <string name="on">开</string>
     <string name="change_default_launcher">更改默认启动器</string>
@@ -49,14 +49,14 @@
     <string name="light">浅色</string>
     <string name="app_usage_message">要在主屏幕上显示/隐藏您的屏幕时间，请允许或拒绝应用程序使用权限。
         \n\n注意：不收集应用程序使用数据。所有数据都在您的设备上处理。</string>
-    <string name="accessibility_service_description">需要无障碍权限才能启用双击锁屏手势。Olauncher 通过此服务获取的任何数据都不会离开您的设备。</string>
+    <string name="accessibility_service_description">需要无障碍权限才能启用双击锁屏手势。GadgetLauncher 通过此服务获取的任何数据都不会离开您的设备。</string>
     <string name="close">关闭</string>
     <string name="not_now">暂时不要</string>
     <string name="date">日期</string>
     <string name="date_only">仅限日期</string>
     <string name="bottom_on">底部：开</string>
     <string name="bottom_off">底部：关</string>
-    <string name="please_set_olauncher_as_default_first">请先将 Olauncher 设置为默认启动器</string>
+    <string name="please_set_olauncher_as_default_first">请先将 GadgetLauncher 设置为默认启动器</string>
     <string name="app_not_found">找不到应用程序</string>
     <string name="swipe_left_app_enabled">左滑应用已启用</string>
     <string name="swipe_right_app_enabled">右滑应用已启用</string>

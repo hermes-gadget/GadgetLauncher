@@ -1,4 +1,4 @@
-# Ben’s Olauncher fork
+# GadgetLauncher
 
 **Product brief and market research · 18–19 December 2026**
 
@@ -18,7 +18,7 @@ Build a free, portrait-only Android launcher on the existing Olauncher codebase.
 | Remove unsolicited pop-ups | No wallpaper offers or recurring promotional prompts. A folder opened by a deliberate swipe is useful. An unsolicited pitch interrupts the task. |
 | “Custom wallpapers as well not their pre-selected ones” | Let Ben choose his own pictures. No automatic wallpaper feed. Preserve the current background through theme changes and app updates. |
 
-Ben’s explicit preferences take precedence when Niagara behaves differently. This fork is called **Olauncher Personal**. Mint accents, eight favourite slots, the button mappings and the two home layouts are design choices. The first run has zero selected apps.
+Ben’s explicit preferences take precedence when Niagara behaves differently. This fork is called **GadgetLauncher**. Mint accents, eight favourite slots, the button mappings and the two home layouts are design choices. The first run has zero selected apps.
 
 ## Market research
 
@@ -89,7 +89,7 @@ On a [shorter phone](screenshots/compact.png), Monochrome reduces the height of 
 
 The [pricing page](https://niagaralauncher.com/#pricing) showed Free at €0 and Pro at €11.99 per year or €37.99 lifetime during the initial research. **Every feature of this fork is free.** The following comparison uses the [Free overview](https://niagaralauncher.com/), [Pro catalogue](https://niagaralauncher.com/niagara-pro-features/) and [button guide](https://help.niagaralauncher.app/article/116-niagara-button). There is no billing library, sign-in, ad slot or upgrade screen.
 
-| Capability | Olauncher Personal | Scope and choices |
+| Capability | GadgetLauncher | Scope and choices |
 | --- | --- | --- |
 | Favourites and alphabet | Select, drag, move, rename, replace and remove. Live wave, enlarged selected letter, haptics, section preview and return star. | Up to eight chosen apps, folders or pinned shortcuts. Search handles accents and separators. Automatic launches require a unique prefix of at least two characters and can be disabled. |
 | [Often-used apps](https://help.niagaralauncher.app/article/103-suggestion-algorithm) | Turn on **Home layout → Often used** by choosing eligible personal apps. After two launches, up to three suggestions fill spare places below the fixed list. Hold a suggestion to pin it or stop suggesting it. | Off until Ben chooses apps. Favourites, hidden apps, profiles and visible audio shortcuts are excluded. More recent opens count more. |
@@ -127,7 +127,7 @@ The basic app list, favourites, search, local themes, clock and alphabet work of
 | Headphones | Connected audio outputs reported by Android. The launcher does not request Bluetooth scanning or microphone access. |
 | Weather | [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) receives a place query. [Open-Meteo forecasts](https://open-meteo.com/en/docs) receive the selected coordinates. The cache lasts 30 minutes. No GPS permission. Turn weather off to clear its location and forecast. |
 | Themes | A local file stays on the phone. Connecting or refreshing a catalogue fetches one HTTPS URL supplied by the user. The address and themes are saved until forgotten. The format is limited to 100 records and 128 KiB and accepts only appearance fields. |
-| Often used | Only successful app launches from Olauncher Personal count. The selected activities, score and most recent day stay on this device. Scores halve each week and stop counting after 14 days of inactivity. Turning the feature off clears the selections and scores. There is no app usage permission or background monitoring for this feature. |
+| Often used | Only successful app launches from GadgetLauncher count. The selected activities, score and most recent day stay on this device. Scores halve each week and stop counting after 14 days of inactivity. Turning the feature off clears the selections and scores. There is no app usage permission or background monitoring for this feature. |
 | Focus | Usage Access reads foreground transitions on the device. A reminder needs notification permission on supported Android versions. The launcher saves the chosen packages, time threshold and last reminder timestamp. |
 | Search and widgets | Submitting a web search hands the query to an external search app or browser. External Android widgets and their network access belong to their providers. Android’s backup settings may apply to local preferences. |
 

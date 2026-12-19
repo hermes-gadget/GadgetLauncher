@@ -40,7 +40,7 @@ class LauncherTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
         val activity = controller.get()
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("Olauncher Personal", activity.getString(R.string.app_name))
+        assertEquals("GadgetLauncher", activity.getString(R.string.app_name))
         assertNotNull(activity.getDrawable(R.mipmap.ic_launcher))
         assertNotNull(activity.getDrawable(R.mipmap.ic_launcher_round))
         val group = activity.findViewById<android.view.ViewGroup>(R.id.homeAppsLayout)

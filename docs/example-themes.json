@@ -3,7 +3,7 @@
   "themes": [
     {
       "name": "Sea glass",
-      "author": "Olauncher Personal",
+      "author": "GadgetLauncher",
       "palette": "MINT",
       "icons": "OUTLINE",
       "font": "sans-serif",
@@ -15,7 +15,7 @@
     },
     {
       "name": "Reading hour",
-      "author": "Olauncher Personal",
+      "author": "GadgetLauncher",
       "palette": "AMBER",
       "icons": "INITIAL",
       "font": "serif",

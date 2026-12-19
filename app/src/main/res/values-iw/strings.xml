@@ -3,7 +3,7 @@
     <string name="set_as_default_launcher">הגדרה בתור משגר ברירת המחדל</string>
     <string name="set_as_default_launcher_u"><u>הגדרה בתור משגר ברירת המחדל</u></string>
     <string name="double_tap_to_lock_screen">נעילת המסך בהקשה כפולה</string>
-    <string name="admin_permission_message">יישום Olauncher מתחייב להשתמש בהרשאת הנגישות באופן אחראי. יישום Olauncher אינו אוסף או משתף נתונים כלל.</string>
+    <string name="admin_permission_message">יישום GadgetLauncher מתחייב להשתמש בהרשאת הנגישות באופן אחראי. יישום GadgetLauncher אינו אוסף או משתף נתונים כלל.</string>
     <string name="off">כבוי</string>
     <string name="on">מופעל</string>
     <string name="change_default_launcher">שינוי משגר ברירת המחדל</string>
@@ -25,16 +25,16 @@
     <string name="system_default">מערכת</string>
     <string name="dark">כהה</string>
     <string name="light">בהירה</string>
-    <string name="accessibility_service_description">הרשאת הנגישות נחוצה להפעלת המחווה של נעילה בהקשה כפולה. כל הנתונים שייאספו על ידי Olauncher דרך שירות זה לא יעזבו את המכשיר שלכם.</string>
+    <string name="accessibility_service_description">הרשאת הנגישות נחוצה להפעלת המחווה של נעילה בהקשה כפולה. כל הנתונים שייאספו על ידי GadgetLauncher דרך שירות זה לא יעזבו את המכשיר שלכם.</string>
     <string name="close">סגירה</string>
     <string name="not_now">לא כעת</string>
     <string name="date">תאריך</string>
     <string name="date_only">תאריך בלבד</string>
     <string name="bottom_on">הצגה למטה: מופעל</string>
     <string name="bottom_off">הצגה למטה: כבוי</string>
-    <string name="please_set_olauncher_as_default_first">ראשית, נא להגדיר את Olauncher בתור ברירת המחדל למסך בית.</string>
+    <string name="please_set_olauncher_as_default_first">ראשית, נא להגדיר את GadgetLauncher בתור ברירת המחדל למסך בית.</string>
     <string name="accessibility_permission">הרשאת נגישות</string>
-    <string name="accessibility_disclosure">האפליקציה Olauncher משתמשת ב-Accessibility Service API לתכונה אחת בלבד: לחיצה כפולה לנעילת המסך. התכונה מאפשרת ל-Olauncher לנעול את המסך כשמקישים פעמיים על מסך הבית.\n\nהשירות רואה רק הקשות בתוך Olauncher, ומשתמש בהן רק כדי לנעול את המסך. הוא לא מסתכל על אפליקציות אחרות או על מה שמקלידים.\n\nשום מידע לא נאסף, נשמר או משותף. שום דבר לא יוצא מהמכשיר.\n\nיש להקיש על \"הסכמה\" ואז להפעיל את Olauncher בהגדרות הנגישות של המכשיר.</string>
+    <string name="accessibility_disclosure">האפליקציה GadgetLauncher משתמשת ב-Accessibility Service API לתכונה אחת בלבד: לחיצה כפולה לנעילת המסך. התכונה מאפשרת ל-GadgetLauncher לנעול את המסך כשמקישים פעמיים על מסך הבית.\n\nהשירות רואה רק הקשות בתוך GadgetLauncher, ומשתמש בהן רק כדי לנעול את המסך. הוא לא מסתכל על אפליקציות אחרות או על מה שמקלידים.\n\nשום מידע לא נאסף, נשמר או משותף. שום דבר לא יוצא מהמכשיר.\n\nיש להקיש על \"הסכמה\" ואז להפעיל את GadgetLauncher בהגדרות הנגישות של המכשיר.</string>
     <string name="accept">הסכמה</string>
     <string name="permission">הרשאה</string>
     <string name="not_working"><u>לא עובד?</u></string>
@@ -44,7 +44,7 @@
     <string name="text_size">גודל הטקסט</string>
     <string name="enabled">מופעל</string>
     <string name="please_turn_on_double_tap_to_unlock">נא להפעיל את מחוות ההקשה הכפולה לנעילה</string>
-    <string name="launcher_failed_to_lock_device">ל־Olauncher אין אפשרות לנעול את המסך.\nנא לבדוק את הגדרות היישום.</string>
+    <string name="launcher_failed_to_lock_device">ל־GadgetLauncher אין אפשרות לנעול את המסך.\nנא לבדוק את הגדרות היישום.</string>
     <string name="long_press_to_select_app">לבחירת יישום יש ללחוץ לחיצה ארוכה</string>
     <string name="unable_to_open_app">אין אפשרות לפתוח את היישום</string>
     <string name="system_app_cannot_delete">יישום מערכת, לא ניתן להסיר</string>

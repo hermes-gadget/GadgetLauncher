@@ -4,7 +4,7 @@
     <string name="set_as_default_launcher">Postavi kao zadani pokretač</string>
     <string name="set_as_default_launcher_u"><u>Postavi kao zadani pokretač</u></string>
     <string name="double_tap_to_lock_screen">Dvostruki dodir za zaključavanje</string>
-    <string name="admin_permission_message">Olauncher obećava da će odgovorno koristiti dozvolu pristupačnosti. Olauncher ne prikuplja niti dijeli nikakve podatke.</string>
+    <string name="admin_permission_message">GadgetLauncher obećava da će odgovorno koristiti dozvolu pristupačnosti. GadgetLauncher ne prikuplja niti dijeli nikakve podatke.</string>
     <string name="off">Isklj.</string>
     <string name="on">Uklj.</string>
     <string name="change_default_launcher">Promijeni zadani pokretač</string>
@@ -28,18 +28,18 @@
     <string name="light">Svijetla</string>
     <string name="app_usage_message">Da biste prikazali/sakrili vrijeme korištenja ekrana na početnom zaslonu, molimo dozvolite ili onemogućite dopuštenje korištenja aplikacije.
         \n\nNapomena: Ne prikupljaju se podaci o korištenju aplikacije. Sve se obrađuje na vašem uređaju.</string>
-    <string name="accessibility_service_description">Dozvola pristupačnosti potrebna je za omogućavanje geste dvostrukog dodira za zaključavanje. Nikakvi podaci koje Olauncher prikupi putem ove usluge neće napustiti vaš uređaj.</string>
+    <string name="accessibility_service_description">Dozvola pristupačnosti potrebna je za omogućavanje geste dvostrukog dodira za zaključavanje. Nikakvi podaci koje GadgetLauncher prikupi putem ove usluge neće napustiti vaš uređaj.</string>
     <string name="close">Zatvori</string>
     <string name="not_now">Ne sad</string>
     <string name="date">Datum</string>
     <string name="date_only">Samo datum</string>
     <string name="bottom_on">Dno: uklj.</string>
     <string name="bottom_off">Dno: isklj.</string>
-    <string name="please_set_olauncher_as_default_first">Prvo postavite Olauncher kao zadani pokretač</string>
+    <string name="please_set_olauncher_as_default_first">Prvo postavite GadgetLauncher kao zadani pokretač</string>
     <string name="screen_time">Vrijeme na ekranu</string>
 
     <string name="accessibility_permission">Dopuštenje za pristupačnost</string>
-    <string name="accessibility_disclosure">Olauncher koristi Accessibility Service API samo za jednu značajku: Dvostruki dodir za zaključavanje. Ona omogućuje Olauncheru da zaključa zaslon kada dvaput dodirnete početni zaslon.\n\nUsluga vidi samo dodire unutar Olaunchera i koristi ih samo za zaključavanje zaslona. Ne gleda druge aplikacije ni bilo što što upisujete.\n\nNikakvi podaci se ne prikupljaju, ne pohranjuju niti dijele. Ništa ne napušta vaš uređaj.\n\nDodirnite Prihvati, a zatim uključite Olauncher u postavkama Pristupačnosti na uređaju.</string>
+    <string name="accessibility_disclosure">GadgetLauncher koristi Accessibility Service API samo za jednu značajku: Dvostruki dodir za zaključavanje. Ona omogućuje GadgetLauncheru da zaključa zaslon kada dvaput dodirnete početni zaslon.\n\nUsluga vidi samo dodire unutar GadgetLaunchera i koristi ih samo za zaključavanje zaslona. Ne gleda druge aplikacije ni bilo što što upisujete.\n\nNikakvi podaci se ne prikupljaju, ne pohranjuju niti dijele. Ništa ne napušta vaš uređaj.\n\nDodirnite Prihvati, a zatim uključite GadgetLauncher u postavkama Pristupačnosti na uređaju.</string>
     <string name="accept">Prihvati</string>
     <string name="permission">Dozvola</string>
     <string name="not_working"><u>Ne radi?</u></string>
@@ -49,7 +49,7 @@
     <string name="text_size">Veličina teksta</string>
     <string name="enabled">Omogućeno</string>
     <string name="please_turn_on_double_tap_to_unlock">Molimo uključite dvostruki dodir za zaključavanje</string>
-    <string name="launcher_failed_to_lock_device">Olauncher nije uspio zaključati uređaj.\nMolimo provjerite postavke aplikacije.</string>
+    <string name="launcher_failed_to_lock_device">GadgetLauncher nije uspio zaključati uređaj.\nMolimo provjerite postavke aplikacije.</string>
     <string name="long_press_to_select_app">Dugo pritisnite za odabir aplikacije</string>
     <string name="unable_to_open_app">Nije moguće otvoriti aplikaciju</string>
     <string name="system_app_cannot_delete">Sistemska aplikacija, ne može se deinstalirati</string>

@@ -137,7 +137,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun about() {
-        Actions(requireContext(), "Olauncher   ·   Personal").apply {
+        Actions(requireContext(), getString(R.string.app_name)).apply {
             note("Based on Olauncher by Tanuj and contributors   ·   GPL v3   ·   ${BuildConfig.VERSION_NAME}")
             note("Your choices are stored here. Android backup settings may apply. The launcher has no ads, analytics, subscriptions or wallpaper feed.")
             note("Calendar access shows upcoming events. Notification access enables previews, replies and media controls. Notification content is kept in memory only. Android widgets are supplied by the apps you choose.")
