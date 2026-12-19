@@ -1,43 +1,49 @@
-![Olauncher](https://repository-images.githubusercontent.com/278638069/db0acb80-661b-11eb-803e-926cae5dccb4)
+# Olauncher Personal
 
+A free, portrait-only Android launcher based on [Olauncher](https://github.com/tanujnotes/Olauncher). Choose your own favourites, put a photo behind them and slide your thumb along the right edge to reach everything else.
 
-# Olauncher | Minimal AF Launcher
-AF stands for Ad-Free! :D
+| Everyday home | Monochrome | One-handed browsing |
+| --- | --- | --- |
+| ![Everyday home](docs/screenshots/home.png) | ![Monochrome home](docs/screenshots/weekday.png) | ![Alphabet gesture](docs/screenshots/wave.png) |
 
-[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
-    alt="Get it on Play Store"
-    height="80" align="middle">](https://play.google.com/store/apps/details?id=app.olauncher)
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-    alt="Get it on F-Droid"
-    height="80" align="middle">](https://f-droid.org/packages/app.olauncher)
-[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroidButtonGreyBorder_nofont.png"
-    alt="Get it on IzzyOnDroid"
-    height="54" hspace="13" align="middle">](https://apt.izzysoft.de/packages/app.olauncher)
+## Start here
 
-#### Install using [Play Store,](https://play.google.com/store/apps/details?id=app.olauncher) [F-Droid,](https://f-droid.org/packages/app.olauncher) [IzzyOnDroid](https://apt.izzysoft.de/packages/app.olauncher) or the [latest APK.](https://github.com/tanujnotes/Olauncher/releases/)
+1. Open **Olauncher Personal**. Tap **Add favourite**, select apps, folders or pinned shortcuts and drag the handles into the order you want. Tap **Done**. The examples above use test selections. See [first open](docs/screenshots/start.png) and [the default look with five apps](docs/screenshots/default.png).
+2. Tap the lower-right button to search. Swipe up on it to browse all apps. Slide the right edge to jump by letter. The star takes you home.
+3. Hold the button to open **Personalise**. Under **Home layout**, try **Use Monochrome** for the two swipeable panels from the walkthrough. **Restore previous layout** brings back your previous styling.
+4. Choose **Wallpaper** for a photo or a solid colour. Adjust darkness separately under **Appearance → Wallpaper tint**. There is no wallpaper feed.
+5. Hold empty space for **Launcher settings**. Use the default launcher control there to open Android’s Home app picker. You can switch back through Android’s default apps settings.
 
-To maintain the simplicity of the launcher, a few niche features are available but hidden.
+Swipe right on an app to get its shortcuts, notifications, widgets and related apps. Hold a favourite to rename, replace or remove it. Choose **＋ Folder** in the favourites editor to group apps together. For optional suggestions, choose eligible apps in **Home layout → Often used**. The agenda, weather, notification replies and time reminders have their own controls. There are no ads, upgrades or subscriptions.
 
-Please check out the **[About](https://tanujnotes.substack.com/p/olauncher-minimal-af-launcher?utm_source=github)** page in the Olauncher settings for a complete list of features and **FAQs**.
+See the [product brief, research, video notes and verification](docs/personal-launcher.md) for the remaining controls, privacy details and differences from Niagara. Try the [sample theme catalogue](docs/example-themes.json) from **Personalise → Appearance → Themes → Open theme file**.
 
-##
+## Build
 
-License: [GNU GPLv3](https://www.gnu.org/licenses/gpl-3.0.en.html)
+Use JDK 17, the Android SDK with platform 36 and the included Gradle wrapper. Point `ANDROID_HOME` at the SDK or set `sdk.dir` in `local.properties`. The minimum Android version is 7.0 (API 24).
 
-Developer: [@tanujnotes](https://x.com/tanujnotes)
+For a personal install, run
 
-##
+```sh
+./gradlew :app:assemblePersonal
+```
 
-### Other apps from team Olauncher:
+Open `app/build/outputs/apk/personal/app-personal.apk` on the phone. This optimised build uses R8 and the local Android development signing key. Its package is `app.olauncher.personal`, so it can live alongside the store version. Use the same package and signing key for future updates. Android keeps settings separate between package IDs.
 
-- [Pro Launcher](https://play.google.com/store/apps/details?id=app.prolauncher) - Pro version of Olauncher with extra features like widgets, weather, folders, etc.
+To run the automated checks and build a debuggable copy, run
 
-- [Note to Self](https://play.google.com/store/apps/details?id=com.makenotetoself) - Free and [open source](https://github.com/jeerovan/ntsapp) notes app with chat like interface and end-to-end encryption.
+```sh
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
 
-- [Pentastic](https://play.google.com/store/apps/details?id=app.pentastic) - Free and [open source](https://github.com/tanujnotes/Pentastic). A minimal tasks, notes and reminders app.
+The first test run downloads Robolectric images for Android 7 and 14. The development APK is `app/build/outputs/apk/debug/app-debug.apk`, with the package `app.olauncher.debug`.
 
-- [Supernova](https://github.com/tanujnotes/Supernova) - Free and [open source](https://github.com/tanujnotes/Supernova) alternative of Nova Launcher.
+```sh
+./gradlew :app:assembleRelease
+```
 
-##
+The release build uses R8 and produces an unsigned APK with the original `app.olauncher` package ID. Choose a unique ID and your own release signing key before distributing a separate fork.
 
-Thank you!
+## Credits
+
+Based on Olauncher v6.11.5 by [Tanuj and contributors](https://github.com/tanujnotes/Olauncher). Distributed under the [GNU GPL v3](LICENSE). This is an independent fork. Niagara Launcher, third-party icon packs and KWGT are separate products. Optional weather is provided by [Open-Meteo](https://open-meteo.com/).

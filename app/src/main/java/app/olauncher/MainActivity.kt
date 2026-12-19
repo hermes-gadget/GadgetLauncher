@@ -1,19 +1,17 @@
 package app.olauncher
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
-import android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+import androidx.core.content.IntentCompat
+import androidx.core.view.WindowCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -21,54 +19,38 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
-import app.olauncher.data.Constants
+import app.olauncher.ui.WidgetStack
+import app.olauncher.ui.CONFIGURE_WIDGET
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.getColorFromAttr
-import app.olauncher.helper.hasBeenDays
-import app.olauncher.helper.hasBeenHours
+import app.olauncher.helper.hideStatusBar
+import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.hasBeenMinutes
-import app.olauncher.helper.isDarkThemeOn
-import app.olauncher.helper.isDaySince
-import app.olauncher.helper.isDefaultLauncher
-import app.olauncher.helper.OlDialog
 import app.olauncher.helper.isEinkDisplay
-import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isSystemAnimationsDisabled
-import app.olauncher.helper.isTablet
-import app.olauncher.helper.openUrl
-import app.olauncher.helper.rateApp
-import app.olauncher.helper.resetLauncherViaFakeActivity
-import app.olauncher.helper.setPlainWallpaper
-import app.olauncher.helper.shareApp
 import app.olauncher.helper.showLauncherSelector
-import app.olauncher.helper.showMessageDialog
-import app.olauncher.helper.showToast
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Calendar
 
 class MainActivity : AppCompatActivity() {
 
+    internal val widgets = WidgetStack(this)
+    // Nested sheets and dialogs live above the navigation host. Track only this
+    // activity's windows, without retaining dismissed editors or widget views.
+    internal val overlays = java.util.Collections.newSetFromMap(java.util.WeakHashMap<android.app.Dialog, Boolean>())
     private lateinit var prefs: Prefs
     private lateinit var navController: NavController
     private lateinit var viewModel: MainViewModel
     private lateinit var binding: ActivityMainBinding
     private var timerJob: Job? = null
-    private var isResumed = false
     private var profileReceiver: BroadcastReceiver? = null
     private var launcherAppsCallback: LauncherApps.Callback? = null
-    private var messageDialog: OlDialog? = null
-
-//    override fun onBackPressed() {
-//        if (navController.currentDestination?.id != R.id.mainFragment)
-//            super.onBackPressed()
-//    }
 
     override fun attachBaseContext(context: Context) {
         val newConfig = Configuration(context.resources.configuration)
-        newConfig.fontScale = Prefs(context).textSizeScale
+        newConfig.fontScale *= Prefs(context).textSizeScale
         applyOverrideConfiguration(newConfig)
         super.attachBaseContext(context)
     }
@@ -80,6 +62,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         if (prefs.boldFont) theme.applyStyle(R.style.BoldFontOverlay, true)
         if (isEinkDisplay() || isSystemAnimationsDisabled()) theme.applyStyle(R.style.NoAnimationOverlay, true)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -91,6 +74,7 @@ class MainActivity : AppCompatActivity() {
                 // Back never leaves the home screen; elsewhere it pops the nav stack
                 if (navController.currentDestination?.id != R.id.mainFragment)
                     navController.popBackStack()
+                else viewModel.returnHome.call()
             }
         }
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
@@ -98,62 +82,87 @@ class MainActivity : AppCompatActivity() {
         if (prefs.firstOpen) {
             viewModel.firstOpen(true)
             prefs.firstOpen = false
-            prefs.firstOpenTime = System.currentTimeMillis()
             viewModel.setDefaultClockApp()
-            viewModel.resetLauncherLiveData.call()
         }
 
+        viewModel.retireWallpaperFeed()
         initObservers(viewModel)
-        viewModel.getAppList()
         registerShortcutCallback()
-        setupOrientation()
 
-        window.addFlags(FLAG_LAYOUT_NO_LIMITS)
+        observeProfiles()
+    }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            profileReceiver = object : BroadcastReceiver() {
-                override fun onReceive(context: Context?, intent: Intent?) {
-                    viewModel.isPrivateSpaceToggling = false
-                    viewModel.getPrivateSpaceAppList()
-                }
-            }
-            val filter = IntentFilter().apply {
-                addAction(Intent.ACTION_PROFILE_AVAILABLE)
-                addAction(Intent.ACTION_PROFILE_UNAVAILABLE)
-            }
-            registerReceiver(profileReceiver, filter)
+    private fun observeProfiles() {
+        val lost = mutableSetOf(Intent.ACTION_MANAGED_PROFILE_REMOVED, Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+        val available = mutableSetOf(Intent.ACTION_MANAGED_PROFILE_ADDED, Intent.ACTION_MANAGED_PROFILE_AVAILABLE,
+            Intent.ACTION_MANAGED_PROFILE_UNLOCKED)
+        if (Build.VERSION.SDK_INT >= 31) {
+            lost.add(Intent.ACTION_PROFILE_INACCESSIBLE)
+            available.add(Intent.ACTION_PROFILE_ACCESSIBLE)
         }
+        if (Build.VERSION.SDK_INT >= 34) {
+            lost.add(Intent.ACTION_PROFILE_REMOVED)
+            available.add(Intent.ACTION_PROFILE_ADDED)
+        }
+        if (Build.VERSION.SDK_INT >= 35) {
+            lost.add(Intent.ACTION_PROFILE_UNAVAILABLE)
+            available.add(Intent.ACTION_PROFILE_AVAILABLE)
+        }
+        val filter = IntentFilter().apply { (lost + available).forEach { addAction(it) } }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action in lost) {
+                    // Pickers and pop-ups may have copied profile labels into their rows.
+                    overlays.filter { it.isShowing }.forEach { it.cancel() }
+                    val user = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_USER, android.os.UserHandle::class.java)
+                    viewModel.dropProfile(user)
+                }
+                viewModel.isPrivateSpaceToggling = false
+                packagesChanged()
+            }
+        }
+        profileReceiver = receiver
+        // This filter accepts only Android's protected profile broadcasts.
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        else registerReceiver(receiver, filter)
     }
 
     override fun onStart() {
         super.onStart()
-        restartLauncherOrCheckTheme()
+        checkTheme()
     }
 
     override fun onResume() {
         super.onResume()
-        isResumed = true
         viewModel.isPrivateSpaceToggling = false
+        viewModel.getAppList(onlyIfChanged = true)
+    }
+
+    private fun packagesChanged() {
+        app.olauncher.ui.invalidateIcons()
         viewModel.getAppList()
     }
 
     private fun registerShortcutCallback() {
         val launcherApps = getSystemService(LauncherApps::class.java)
         launcherAppsCallback = object : LauncherApps.Callback() {
-            override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) = Unit
-            override fun onPackageAdded(packageName: String, user: android.os.UserHandle) = Unit
-            override fun onPackageChanged(packageName: String, user: android.os.UserHandle) = Unit
+            override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) {
+                viewModel.suggestions.forget(packageName, user)
+                packagesChanged()
+            }
+            override fun onPackageAdded(packageName: String, user: android.os.UserHandle) = packagesChanged()
+            override fun onPackageChanged(packageName: String, user: android.os.UserHandle) = packagesChanged()
             override fun onPackagesAvailable(
                 packageNames: Array<out String>,
                 user: android.os.UserHandle,
                 replacing: Boolean,
-            ) = Unit
+            ) = packagesChanged()
 
             override fun onPackagesUnavailable(
                 packageNames: Array<out String>,
                 user: android.os.UserHandle,
                 replacing: Boolean,
-            ) = Unit
+            ) = packagesChanged()
 
             override fun onShortcutsChanged(
                 packageName: String,
@@ -167,209 +176,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        isResumed = false
-        backToHomeScreen()
+        // A document picker, widget configuration or permission screen must be able to
+        // deliver its result to the fragment that launched it.
+        viewModel.clearPrivateSpace()
         super.onStop()
     }
 
-    override fun onUserLeaveHint() {
-        backToHomeScreen()
-        super.onUserLeaveHint()
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::prefs.isInitialized) {
+            if (prefs.showStatusBar) window.showStatusBar() else window.hideStatusBar()
+        }
     }
 
     override fun onNewIntent(intent: Intent?) {
-        // Home button for recents feature disabled
-        // val alreadyHome = navController.currentDestination?.id == R.id.mainFragment
-        backToHomeScreen()
-        // if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
-        //     viewModel.showRecentApps.call()
         super.onNewIntent(intent)
+        backToHomeScreen()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
-        if (prefs.dailyWallpaper && AppCompatDelegate.getDefaultNightMode() == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
-            setPlainWallpaper()
-            viewModel.setWallpaperWorker()
-            recreate()
-        }
     }
 
     private fun initObservers(viewModel: MainViewModel) {
-        viewModel.launcherResetFailed.observe(this) {
-            openLauncherChooser(it)
-        }
-        viewModel.resetLauncherLiveData.observe(this) {
-            if (isDefaultLauncher() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
-                resetLauncherViaFakeActivity()
-            else
-                showLauncherSelector(Constants.REQUEST_CODE_LAUNCHER_SELECTOR)
-        }
-        viewModel.checkForMessages.observe(this) {
-            checkForMessages()
-        }
-        viewModel.showDialog.observe(this) {
-            when (it) {
-                Constants.Dialog.ABOUT -> {
-                    showMessage(R.string.app_name, R.string.welcome_to_olauncher_settings, R.string.okay) {}
-                }
-
-                Constants.Dialog.WALLPAPER -> {
-                    prefs.wallpaperMsgShown = true
-                    prefs.userState = Constants.UserState.REVIEW
-                    showMessage(R.string.did_you_know, R.string.wallpaper_message, R.string.enable) {
-                        prefs.dailyWallpaper = true
-                        viewModel.setWallpaperWorker()
-                        showToast(getString(R.string.your_wallpaper_will_update_shortly))
-                    }
-                }
-
-                Constants.Dialog.REVIEW -> {
-                    prefs.userState = Constants.UserState.RATE
-                    showMessage(R.string.hey, R.string.review_message, R.string.leave_a_review) {
-                        prefs.rateClicked = true
-                        showToast("😇❤️")
-                        rateApp()
-                    }
-                }
-
-                Constants.Dialog.RATE -> {
-                    prefs.userState = Constants.UserState.SHARE
-                    showMessage(R.string.app_name, R.string.rate_us_message, R.string.rate_now) {
-                        prefs.rateClicked = true
-                        showToast("🤩❤️")
-                        rateApp()
-                    }
-                }
-
-                Constants.Dialog.SHARE -> {
-                    prefs.shareShownTime = System.currentTimeMillis()
-                    showMessage(R.string.hey, R.string.share_message, R.string.share_now) {
-                        showToast("😊❤️")
-                        shareApp()
-                    }
-                }
-
-                Constants.Dialog.HIDDEN -> {
-                    showMessage(R.string.hidden_apps, R.string.hidden_apps_message, R.string.okay) {
-                    }
-                }
-
-                Constants.Dialog.KEYBOARD -> {
-                    showMessage(R.string.app_name, R.string.keyboard_message, R.string.okay) {
-                    }
-                }
-
-                Constants.Dialog.DIGITAL_WELLBEING -> {
-                    showMessage(R.string.screen_time, R.string.app_usage_message, R.string.permission) {
-                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                    }
-                }
-
-                Constants.Dialog.PRO_MESSAGE -> {
-                    showMessage(R.string.hey, R.string.pro_message, R.string.olauncher_pro) {
-                        openUrl(Constants.URL_OLAUNCHER_PRO)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun showMessage(title: Int, message: Int, action: Int, clickListener: () -> Unit) {
-        messageDialog?.dismiss()
-        messageDialog = showMessageDialog(title, message, action, clickListener)
-    }
-
-    private fun checkForMessages() {
-        if (prefs.firstOpenTime == 0L)
-            prefs.firstOpenTime = System.currentTimeMillis()
-
-        val calendar = Calendar.getInstance()
-        val dayOfYear = calendar.get(Calendar.DAY_OF_YEAR)
-        if (dayOfYear == 1 && dayOfYear != prefs.shownOnDayOfYear) {
-            prefs.shownOnDayOfYear = dayOfYear
-            showMessage(R.string.hey, R.string.new_year_wish, R.string.cheers) {}
-            return
-        } else if (dayOfYear == 32 && dayOfYear != prefs.shownOnDayOfYear) {
-            prefs.shownOnDayOfYear = dayOfYear
-            showMessage(R.string.hey, R.string.new_year_wish_1, R.string.cheers) {}
-            return
-        }
-
-        when (prefs.userState) {
-            Constants.UserState.START -> {
-                if (prefs.firstOpenTime.hasBeenMinutes(10))
-                    prefs.userState = Constants.UserState.WALLPAPER
-            }
-
-            Constants.UserState.WALLPAPER -> {
-                if (prefs.wallpaperMsgShown || prefs.dailyWallpaper)
-                    prefs.userState = Constants.UserState.REVIEW
-                else if (isOlauncherDefault(this))
-                    viewModel.showDialog.postValue(Constants.Dialog.WALLPAPER)
-            }
-
-            Constants.UserState.REVIEW -> {
-                if (prefs.rateClicked)
-                    prefs.userState = Constants.UserState.SHARE
-                else if (isOlauncherDefault(this) && prefs.firstOpenTime.hasBeenHours(1))
-                    viewModel.showDialog.postValue(Constants.Dialog.REVIEW)
-            }
-
-            Constants.UserState.RATE -> {
-                if (prefs.rateClicked)
-                    prefs.userState = Constants.UserState.SHARE
-                else if (isOlauncherDefault(this)
-                    && prefs.firstOpenTime.isDaySince() >= 7
-                    && calendar.get(Calendar.HOUR_OF_DAY) >= 16
-                ) viewModel.showDialog.postValue(Constants.Dialog.RATE)
-            }
-
-            Constants.UserState.SHARE -> {
-                if (isOlauncherDefault(this) && prefs.firstOpenTime.hasBeenDays(14)
-                    && prefs.shareShownTime.isDaySince() >= 70
-                    && calendar.get(Calendar.HOUR_OF_DAY) >= 16
-                ) viewModel.showDialog.postValue(Constants.Dialog.SHARE)
-            }
-        }
-    }
-
-    @SuppressLint("SourceLockedOrientationActivity")
-    private fun setupOrientation() {
-        if (isTablet(this) || Build.VERSION.SDK_INT == Build.VERSION_CODES.O)
-            return
-        // In Android 8.0, windowIsTranslucent cannot be used with screenOrientation=portrait
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        viewModel.resetLauncherLiveData.observe(this) { showLauncherSelector() }
     }
 
     private fun backToHomeScreen() {
         if (viewModel.isPrivateSpaceToggling) return
-        messageDialog?.dismiss()
+        overlays.filter { it.isShowing }.forEach { it.cancel() }
+        viewModel.returnHome.call()
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)
-    }
-
-    private fun setPlainWallpaper() {
-        if (this.isDarkThemeOn())
-            setPlainWallpaper(this, android.R.color.black)
-        else setPlainWallpaper(this, android.R.color.white)
-    }
-
-    private fun openLauncherChooser(resetFailed: Boolean) {
-        if (resetFailed) {
-            val intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
-            startActivity(intent)
-        }
-    }
-
-    private fun restartLauncherOrCheckTheme(forceRestart: Boolean = false) {
-        if (forceRestart || prefs.launcherRestartTimestamp.hasBeenHours(4)) {
-            prefs.launcherRestartTimestamp = System.currentTimeMillis()
-            cacheDir.deleteRecursively()
-            recreate()
-        } else
-            checkTheme()
     }
 
     private fun checkTheme() {
@@ -380,14 +219,15 @@ class MainActivity : AppCompatActivity() {
                 (prefs.appTheme == AppCompatDelegate.MODE_NIGHT_YES && getColorFromAttr(R.attr.primaryColor) != getColor(R.color.white))
                         || (prefs.appTheme == AppCompatDelegate.MODE_NIGHT_NO && getColorFromAttr(R.attr.primaryColor) != getColor(R.color.black))
             // If recreating doesn't fix the theme (e.g. an OEM ROM overriding it), don't recreate in an endless loop (#734)
-            if (themeMismatch && prefs.launcherRestartTimestamp.hasBeenMinutes(1))
-                restartLauncherOrCheckTheme(true)
+            if (themeMismatch && prefs.launcherRestartTimestamp.hasBeenMinutes(1)) {
+                prefs.launcherRestartTimestamp = System.currentTimeMillis()
+                recreate()
+            }
         }
     }
 
     override fun onDestroy() {
-        messageDialog?.dismiss()
-        messageDialog = null
+        overlays.filter { it.isShowing }.forEach { it.dismiss() }
         launcherAppsCallback?.let {
             getSystemService(LauncherApps::class.java).unregisterCallback(it)
         }
@@ -403,16 +243,6 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        when (requestCode) {
-            Constants.REQUEST_CODE_ENABLE_ADMIN -> {
-                if (resultCode == Activity.RESULT_OK)
-                    prefs.lockModeOn = true
-            }
-
-            Constants.REQUEST_CODE_LAUNCHER_SELECTOR -> {
-                if (resultCode == Activity.RESULT_OK)
-                    resetLauncherViaFakeActivity()
-            }
-        }
+        if (requestCode == CONFIGURE_WIDGET) widgets.finish(resultCode == Activity.RESULT_OK)
     }
 }

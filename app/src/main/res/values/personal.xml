@@ -1,0 +1,47 @@
+<resources>
+    <string translatable="false" name="home_tips">Slide the alphabet for apps\nHold search to personalise</string>
+    <string translatable="false" name="quick_search">Search apps. Hold to personalise</string>
+    <string translatable="false" name="open_single_match">Auto-open unique search results</string>
+    <string translatable="false" name="search_apps">Search apps</string>
+    <string translatable="false" name="add_favourite">＋　Add favourite</string>
+    <string translatable="false" name="pick_wallpaper">Choose</string>
+    <string translatable="false" name="folder_name">Folder, %1$s</string>
+    <string translatable="false" name="new_folder">＋ Folder</string>
+    <string translatable="false" name="folders">Folders</string>
+    <string translatable="false" name="pick_application">Choose an app</string>
+    <string translatable="false" name="private_space_in_drawer">Private Space in app list</string>
+    <string translatable="false" name="lock_space">Lock</string>
+    <string translatable="false" name="unlock_space">Unlock</string>
+    <string translatable="false" name="unavailable_favourite">Unavailable · Hold to edit</string>
+    <item type="id" name="icon_job" />
+    <string translatable="false" name="widget_stack_full">Home already has four widgets</string>
+    <string translatable="false" name="previous_track">Previous track</string>
+    <string translatable="false" name="pause_track">Pause</string>
+    <string translatable="false" name="play_track">Play</string>
+    <string translatable="false" name="next_track">Next track</string>
+    <string translatable="false" name="time_only">Time only</string>
+    <string translatable="false" name="browse_apps">Browse apps by letter</string>
+    <string translatable="false" name="recent_apps">Recently installed</string>
+    <string translatable="false" name="finish_choosing">Done</string>
+    <string translatable="false" name="reorder_favourites">Drag to reorder</string>
+    <string translatable="false" name="all_applications">All apps</string>
+    <string translatable="false" name="no_matching_apps">No matching apps</string>
+    <string translatable="false" name="no_matching_apps_search">No matching apps. Press Search to look online.</string>
+    <string translatable="false" name="suggested_apps">Often used</string>
+    <string translatable="false" name="favourites_selected">%1$d of 8 favourites</string>
+    <string translatable="false" name="favourites_reorder_hint">%1$s\n%2$s</string>
+    <string translatable="false" name="favourite_move_up">Move up</string>
+    <string translatable="false" name="favourite_move_down">Move down</string>
+    <string translatable="false" name="secondary_action">Run swipe up action</string>
+    <string translatable="false" name="open_popup">Open pop-up and shortcuts</string>
+    <string translatable="false" name="panel_weather">Open weather</string>
+    <string translatable="false" name="panel_clock">Open clock</string>
+    <string translatable="false" name="panel_date">Open calendar</string>
+    <string translatable="false" name="panel_battery">Battery settings</string>
+    <string translatable="false" name="private_space_action">%1$s  ·  %2$s</string>
+    <string translatable="false" name="checking_weather">%1$s · Checking weather…</string>
+    <string translatable="false" name="connected_app">♫  %1$s</string>
+    <string translatable="false" name="photo_adjustment">Drag or pinch · Zoom %1$d%%</string>
+    <string translatable="false" name="placement_value">%1$s · %2$d%3$s</string>
+    <string translatable="false" name="number_value">%1$d</string>
+</resources>

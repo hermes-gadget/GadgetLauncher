@@ -9,4 +9,7 @@
     <item
         android:id="@+id/dateOnly"
         android:title="@string/date_only" />
+    <item
+        android:id="@+id/timeOnly"
+        android:title="@string/time_only" />
 </menu>

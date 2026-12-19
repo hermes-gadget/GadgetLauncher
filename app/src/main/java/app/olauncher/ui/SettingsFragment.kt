@@ -1,11 +1,10 @@
 package app.olauncher.ui
 
+import androidx.core.content.edit
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -33,15 +32,10 @@ import app.olauncher.helper.createDialog
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideStatusBar
 import app.olauncher.helper.isAccessServiceEnabled
-import app.olauncher.helper.isDarkThemeOn
-import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isTablet
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
-import app.olauncher.helper.rateApp
-import app.olauncher.helper.setPlainWallpaper
-import app.olauncher.helper.shareApp
 import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
@@ -57,7 +51,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
-    private val showPentastic = System.currentTimeMillis() % 2 == 0L
     private var dialog: OlDialog? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -77,14 +70,14 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         componentName = ComponentName(requireContext(), DeviceAdmin::class.java)
         checkAdminPermission()
 
-        binding.homeAppsNum.text = prefs.homeAppsNum.toString()
-        populateProMessage()
+        val ctx = requireContext()
+        binding.root.setBackgroundColor(if (ctx.dark) 0xf7091419.toInt() else 0xf7eef3f5.toInt())
+        for (link in listOf(binding.personalise, binding.privacy)) link.setTextColor(ctx.highlight)
+        binding.root.setPadding(0, ctx.px(30), 0, ctx.px(48))
+        binding.homeAppsNum.text = getString(R.string.number_value, prefs.homeAppsNum)
         populateKeyboardText()
         populateScreenTimeOnOff()
         populateLockSettings()
-        // Home button for recents feature disabled
-        // populateHomeButtonRecents()
-        populateWallpaperText()
         populateAppThemeText()
         populateTextSize()
         populateBoldFont()
@@ -92,28 +85,39 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateStatusBar()
         populateDateTime()
         populateSwipeApps()
-        populateActionHints()
         initClickListeners()
         initObservers()
 
-        if (showPentastic)
-            binding.footer.text = getText(R.string.new_app_minimal_todo_lists)
     }
 
     override fun onClick(view: View) {
         when (view.id) {
-            R.id.olauncherHiddenApps -> showHiddenApps()
-            R.id.moreFeatures -> viewModel.showDialog.postValue(Constants.Dialog.PRO_MESSAGE)
-            R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
+            R.id.olauncherHiddenApps, R.id.hiddenApps -> showHiddenApps()
+            R.id.screenTimeOnOff -> {
+                val ctx = requireContext()
+                val enabled = ctx.personal.getBoolean("screenTime", false) && ctx.appUsagePermissionGranted()
+                ctx.personal.edit { putBoolean("screenTime", !enabled) }
+                if (!enabled && !ctx.appUsagePermissionGranted()) {
+                    showDialog(ctx.createDialog(
+                        title = R.string.screen_time, message = R.string.app_usage_message, action = R.string.permission,
+                        onAction = {
+                            runCatching { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                                .onFailure { ctx.showToast("Usage access unavailable") }
+                        }
+                    ))
+                }
+                populateScreenTimeOnOff()
+            }
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.toggleLock -> toggleLockMode()
-            // Home button for recents feature disabled
-            // R.id.homeButtonRecents -> toggleHomeButtonRecents()
             R.id.autoShowKeyboard -> toggleKeyboardText()
+            R.id.openSingleMatch -> {
+                prefs.openSingleMatch = !prefs.openSingleMatch
+                populateKeyboardText()
+            }
             R.id.homeAppsNum -> showHomeAppsNumMenu(view)
-            R.id.dailyWallpaperUrl -> requireContext().openUrl(prefs.dailyWallpaperUrl)
-            R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
+            R.id.chooseWallpaper -> wallpaper.choose()
             R.id.alignment -> showAlignmentMenu(view)
             R.id.statusBar -> toggleStatusBar()
             R.id.dateTime -> showDateTimeMenu(view)
@@ -124,26 +128,24 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
 
-            R.id.aboutOlauncher -> {
-                prefs.aboutClicked = true
-                requireContext().openUrl(Constants.URL_ABOUT_OLAUNCHER)
+            R.id.personalise -> {
+                parentFragmentManager.setFragmentResult("personalise", Bundle())
+                findNavController().popBackStack()
             }
-
-            R.id.share -> requireActivity().shareApp()
-            R.id.rate -> {
-                prefs.rateClicked = true
-                requireActivity().rateApp()
-            }
-
-            R.id.twitter -> requireContext().openUrl(Constants.URL_TWITTER_TANUJ)
-            R.id.github -> requireContext().openUrl(Constants.URL_OLAUNCHER_GITHUB)
-            R.id.privacy -> requireContext().openUrl(Constants.URL_OLAUNCHER_PRIVACY)
-            R.id.footer -> {
-                requireContext().openUrl(
-                    if (showPentastic) Constants.URL_PENTASTIC else Constants.URL_NTS
-                )
-            }
+            R.id.privacy -> about()
         }
+    }
+
+    private fun about() {
+        Actions(requireContext(), "Olauncher   ·   Personal").apply {
+            note("Based on Olauncher by Tanuj and contributors   ·   GPL v3   ·   ${BuildConfig.VERSION_NAME}")
+            note("Your choices are stored here. Android backup settings may apply. The launcher has no ads, analytics, subscriptions or wallpaper feed.")
+            note("Calendar access shows upcoming events. Notification access enables previews, replies and media controls. Notification content is kept in memory only. Android widgets are supplied by the apps you choose.")
+            note("Usage access powers screen time and optional reminders. Alerts require permission to send notifications. Double-tap lock uses Android accessibility or device administrator access.")
+            note("Weather sends your place search and selected coordinates to Open-Meteo. Opening or refreshing an online theme catalogue contacts the address you provide. Shared themes contain appearance settings only.")
+            row("Android app info") { openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID) }
+            row("Original Olauncher source") { requireContext().openUrl(Constants.URL_OLAUNCHER_GITHUB) }
+        }.show()
     }
 
     override fun onLongClick(view: View): Boolean {
@@ -154,7 +156,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 requireContext().showToast(getString(R.string.alignment_changed))
             }
 
-            R.id.dailyWallpaper -> removeWallpaper()
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = true)
             R.id.swipeLeftApp -> toggleSwipeLeft()
             R.id.swipeRightApp -> toggleSwipeRight()
@@ -173,16 +174,20 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.olauncherHiddenApps.setOnClickListener(this)
         binding.appInfo.setOnClickListener(this)
         binding.setLauncher.setOnClickListener(this)
-        binding.aboutOlauncher.setOnClickListener(this)
-        binding.moreFeatures.setOnClickListener(this)
+        binding.personalise.setOnClickListener(this)
+        binding.hiddenApps.setOnClickListener(this)
+        binding.displayPrivateSpace.setOnClickListener {
+            prefs.showPrivateSpace = !prefs.showPrivateSpace
+            binding.displayPrivateSpace.setText(if (prefs.showPrivateSpace) R.string.on else R.string.off)
+            viewModel.clearPrivateSpace()
+            viewModel.getPrivateSpaceAppList()
+        }
         binding.autoShowKeyboard.setOnClickListener(this)
+        binding.openSingleMatch.setOnClickListener(this)
         binding.toggleLock.setOnClickListener(this)
-        // Home button for recents feature disabled
-        // binding.homeButtonRecents.setOnClickListener(this)
         binding.homeAppsNum.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
-        binding.dailyWallpaperUrl.setOnClickListener(this)
-        binding.dailyWallpaper.setOnClickListener(this)
+        binding.chooseWallpaper.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
         binding.dateTime.setOnClickListener(this)
@@ -192,14 +197,18 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.textSizeValue.setOnClickListener(this)
         binding.boldFont.setOnClickListener(this)
 
-        binding.share.setOnClickListener(this)
-        binding.rate.setOnClickListener(this)
-        binding.twitter.setOnClickListener(this)
-        binding.github.setOnClickListener(this)
         binding.privacy.setOnClickListener(this)
-        binding.footer.setOnClickListener(this)
+        for (control in listOf(binding.displayPrivateSpace, binding.homeAppsNum, binding.autoShowKeyboard, binding.openSingleMatch, binding.dateTime,
+            binding.alignment, binding.screenTimeOnOff, binding.chooseWallpaper, binding.statusBar,
+            binding.appThemeText, binding.textSizeValue, binding.boldFont, binding.swipeLeftApp,
+            binding.swipeRightApp, binding.toggleLock)) {
+            control.setTextColor(requireContext().highlight)
+            val row = control.parent as ViewGroup
+            val label = row.getChildAt(0) as android.widget.TextView
+            label.labelFor = control.id
+            row.setOnClickListener { control.performClick() }
+        }
 
-        binding.dailyWallpaper.setOnLongClickListener(this)
         binding.alignment.setOnLongClickListener(this)
         binding.appThemeText.setOnLongClickListener(this)
         binding.swipeLeftApp.setOnLongClickListener(this)
@@ -207,23 +216,22 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.toggleLock.setOnLongClickListener(this)
     }
 
+    private val wallpaper = PersonalWallpaper(this)
+
     private fun initObservers() {
-        if (prefs.firstSettingsOpen) {
-            viewModel.showDialog.postValue(Constants.Dialog.ABOUT)
-            prefs.firstSettingsOpen = false
-        }
+        prefs.firstSettingsOpen = false
         viewModel.isOlauncherDefault.observe(viewLifecycleOwner) {
-            if (it) {
-                binding.setLauncher.text = getString(R.string.change_default_launcher)
-                prefs.toShowHintCounter += 1
-            }
+            binding.setLauncher.setText(if (it) R.string.change_default_launcher else R.string.set_as_default_launcher)
+        }
+        viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) { available ->
+            binding.privateSpaceRow.visibility = if (available) View.VISIBLE else View.GONE
+            binding.displayPrivateSpace.setText(if (prefs.showPrivateSpace) R.string.on else R.string.off)
         }
         viewModel.homeAppAlignment.observe(viewLifecycleOwner) {
             populateAlignment()
         }
-        viewModel.updateSwipeApps.observe(viewLifecycleOwner) {
-            populateSwipeApps()
-        }
+        viewModel.visibleApps.observe(viewLifecycleOwner) { populateSwipeApps() }
+        viewModel.updateSwipeApps.observe(viewLifecycleOwner) { populateSwipeApps() }
     }
 
     // Popup menus
@@ -242,6 +250,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 R.id.dateTimeOn -> toggleDateTime(Constants.DateTime.ON)
                 R.id.dateTimeOff -> toggleDateTime(Constants.DateTime.OFF)
                 R.id.dateOnly -> toggleDateTime(Constants.DateTime.DATE_ONLY)
+                R.id.timeOnly -> toggleDateTime(Constants.DateTime.TIME_ONLY)
             }
         }
     }
@@ -365,6 +374,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.dateTime.text = getString(
             when (prefs.dateTimeVisibility) {
                 Constants.DateTime.DATE_ONLY -> R.string.date
+                Constants.DateTime.TIME_ONLY -> R.string.time_only
                 Constants.DateTime.ON -> R.string.on
                 else -> R.string.off
             }
@@ -376,7 +386,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             requireContext().showToast(getString(R.string.no_hidden_apps))
             return
         }
-        viewModel.getHiddenApps()
+        viewModel.getAppList()
         findNavController().navigate(
             R.id.action_settingsFragment_to_appListFragment,
             bundleOf(Constants.Key.FLAG to Constants.FLAG_HIDDEN_APPS)
@@ -384,21 +394,19 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun checkAdminPermission() {
-        val isAdmin: Boolean = deviceManager.isAdminActive(componentName)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
-            prefs.lockModeOn = isAdmin
+            prefs.lockModeOn = deviceManager.isAdminActive(componentName)
     }
 
     private fun openAccessibilityService() {
-        // prefs.lockModeOn = true
-        populateLockSettings()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        prefs.lockModeOn = true
+        runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            .onFailure { requireContext().showToast("Accessibility settings unavailable") }
     }
 
     private fun toggleLockMode() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            if (!prefs.lockModeOn && !isAccessServiceEnabled(requireContext())) {
+            if (!isAccessServiceEnabled(requireContext())) {
                 showAccessibilityDialog()
                 return
             }
@@ -415,7 +423,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                     DevicePolicyManager.EXTRA_ADD_EXPLANATION,
                     getString(R.string.admin_permission_message)
                 )
-                requireActivity().startActivityForResult(intent, Constants.REQUEST_CODE_ENABLE_ADMIN)
+                runCatching { startActivity(intent) }
+                    .onFailure { requireContext().showToast(R.string.unable_to_open_app) }
             }
         }
         populateLockSettings()
@@ -430,42 +439,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
-    private fun removeWallpaper() {
-        if (requireContext().isEinkDisplay()) {
-            prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
-            setPlainWallpaper(requireContext(), android.R.color.white)
-        } else {
-            prefs.appTheme = AppCompatDelegate.MODE_NIGHT_YES
-            setPlainWallpaper(requireContext(), android.R.color.black)
-        }
-        if (!prefs.dailyWallpaper) return
-        prefs.dailyWallpaper = false
-        populateWallpaperText()
-        viewModel.cancelWallpaperWorker()
-    }
-
-    private fun toggleDailyWallpaperUpdate() {
-        if (prefs.dailyWallpaper.not() && prefs.appTheme == AppCompatDelegate.MODE_NIGHT_YES && viewModel.isOlauncherDefault.value == false) {
-            requireContext().showToast(R.string.set_as_default_launcher_first)
-            return
-        }
-        prefs.dailyWallpaper = !prefs.dailyWallpaper
-        populateWallpaperText()
-        if (prefs.dailyWallpaper) {
-            viewModel.setWallpaperWorker()
-            showWallpaperToasts()
-        } else viewModel.cancelWallpaperWorker()
-    }
-
-    private fun showWallpaperToasts() {
-        if (isOlauncherDefault(requireContext()))
-            requireContext().showToast(getString(R.string.your_wallpaper_will_update_shortly))
-        else
-            requireContext().showToast(getString(R.string.olauncher_is_not_default_launcher), Toast.LENGTH_LONG)
-    }
-
     private fun updateHomeAppsNum(num: Int) {
-        binding.homeAppsNum.text = num.toString()
+        binding.homeAppsNum.text = getString(R.string.number_value, num)
         prefs.homeAppsNum = num
         viewModel.refreshHome(true)
     }
@@ -475,7 +450,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun pendingOrCurrentTextSizeScale(): Float =
         if (pendingTextSizeScale > 0) pendingTextSizeScale else prefs.textSizeScale
 
-    private fun formatScale(scale: Float): String = String.format("%.1f", scale)
+    private fun formatScale(scale: Float): String = String.format(java.util.Locale.getDefault(), "%.1f", scale)
 
     private fun adjustTextSizePreview(delta: Float, dialogBinding: DialogTextSizeBinding) {
         val maxScale = if (isTablet(requireContext())) 2.0f else 1.5f
@@ -502,71 +477,15 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun toggleKeyboardText() {
-        if (prefs.autoShowKeyboard && prefs.keyboardMessageShown.not()) {
-            viewModel.showDialog.postValue(Constants.Dialog.KEYBOARD)
-            prefs.keyboardMessageShown = true
-        } else {
-            prefs.autoShowKeyboard = !prefs.autoShowKeyboard
-            populateKeyboardText()
-        }
+        prefs.autoShowKeyboard = !prefs.autoShowKeyboard
+        populateKeyboardText()
     }
 
     private fun updateTheme(appTheme: Int) {
         if (AppCompatDelegate.getDefaultNightMode() == appTheme) return
-        if (prefs.dailyWallpaper) applyTheme(appTheme)
-        else showThemeWallpaperDialog(appTheme)
-    }
-
-    private fun applyTheme(appTheme: Int) {
         prefs.appTheme = appTheme
         populateAppThemeText(appTheme)
-        setAppTheme(appTheme)
-    }
-
-    // Daily wallpaper off: keep the user's own wallpaper, or switch to a plain one matching the theme.
-    // Closing the dialog (X or back) cancels the theme change.
-    private fun showThemeWallpaperDialog(appTheme: Int) {
-        val dark = when (appTheme) {
-            AppCompatDelegate.MODE_NIGHT_YES -> true
-            AppCompatDelegate.MODE_NIGHT_NO -> false
-            else -> Resources.getSystem().configuration.uiMode and
-                    Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        }
-        val color = if (dark) android.R.color.black else android.R.color.white
-        showDialog(
-            requireContext().createDialog(
-                title = R.string.wallpaper,
-                action = if (dark) R.string.black else R.string.white,
-                message = R.string.theme_wallpaper_message,
-                neutral = R.string.keep_current,
-                onNeutral = { applyTheme(appTheme) },
-                onAction = {
-                    setPlainWallpaper(requireContext(), color)
-                    applyTheme(appTheme)
-                },
-            )
-        )
-    }
-
-    private fun setAppTheme(theme: Int) {
-        if (AppCompatDelegate.getDefaultNightMode() == theme) return
-        if (prefs.dailyWallpaper) {
-            setPlainWallpaper(theme)
-            viewModel.setWallpaperWorker()
-        }
         requireActivity().recreate()
-    }
-
-    private fun setPlainWallpaper(appTheme: Int) {
-        when (appTheme) {
-            AppCompatDelegate.MODE_NIGHT_YES -> setPlainWallpaper(requireContext(), android.R.color.black)
-            AppCompatDelegate.MODE_NIGHT_NO -> setPlainWallpaper(requireContext(), android.R.color.white)
-            else -> {
-                if (requireContext().isDarkThemeOn())
-                    setPlainWallpaper(requireContext(), android.R.color.black)
-                else setPlainWallpaper(requireContext(), android.R.color.white)
-            }
-        }
     }
 
     private fun populateAppThemeText(appTheme: Int = prefs.appTheme) {
@@ -591,22 +510,29 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.boldFont.text = getString(if (prefs.boldFont) R.string.on else R.string.off)
     }
 
+    override fun onResume() {
+        super.onResume()
+        checkAdminPermission()
+        populateScreenTimeOnOff()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !isAccessServiceEnabled(requireContext())) {
+            prefs.lockModeOn = false
+        }
+        populateLockSettings()
+    }
+
     private fun populateScreenTimeOnOff() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            if (requireContext().appUsagePermissionGranted()) binding.screenTimeOnOff.text = getString(R.string.on)
+            if (requireContext().personal.getBoolean("screenTime", false) && requireContext().appUsagePermissionGranted()) binding.screenTimeOnOff.text = getString(R.string.on)
             else binding.screenTimeOnOff.text = getString(R.string.off)
         } else binding.screenTimeLayout.visibility = View.GONE
     }
 
     private fun populateKeyboardText() {
+        binding.openSingleMatch.setText(if (prefs.openSingleMatch) R.string.on else R.string.off)
         if (prefs.autoShowKeyboard) binding.autoShowKeyboard.text = getString(R.string.on)
         else binding.autoShowKeyboard.text = getString(R.string.off)
     }
 
-    private fun populateWallpaperText() {
-        if (prefs.dailyWallpaper) binding.dailyWallpaper.text = getString(R.string.on)
-        else binding.dailyWallpaper.text = getString(R.string.off)
-    }
 
     private fun updateHomeBottomAlignment() {
         if (viewModel.isOlauncherDefault.value != true) {
@@ -626,23 +552,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
-    // Home button for recents feature disabled
-    // private fun toggleHomeButtonRecents() {
-    //     if (!prefs.homeButtonShowRecents && !isAccessServiceEnabled(requireContext())) {
-    //         showAccessibilityDialog()
-    //         return
-    //     }
-    //     prefs.homeButtonShowRecents = !prefs.homeButtonShowRecents
-    //     populateHomeButtonRecents()
-    // }
-
-    // private fun populateHomeButtonRecents() {
-    //     binding.homeButtonRecents.text = getString(
-    //         if (prefs.homeButtonShowRecents && isAccessServiceEnabled(requireContext())) R.string.on
-    //         else R.string.off
-    //     )
-    // }
-
     private fun populateLockSettings() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             binding.toggleLock.text = getString(
@@ -658,19 +567,20 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateSwipeApps() {
-        binding.swipeLeftApp.text = prefs.appNameSwipeLeft
-        binding.swipeRightApp.text = prefs.appNameSwipeRight
+        val apps = viewModel.visibleApps.value.orEmpty()
+        binding.swipeLeftApp.text = if (prefs.appPackageSwipeLeft.isBlank()) prefs.appNameSwipeLeft else
+            apps.resolve(prefs.appPackageSwipeLeft, prefs.appUserSwipeLeft, prefs.appActivityClassNameSwipeLeft,
+                prefs.shortcutIdSwipeLeft.takeIf { prefs.isShortcutSwipeLeft })?.choiceLabel()
+                ?: getString(R.string.app_not_found)
+        binding.swipeRightApp.text = if (prefs.appPackageSwipeRight.isBlank()) prefs.appNameSwipeRight else
+            apps.resolve(prefs.appPackageSwipeRight, prefs.appUserSwipeRight, prefs.appActivityClassNameRight,
+                prefs.shortcutIdSwipeRight.takeIf { prefs.isShortcutSwipeRight })?.choiceLabel()
+                ?: getString(R.string.app_not_found)
         if (!prefs.swipeLeftEnabled)
             binding.swipeLeftApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
         if (!prefs.swipeRightEnabled)
             binding.swipeRightApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
     }
-
-//    private fun populateDigitalWellbeing() {
-//        binding.digitalWellbeing.isVisible = requireContext().isPackageInstalled(Constants.DIGITAL_WELLBEING_PACKAGE_NAME).not()
-//                && requireContext().isPackageInstalled(Constants.DIGITAL_WELLBEING_SAMSUNG_PACKAGE_NAME).not()
-//                && prefs.hideDigitalWellbeing.not()
-//    }
 
     private fun showAppListIfEnabled(flag: Int) {
         if ((flag == Constants.FLAG_SET_SWIPE_LEFT_APP) and !prefs.swipeLeftEnabled) {
@@ -681,26 +591,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             requireContext().showToast(getString(R.string.long_press_to_enable))
             return
         }
-        viewModel.getAppList(true)
+        viewModel.getAppList()
         findNavController().navigate(
             R.id.action_settingsFragment_to_appListFragment,
             bundleOf(Constants.Key.FLAG to flag)
         )
-    }
-
-    private fun populateActionHints() {
-        if (prefs.aboutClicked.not())
-            binding.aboutOlauncher.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_info, 0)
-        if (viewModel.isOlauncherDefault.value != true) return
-        if (prefs.rateClicked.not() && prefs.toShowHintCounter > Constants.HINT_RATE_US && prefs.toShowHintCounter < Constants.HINT_RATE_US + 100)
-            binding.rate.setCompoundDrawablesWithIntrinsicBounds(0, android.R.drawable.arrow_down_float, 0, 0)
-    }
-
-    private fun populateProMessage() {
-        if (prefs.proMessageShown.not() && prefs.userState == Constants.UserState.SHARE) {
-            prefs.proMessageShown = true
-            viewModel.showDialog.postValue(Constants.Dialog.PRO_MESSAGE)
-        }
     }
 
     override fun onDestroyView() {
@@ -712,8 +607,4 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         _binding = null
     }
 
-    override fun onDestroy() {
-        viewModel.checkForMessages.call()
-        super.onDestroy()
-    }
 }

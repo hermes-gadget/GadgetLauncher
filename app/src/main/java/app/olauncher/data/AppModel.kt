@@ -9,6 +9,14 @@ sealed class AppModel : Comparable<AppModel> {
     abstract val appPackage: String
     abstract val user: UserHandle
     abstract val isNew: Boolean
+    open val profileKey: String get() = user.toString()
+
+    val ref: String get() = when (this) {
+        is Folder -> "folder|$id"
+        is App -> "$profileKey|$appPackage|app|$activityClassName"
+        is PinnedShortcut -> "$profileKey|$appPackage|shortcut|$shortcutId"
+        else -> ""
+    }
 
     data class App(
         override val appLabel: String,
@@ -17,6 +25,7 @@ sealed class AppModel : Comparable<AppModel> {
         val activityClassName: String?,
         override val isNew: Boolean = false,
         override val user: UserHandle,
+        override val profileKey: String = user.toString(),
     ) : AppModel()
 
     data class PinnedShortcut(
@@ -26,9 +35,21 @@ sealed class AppModel : Comparable<AppModel> {
         val shortcutId: String,
         override val isNew: Boolean = false,
         override val user: UserHandle,
+        override val profileKey: String = user.toString(),
     ) : AppModel() {
         val identity: String
-            get() = shortcutIdentity(appPackage, shortcutId, user.toString())
+            get() = shortcutIdentity(appPackage, shortcutId, profileKey)
+    }
+
+    // A local folder has an id, never an Android package or activity.
+    data class Folder(
+        val id: String,
+        override val appLabel: String,
+        override val user: UserHandle = android.os.Process.myUserHandle(),
+    ) : AppModel() {
+        override val key: CollationKey? = null
+        override val appPackage = ""
+        override val isNew = false
     }
 
     data class PrivateSpaceHeader(

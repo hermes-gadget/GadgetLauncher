@@ -11,17 +11,12 @@ import android.os.UserManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import app.olauncher.data.AppModel
+import app.olauncher.data.AppSuggestions
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.helper.SingleLiveEvent
-import app.olauncher.helper.WallpaperWorker
 import app.olauncher.helper.formattedTimeSpent
 import app.olauncher.helper.getAppsList
 import app.olauncher.helper.getPrivateSpaceApps
@@ -31,27 +26,30 @@ import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isPackageInstalled
 import app.olauncher.helper.isPrivateSpaceLocked
 import app.olauncher.helper.showToast
+import app.olauncher.helper.scheduleBreak
 import app.olauncher.helper.usageStats.EventLogWrapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext by lazy { application.applicationContext }
     private val prefs = Prefs(appContext)
+    internal val suggestions = AppSuggestions(appContext)
 
     val firstOpen = MutableLiveData<Boolean>()
     val refreshHome = MutableLiveData<Boolean>()
     val toggleDateTime = MutableLiveData<Unit>()
     val updateSwipeApps = MutableLiveData<Any>()
-    val appList = MutableLiveData<List<AppModel>?>()
-    val hiddenApps = MutableLiveData<List<AppModel>?>()
+    val returnHome = SingleLiveEvent<Unit?>()
+    val visibleApps = MutableLiveData<List<AppModel>>()
+    private var appListJob: Job? = null
+    val hiddenApps = MutableLiveData<List<AppModel>>()
+    private var privateSpaceJob: Job? = null
     val isOlauncherDefault = MutableLiveData<Boolean>()
-    val launcherResetFailed = MutableLiveData<Boolean>()
     val homeAppAlignment = MutableLiveData<Int>()
     val screenTimeValue = MutableLiveData<String>()
     private var screenTimeJob: Job? = null
@@ -63,20 +61,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Suppress backToHomeScreen during Private Space lock/unlock auth
     var isPrivateSpaceToggling = false
 
-    val showDialog = SingleLiveEvent<String>()
-    val checkForMessages = SingleLiveEvent<Unit?>()
     val resetLauncherLiveData = SingleLiveEvent<Unit?>()
     // Home button for recents feature disabled
     // val showRecentApps = SingleLiveEvent<Unit?>()
 
     fun selectedApp(appModel: AppModel, flag: Int) {
-        if (appModel is AppModel.PrivateSpaceHeader) return
+        if (appModel is AppModel.PrivateSpaceHeader || appModel is AppModel.Folder) return
         when (flag) {
             Constants.FLAG_LAUNCH_APP -> {
                 when (appModel) {
                     is AppModel.PinnedShortcut -> launchShortcut(appModel)
                     is AppModel.App ->
-                        launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+                        launchApp(appModel)
 
                     else -> {}
                 }
@@ -84,18 +80,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             Constants.FLAG_HIDDEN_APPS -> {
                 if (appModel is AppModel.App) {
-                    launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+                    launchApp(appModel)
                 }
             }
 
-            Constants.FLAG_SET_HOME_APP_1 -> saveHomeApp(appModel, 1)
-            Constants.FLAG_SET_HOME_APP_2 -> saveHomeApp(appModel, 2)
-            Constants.FLAG_SET_HOME_APP_3 -> saveHomeApp(appModel, 3)
-            Constants.FLAG_SET_HOME_APP_4 -> saveHomeApp(appModel, 4)
-            Constants.FLAG_SET_HOME_APP_5 -> saveHomeApp(appModel, 5)
-            Constants.FLAG_SET_HOME_APP_6 -> saveHomeApp(appModel, 6)
-            Constants.FLAG_SET_HOME_APP_7 -> saveHomeApp(appModel, 7)
-            Constants.FLAG_SET_HOME_APP_8 -> saveHomeApp(appModel, 8)
+            in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_HOME_APP_8 -> {
+                prefs.saveFavourite(flag, appModel)
+                refreshHome(false)
+            }
 
             Constants.FLAG_SET_SWIPE_LEFT_APP -> saveSwipeApp(appModel, isLeft = true)
             Constants.FLAG_SET_SWIPE_RIGHT_APP -> saveSwipeApp(appModel, isLeft = false)
@@ -105,198 +97,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun launchShortcut(appModel: AppModel.PinnedShortcut) {
-        val launcher = appContext.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-        val query = LauncherApps.ShortcutQuery().apply {
-            setPackage(appModel.appPackage)
-            setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
-        }
+    private fun launchShortcut(app: AppModel.PinnedShortcut) {
+        if (Build.VERSION.SDK_INT < 25) return
         try {
-            val shortcut = launcher.getShortcuts(query, appModel.user)
-                ?.find { it.id == appModel.shortcutId }
-            if (shortcut == null) {
-                appContext.showToast(appContext.getString(R.string.shortcut_not_found))
-                return
-            }
-            launcher.startShortcut(shortcut, null, null)
+            appContext.getSystemService(LauncherApps::class.java)
+                .startShortcut(app.appPackage, app.shortcutId, null, null, app.user)
+            appContext.scheduleBreak(app)
         } catch (_: Exception) {
-            appContext.showToast(appContext.getString(R.string.unable_to_open_shortcut))
+            appContext.showToast(R.string.unable_to_open_shortcut)
+            getAppList()
         }
-    }
-
-    private fun saveHomeApp(appModel: AppModel, position: Int) {
-        when (appModel) {
-            is AppModel.PrivateSpaceHeader -> return
-            is AppModel.App -> {
-                when (position) {
-                    1 -> {
-                        prefs.appName1 = appModel.appLabel
-                        prefs.appPackage1 = appModel.appPackage
-                        prefs.appUser1 = appModel.user.toString()
-                        prefs.appActivityClassName1 = appModel.activityClassName
-                        prefs.isShortcut1 = false
-                        prefs.shortcutId1 = ""
-                    }
-
-                    2 -> {
-                        prefs.appName2 = appModel.appLabel
-                        prefs.appPackage2 = appModel.appPackage
-                        prefs.appUser2 = appModel.user.toString()
-                        prefs.appActivityClassName2 = appModel.activityClassName
-                        prefs.isShortcut2 = false
-                        prefs.shortcutId2 = ""
-                    }
-
-                    3 -> {
-                        prefs.appName3 = appModel.appLabel
-                        prefs.appPackage3 = appModel.appPackage
-                        prefs.appUser3 = appModel.user.toString()
-                        prefs.appActivityClassName3 = appModel.activityClassName
-                        prefs.isShortcut3 = false
-                        prefs.shortcutId3 = ""
-                    }
-
-                    4 -> {
-                        prefs.appName4 = appModel.appLabel
-                        prefs.appPackage4 = appModel.appPackage
-                        prefs.appUser4 = appModel.user.toString()
-                        prefs.appActivityClassName4 = appModel.activityClassName
-                        prefs.isShortcut4 = false
-                        prefs.shortcutId4 = ""
-                    }
-
-                    5 -> {
-                        prefs.appName5 = appModel.appLabel
-                        prefs.appPackage5 = appModel.appPackage
-                        prefs.appUser5 = appModel.user.toString()
-                        prefs.appActivityClassName5 = appModel.activityClassName
-                        prefs.isShortcut5 = false
-                        prefs.shortcutId5 = ""
-                    }
-
-                    6 -> {
-                        prefs.appName6 = appModel.appLabel
-                        prefs.appPackage6 = appModel.appPackage
-                        prefs.appUser6 = appModel.user.toString()
-                        prefs.appActivityClassName6 = appModel.activityClassName
-                        prefs.isShortcut6 = false
-                        prefs.shortcutId6 = ""
-                    }
-
-                    7 -> {
-                        prefs.appName7 = appModel.appLabel
-                        prefs.appPackage7 = appModel.appPackage
-                        prefs.appUser7 = appModel.user.toString()
-                        prefs.appActivityClassName7 = appModel.activityClassName
-                        prefs.isShortcut7 = false
-                        prefs.shortcutId7 = ""
-                    }
-
-                    8 -> {
-                        prefs.appName8 = appModel.appLabel
-                        prefs.appPackage8 = appModel.appPackage
-                        prefs.appUser8 = appModel.user.toString()
-                        prefs.appActivityClassName8 = appModel.activityClassName
-                        prefs.isShortcut8 = false
-                        prefs.shortcutId8 = ""
-                    }
-                }
-            }
-
-            is AppModel.PinnedShortcut -> {
-                when (position) {
-                    1 -> {
-                        prefs.appName1 = appModel.appLabel
-                        prefs.appPackage1 = appModel.appPackage
-                        prefs.appUser1 = appModel.user.toString()
-                        prefs.appActivityClassName1 = null
-                        prefs.isShortcut1 = true
-                        prefs.shortcutId1 = appModel.shortcutId
-                    }
-
-                    2 -> {
-                        prefs.appName2 = appModel.appLabel
-                        prefs.appPackage2 = appModel.appPackage
-                        prefs.appUser2 = appModel.user.toString()
-                        prefs.appActivityClassName2 = null
-                        prefs.isShortcut2 = true
-                        prefs.shortcutId2 = appModel.shortcutId
-                    }
-
-                    3 -> {
-                        prefs.appName3 = appModel.appLabel
-                        prefs.appPackage3 = appModel.appPackage
-                        prefs.appUser3 = appModel.user.toString()
-                        prefs.appActivityClassName3 = null
-                        prefs.isShortcut3 = true
-                        prefs.shortcutId3 = appModel.shortcutId
-                    }
-
-                    4 -> {
-                        prefs.appName4 = appModel.appLabel
-                        prefs.appPackage4 = appModel.appPackage
-                        prefs.appUser4 = appModel.user.toString()
-                        prefs.appActivityClassName4 = null
-                        prefs.isShortcut4 = true
-                        prefs.shortcutId4 = appModel.shortcutId
-                    }
-
-                    5 -> {
-                        prefs.appName5 = appModel.appLabel
-                        prefs.appPackage5 = appModel.appPackage
-                        prefs.appUser5 = appModel.user.toString()
-                        prefs.appActivityClassName5 = null
-                        prefs.isShortcut5 = true
-                        prefs.shortcutId5 = appModel.shortcutId
-                    }
-
-                    6 -> {
-                        prefs.appName6 = appModel.appLabel
-                        prefs.appPackage6 = appModel.appPackage
-                        prefs.appUser6 = appModel.user.toString()
-                        prefs.appActivityClassName6 = null
-                        prefs.isShortcut6 = true
-                        prefs.shortcutId6 = appModel.shortcutId
-                    }
-
-                    7 -> {
-                        prefs.appName7 = appModel.appLabel
-                        prefs.appPackage7 = appModel.appPackage
-                        prefs.appUser7 = appModel.user.toString()
-                        prefs.appActivityClassName7 = null
-                        prefs.isShortcut7 = true
-                        prefs.shortcutId7 = appModel.shortcutId
-                    }
-
-                    8 -> {
-                        prefs.appName8 = appModel.appLabel
-                        prefs.appPackage8 = appModel.appPackage
-                        prefs.appUser8 = appModel.user.toString()
-                        prefs.appActivityClassName8 = null
-                        prefs.isShortcut8 = true
-                        prefs.shortcutId8 = appModel.shortcutId
-                    }
-                }
-            }
-        }
-        refreshHome(false)
     }
 
     private fun saveSwipeApp(appModel: AppModel, isLeft: Boolean) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.Folder -> return
             is AppModel.App -> {
                 if (isLeft) {
                     prefs.appNameSwipeLeft = appModel.appLabel
                     prefs.appPackageSwipeLeft = appModel.appPackage
-                    prefs.appUserSwipeLeft = appModel.user.toString()
+                    prefs.appUserSwipeLeft = appModel.profileKey
                     prefs.appActivityClassNameSwipeLeft = appModel.activityClassName
                     prefs.isShortcutSwipeLeft = false
                     prefs.shortcutIdSwipeLeft = ""
                 } else {
                     prefs.appNameSwipeRight = appModel.appLabel
                     prefs.appPackageSwipeRight = appModel.appPackage
-                    prefs.appUserSwipeRight = appModel.user.toString()
+                    prefs.appUserSwipeRight = appModel.profileKey
                     prefs.appActivityClassNameRight = appModel.activityClassName
                     prefs.isShortcutSwipeRight = false
                     prefs.shortcutIdSwipeRight = ""
@@ -307,14 +134,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (isLeft) {
                     prefs.appNameSwipeLeft = appModel.appLabel
                     prefs.appPackageSwipeLeft = appModel.appPackage
-                    prefs.appUserSwipeLeft = appModel.user.toString()
+                    prefs.appUserSwipeLeft = appModel.profileKey
                     prefs.appActivityClassNameSwipeLeft = null
                     prefs.isShortcutSwipeLeft = true
                     prefs.shortcutIdSwipeLeft = appModel.shortcutId
                 } else {
                     prefs.appNameSwipeRight = appModel.appLabel
                     prefs.appPackageSwipeRight = appModel.appPackage
-                    prefs.appUserSwipeRight = appModel.user.toString()
+                    prefs.appUserSwipeRight = appModel.profileKey
                     prefs.appActivityClassNameRight = null
                     prefs.isShortcutSwipeRight = true
                     prefs.shortcutIdSwipeRight = appModel.shortcutId
@@ -327,7 +154,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveClockApp(appModel: AppModel) {
         if (appModel is AppModel.App) {
             prefs.clockAppPackage = appModel.appPackage
-            prefs.clockAppUser = appModel.user.toString()
+            prefs.clockAppUser = appModel.profileKey
             prefs.clockAppClassName = appModel.activityClassName
         }
     }
@@ -335,7 +162,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveCalendarApp(appModel: AppModel) {
         if (appModel is AppModel.App) {
             prefs.calendarAppPackage = appModel.appPackage
-            prefs.calendarAppUser = appModel.user.toString()
+            prefs.calendarAppUser = appModel.profileKey
             prefs.calendarAppClassName = appModel.activityClassName
         }
     }
@@ -343,7 +170,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveScreenTimeApp(appModel: AppModel) {
         if (appModel is AppModel.App) {
             prefs.screenTimeAppPackage = appModel.appPackage
-            prefs.screenTimeAppUser = appModel.user.toString()
+            prefs.screenTimeAppUser = appModel.profileKey
             prefs.screenTimeAppClassName = appModel.activityClassName
         }
     }
@@ -364,80 +191,69 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         updateSwipeApps.postValue(Unit)
     }
 
-    private fun launchApp(packageName: String, activityClassName: String?, userHandle: UserHandle) {
-        val launcher = appContext.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-        val activityInfo = launcher.getActivityList(packageName, userHandle)
-
-        val isActivityValid = activityClassName.isNullOrBlank().not()
-                && activityInfo.any { it.componentName.className == activityClassName }
-
-        val component = if (isActivityValid)
-            ComponentName(packageName, activityClassName)
-        else {
-            when (activityInfo.size) {
-                0 -> {
-                    appContext.showToast(appContext.getString(R.string.app_not_found))
-                    return
-                }
-
-                1 -> ComponentName(packageName, activityInfo[0].name)
-                else -> ComponentName(packageName, activityInfo[activityInfo.size - 1].name)
-            }.also { prefs.updateAppActivityClassName(packageName, it.className) }
-        }
-
-        try {
-            launcher.startMainActivity(component, userHandle, null, null)
-        } catch (e: SecurityException) {
+    private fun launchApp(app: AppModel.App) {
+        val packageName = app.appPackage
+        val activityClassName = app.activityClassName
+        val userHandle = app.user
+        // Never retry a work/private launch in the personal profile.
+        val launcher = appContext.getSystemService(LauncherApps::class.java)
+        viewModelScope.launch {
             try {
-                launcher.startMainActivity(component, android.os.Process.myUserHandle(), null, null)
-            } catch (e: Exception) {
-                appContext.showToast(appContext.getString(R.string.unable_to_open_app))
+                val component = if (activityClassName.isNullOrBlank()) {
+                    withContext(Dispatchers.IO) {
+                        launcher.getActivityList(packageName, userHandle).firstOrNull()?.componentName
+                    } ?: return@launch appContext.showToast(R.string.app_not_found)
+                } else ComponentName(packageName, activityClassName)
+                launcher.startMainActivity(component, userHandle, null, null)
+                if (app in visibleApps.value.orEmpty()) suggestions.opened(app)
+                appContext.scheduleBreak(app)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                appContext.showToast(R.string.unable_to_open_app)
+                getAppList()
             }
-        } catch (e: Exception) {
-            appContext.showToast(appContext.getString(R.string.unable_to_open_app))
         }
     }
 
-    fun getAppList(includeHiddenApps: Boolean = false) {
-        viewModelScope.launch {
-            val apps = getAppsList(appContext, prefs, includeRegularApps = true, includeHiddenApps)
-            appList.value = apps
+    fun getAppList(onlyIfChanged: Boolean = false) {
+        appListJob?.cancel()
+        appListJob = viewModelScope.launch {
+            val all = getAppsList(appContext, prefs)
+            val hidden = prefs.hiddenApps
+            val (concealed, visible) = all.partition { "${it.appPackage}|${it.profileKey}" in hidden }
+            // Returning Home after a launch should not rebuild every row or reset an active drag.
+            if (!onlyIfChanged || visibleApps.value != visible) visibleApps.value = visible
+            val hiddenActivities = concealed.filterIsInstance<AppModel.App>()
+            if (!onlyIfChanged || hiddenApps.value != hiddenActivities) hiddenApps.value = hiddenActivities
         }
         getPrivateSpaceAppList()
     }
 
-    fun getHiddenApps() {
-        viewModelScope.launch {
-            hiddenApps.value =
-                getAppsList(appContext, prefs, includeRegularApps = false, includeHiddenApps = true)
+    fun changeHidden(app: AppModel.App, hide: Boolean) {
+        val hidden = prefs.hiddenApps.toMutableSet()
+        val key = "${app.appPackage}|${app.profileKey}"
+        if (hide) hidden.add(key) else hidden.remove(key)
+        prefs.hiddenApps = hidden
+        if (hide) {
+            suggestions.forget(app.appPackage, app.user)
+            visibleApps.value = visibleApps.value.orEmpty().filterNot {
+                it.user == app.user && it.appPackage == app.appPackage
+            }
         }
+        getAppList()
     }
 
     fun isOlauncherDefault() {
         isOlauncherDefault.value = isOlauncherDefault(appContext)
     }
 
-    fun setWallpaperWorker() {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
-        val uploadWorkRequest = PeriodicWorkRequestBuilder<WallpaperWorker>(4, TimeUnit.HOURS)
-            .setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.HOURS)
-            .setConstraints(constraints)
-            .build()
-        WorkManager
-            .getInstance(appContext)
-            .enqueueUniquePeriodicWork(
-                Constants.WALLPAPER_WORKER_NAME,
-                ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
-                uploadWorkRequest
-            )
-    }
-
-    fun cancelWallpaperWorker() {
-        WorkManager.getInstance(appContext).cancelUniqueWork(Constants.WALLPAPER_WORKER_NAME)
-        prefs.dailyWallpaperUrl = ""
-        prefs.dailyWallpaper = false
+    // Upgrades may still have a persisted periodic request from upstream.
+    fun retireWallpaperFeed() {
+        if (prefs.legacyWallpaperEnabled) {
+            WorkManager.getInstance(appContext).cancelUniqueWork(Constants.WALLPAPER_WORKER_NAME)
+        }
+        prefs.forgetWallpaperFeed()
     }
 
     fun updateHomeAlignment(gravity: Int) {
@@ -473,17 +289,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Remove stopped profile data before the background rescan completes. */
+    internal fun dropProfile(user: UserHandle?) {
+        appListJob?.cancel()
+        fun keep(app: AppModel) = app.user == android.os.Process.myUserHandle() ||
+            (user != null && app.user != user)
+        visibleApps.value = visibleApps.value.orEmpty().filter(::keep)
+        hiddenApps.value = hiddenApps.value.orEmpty().filter(::keep)
+        clearPrivateSpace()
+    }
+
+    fun clearPrivateSpace() {
+        privateSpaceJob?.cancel()
+        privateSpaceLocked.value = true
+        privateSpaceApps.value = emptyList()
+    }
+
     fun getPrivateSpaceAppList() {
-        viewModelScope.launch {
-            val handle = getPrivateSpaceUserHandle(appContext)
-            privateSpaceAvailable.value = handle != null
-            if (handle != null) {
-                privateSpaceLocked.value = isPrivateSpaceLocked(appContext, handle)
-                privateSpaceApps.value = getPrivateSpaceApps(appContext, prefs)
-            } else {
+        if (Build.VERSION.SDK_INT < 35) return
+        privateSpaceJob?.cancel()
+        privateSpaceJob = viewModelScope.launch {
+            val profile = withContext(Dispatchers.IO) { getPrivateSpaceUserHandle(appContext) }
+            privateSpaceAvailable.value = profile != null
+            if (profile == null || !prefs.showPrivateSpace || isPrivateSpaceLocked(appContext, profile)) {
                 privateSpaceLocked.value = true
                 privateSpaceApps.value = emptyList()
+                return@launch
             }
+            val apps = getPrivateSpaceApps(appContext, prefs)
+            val locked = isPrivateSpaceLocked(appContext, profile)
+            privateSpaceApps.value = if (locked) emptyList() else apps
+            privateSpaceLocked.value = locked
         }
     }
 
@@ -510,15 +346,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isPrivateSpaceToggling = true
             val userManager = appContext.getSystemService(Context.USER_SERVICE) as UserManager
             val currentlyLocked = userManager.isQuietModeEnabled(handle)
-            userManager.requestQuietModeEnabled(!currentlyLocked, handle)
+            if (!currentlyLocked) clearPrivateSpace()
+            if (userManager.requestQuietModeEnabled(!currentlyLocked, handle)) {
+                isPrivateSpaceToggling = false
+                getPrivateSpaceAppList()
+            }
         } catch (e: Exception) {
             isPrivateSpaceToggling = false
+            getPrivateSpaceAppList()
             e.printStackTrace()
         }
     }
 
     fun setDefaultClockApp() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 Constants.CLOCK_APP_PACKAGES.firstOrNull { appContext.isPackageInstalled(it) }?.let { packageName ->
                     appContext.packageManager.getLaunchIntentForPackage(packageName)?.component?.className?.let {

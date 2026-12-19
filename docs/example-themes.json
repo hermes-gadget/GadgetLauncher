@@ -1,0 +1,29 @@
+{
+  "format": "olauncher.themes/1",
+  "themes": [
+    {
+      "name": "Sea glass",
+      "author": "Olauncher Personal",
+      "palette": "MINT",
+      "icons": "OUTLINE",
+      "font": "sans-serif",
+      "clock": "sans-serif-light",
+      "layout": "LARGE",
+      "size": 19,
+      "tint": true,
+      "tintAmount": 38
+    },
+    {
+      "name": "Reading hour",
+      "author": "Olauncher Personal",
+      "palette": "AMBER",
+      "icons": "INITIAL",
+      "font": "serif",
+      "clock": "sans-serif-condensed",
+      "layout": "COMPACT",
+      "size": 21,
+      "tint": true,
+      "tintAmount": 68
+    }
+  ]
+}

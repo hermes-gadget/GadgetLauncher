@@ -1,0 +1,158 @@
+# Ben’s Olauncher fork
+
+**Product brief and market research · 18–19 December 2026**
+
+Build a free, portrait-only Android launcher on the existing Olauncher codebase. Aim for the ease of reaching apps with one thumb that Ben likes in Niagara. The first screen should feel like his phone as soon as he chooses a wallpaper and a handful of favourites.
+
+## What Ben asked for
+
+| Decision | What it means for the product |
+| --- | --- |
+| Start with Olauncher | Keep the existing Android project and preserve useful behaviour such as app search, shortcuts, hidden apps and existing favourite assignments. |
+| Get close to Niagara, with our own spin | Use Niagara’s screenshots, navigation and feature set as the reference. Develop our own visual identity and implementation. |
+| Everything is free | Include equivalents of both Niagara Free and Pro features. No subscriptions, paid unlocks, ads or upgrade pitches. A missing feature belongs on the backlog. |
+| Make it personal and opinionated | Choose strong defaults. Add or cut settings as needed. Keep the things Ben uses easy to change. |
+| “Just make them selectable” | Ben chooses which apps and routines get priority. Never assume a favourite based on his job, installed apps or usage. |
+| Small icons, readable labels, dark wallpaper tint, right-hand controls | This is the first-run design. Keep the alphabet and main action reachable with the right thumb. |
+| “Don’t include a landscape mode” | Keep home, drawer and settings in portrait. No automatic rotation or landscape setting. |
+| Remove unsolicited pop-ups | No wallpaper offers or recurring promotional prompts. A folder opened by a deliberate swipe is useful. An unsolicited pitch interrupts the task. |
+| “Custom wallpapers as well not their pre-selected ones” | Let Ben choose his own pictures. No automatic wallpaper feed. Preserve the current background through theme changes and app updates. |
+
+Ben’s explicit preferences take precedence when Niagara behaves differently. This fork is called **Olauncher Personal**. Mint accents, eight favourite slots, the button mappings and the two home layouts are design choices. The first run has zero selected apps.
+
+## Market research
+
+The comparison covers official product pages, screenshots, the homepage animation, help articles and the video Ben supplied. It describes advertised behaviour. No user interviews, market-share estimates or measured speed comparisons were involved.
+
+| Product | Main interaction | What to take from it |
+| --- | --- | --- |
+| [Niagara Launcher](https://niagaralauncher.com/) | Start with favourites, reach the rest through the alphabet, reveal more with a swipe. | Make the common path short. Keep secondary actions attached to the app they concern. |
+| [Kvaesitso](https://kvaesitso.mm20.de/) | A search-first open-source Android launcher. | Keep search one deliberate tap away. Opening the alphabet should leave the keyboard closed. |
+| [Smart Launcher](https://www.smartlauncher.net/) | Modular pages, widget positioning, automatic categories and wallpaper-aware styling. | Borrow the emphasis on legibility and efficient use of space. Let Ben decide which apps belong together. |
+| [Olauncher](https://github.com/tanujnotes/Olauncher) | Text-led home screen, configurable gestures and searchable apps. | Preserve the light visual footprint and existing Android integrations while adding icons and a visible navigation method. |
+
+**Product conclusion.** Keep a single home page. Give each common task a predictable starting point. Favourites handle muscle memory, the alphabet handles browsing, and search handles a known name. Extra controls should appear where the user needs them.
+
+### What the screenshots show
+
+- The [homepage hero and phone reveal](https://niagaralauncher.com/) show a deliberately open area of wallpaper. The time, date and list read as one group. The visual weight comes from the clock and wallpaper, with small icons aligned down the page.
+- The alphabet sits apart from the app labels. The website shows a visible alphabet and the walkthrough reveals it on touch. The fork uses a right-side index, an enlarged letter under the thumb and a highlight on the target app.
+- The [Pro examples](https://niagaralauncher.com/niagara-pro-features/) show how much changing the clock face, icon treatment and wallpaper can change the same basic layout. The widget and folder examples keep detailed information within a small area or behind a gesture.
+- Our default uses a light-weight clock, mint date and action button, dark translucent tint, and one **Add favourite** row. That leaves room for Ben’s wallpaper even before setup. Empty slots should never fill the screen with placeholders.
+
+### What changed after watching the walkthrough
+
+I reviewed the supplied 3 minute 24 second recording of [Minimal Niagara Launcher Setups](https://www.youtube.com/watch?v=y2tJ094qvHM), including the setup screens and both finished layouts. The creator combines launcher controls, Android’s wallpaper picker, third-party icon artwork and a widget editor. The fork implements the launcher interactions and includes two original live panels so the example works without buying a widget pack or an editor.
+
+| Where to look | What the video shows | How to do it here |
+| --- | --- | --- |
+| [0:28](https://www.youtube.com/watch?v=y2tJ094qvHM&t=28s) | Select favourites together, reorder, confirm and choose the default launcher. | Tap **Add favourite** or **Personalise → Edit favourites**. Tick apps, folders and pinned shortcuts. **＋ Folder** creates a group, saved with the rest of your edits. Clear search to drag the handles. **Done** commits. Back discards changes. Use the Android Home picker when ready. |
+| [0:43](https://www.youtube.com/watch?v=y2tJ094qvHM&t=43s) | Theme and widget menus control the clock, date, calendar, weather, battery and media. | **Appearance**, **At a glance** and **Home widgets** are independent. Turn off just the clock or just the date. |
+| [1:00](https://www.youtube.com/watch?v=y2tJ094qvHM&t=60s) | Find KWGT in Android’s widget list, add it, resize it and edit it. | **Home widgets → Above favourites → Add Android widget** opens a searchable provider list with previews. Tap the hosted widget to use it. Hold and drag vertically to resize. Hold and release for settings, placement, colour and size. |
+| [1:12](https://www.youtube.com/watch?v=y2tJ094qvHM&t=72s) and [1:24](https://www.youtube.com/watch?v=y2tJ094qvHM&t=84s) | The creator edits colours and scale, then stacks a second widget instead of replacing the first. | **Add to stack** keeps the first widget. **Replace with Android widget** waits for successful setup before releasing it. Move widgets above or below favourites. The provider owns its own editor. |
+| [1:55](https://www.youtube.com/watch?v=y2tJ094qvHM&t=115s) | A coordinated white icon pack and a list grouped by initial. | **Appearance → Icon style** supports native outlines and installed packs. The picker lives inside this launcher. Per-app overrides survive pack changes. |
+| [2:03](https://www.youtube.com/watch?v=y2tJ094qvHM&t=123s) | The drawer has section letters, a star, an alphabet and a low search button. | Slide the right edge or swipe up. Use the star to return. The index follows one continuous touch from home into the drawer. |
+| [2:14](https://www.youtube.com/watch?v=y2tJ094qvHM&t=134s) | A personal coastal photograph leaves space for text. It is applied to the home page. | **Wallpaper → Choose a photo or image** supports pan, zoom, reset, preview and cancellation. Only **Set wallpaper** applies it to the system home wallpaper. |
+| [2:36](https://www.youtube.com/watch?v=y2tJ094qvHM&t=156s) | The creator changes colourful elements to white. | **Home widgets → Style built-in widgets** edits the headline, text colour, highlight and markers. Choose transparent, solid or custom stack backgrounds. |
+| [2:57](https://www.youtube.com/watch?v=y2tJ094qvHM&t=177s) and [3:09](https://www.youtube.com/watch?v=y2tJ094qvHM&t=189s) | The same five apps stay in place while a horizontal swipe changes the upper panel. | **Home layout → Use Monochrome** sets up **Weekday** and **Outlook**. Swipe either way or tap the dots. Choose your own apps and wallpaper. **Restore previous layout** undoes the preset while keeping your current Android widgets and favourites. |
+| [3:13](https://www.youtube.com/watch?v=y2tJ094qvHM&t=193s) and [3:21](https://www.youtube.com/watch?v=y2tJ094qvHM&t=201s) | The wave index appears under the thumb, previews one letter’s apps, then releases to the full list. Search shows recent installs above the keyboard. | Monochrome hides the index at rest. The everyday layout keeps it visible. Tapping the lower-right button opens search with the keyboard. |
+
+**Weekday** draws a condensed headline, the outlined weekday, time, date and charge chips, plus current conditions, high and low temperatures, humidity and cloud cover for a city you choose. **Outlook** puts the place and temperature first, with shortcuts to weather and search and a timeline for the next alarm, date and battery. Outlook uses Android’s charging estimate when available. On battery it can estimate remaining time at the current rate using the [charge counter and average current](https://developer.android.com/reference/android/os/BatteryManager). Unsupported or implausible readings give a simple battery status. Both pages live in the home widget stack. The fork leaves Android’s lock screen alone.
+
+### Screens from the fork
+
+These are captures of the running launcher on an isolated Android 16 emulator. The generated test image was already set as the Android home wallpaper. The fork ships without sample apps, pictures or a preset location.
+
+| First open | After choosing five apps | Optional suggestions |
+| --- | --- | --- |
+| ![Empty home with one Add favourite row](screenshots/start.png) | ![Default layout with original small icons](screenshots/default.png) | ![Clock suggested after two launches](screenshots/suggestions.png) |
+
+The next examples use outline icons, sample data and optional layouts.
+
+| Everyday home | Choosing favourites | Full drawer |
+| --- | --- | --- |
+| ![Home after choosing apps](screenshots/home.png) | ![Selection and reorder handles](screenshots/picker.png) | ![App list grouped by letter](screenshots/drawer.png) |
+
+| Weekday | Outlook | Sliding the index |
+| --- | --- | --- |
+| ![Monochrome with the weekday panel](screenshots/weekday.png) | ![Monochrome with the weather panel](screenshots/outlook.png) | ![Letter preview during a drag](screenshots/wave.png) |
+
+| App actions | Folder | Playback and a message |
+| --- | --- | --- |
+| ![Swipe for shortcuts, replies and widgets](screenshots/actions.png) | ![Apps and shortcut in a folder](screenshots/folder.png) | ![Player with a separate message preview](screenshots/media.png) |
+
+[Search and recent installs](screenshots/search.png) shows the keyboard open. The trial apps, messages and music are local test data.
+
+On a [shorter phone](screenshots/compact.png), Monochrome reduces the height of the two panels and fits the last favourite beside the search button. The example is 320 × 569 dp with five 48 dp rows. Manual height and spacing choices take priority. Longer lists scroll.
+
+## Niagara feature comparison
+
+The [pricing page](https://niagaralauncher.com/#pricing) showed Free at €0 and Pro at €11.99 per year or €37.99 lifetime during the initial research. **Every feature of this fork is free.** The following comparison uses the [Free overview](https://niagaralauncher.com/), [Pro catalogue](https://niagaralauncher.com/niagara-pro-features/) and [button guide](https://help.niagaralauncher.app/article/116-niagara-button). There is no billing library, sign-in, ad slot or upgrade screen.
+
+| Capability | Olauncher Personal | Scope and choices |
+| --- | --- | --- |
+| Favourites and alphabet | Select, drag, move, rename, replace and remove. Live wave, enlarged selected letter, haptics, section preview and return star. | Up to eight chosen apps, folders or pinned shortcuts. Search handles accents and separators. Automatic launches require a unique prefix of at least two characters and can be disabled. |
+| [Often-used apps](https://help.niagaralauncher.app/article/103-suggestion-algorithm) | Turn on **Home layout → Often used** by choosing eligible personal apps. After two launches, up to three suggestions fill spare places below the fixed list. Hold a suggestion to pin it or stop suggesting it. | Off until Ben chooses apps. Favourites, hidden apps, profiles and visible audio shortcuts are excluded. More recent opens count more. |
+| Notifications and replies | Enable previews for favourites. Swipe right for expanded messages, notification actions, dismissal and compatible text replies. | Android notification access is optional. Replies wait for an explicit **Send**. Group summaries, secret notifications and other profiles are excluded. |
+| Button | Assign tap and swipe up independently to search, all apps, a chosen app, a pinned shortcut, a folder or a stack. Hold for **Personalise**. | Right-hand placement. If you hide the button, hold blank space and open **Personalise home** in launcher settings. |
+| Pop-up folders | Swipe right on an app in favourites or the drawer for its related apps, pinned or provider shortcuts, notifications and widgets. Pin a [folder](https://help.niagaralauncher.app/article/115-pop-ups) as a favourite or assign it to the button. **Edit folder** lets you show or hide it in the drawer and search. | Folder membership is manual. Deleting a folder releases its widgets and leaves its apps installed. |
+| Widget stacks | Two home positions plus stacks in app pop-ups, folders and button actions. Swipe or tap dots. Move, resize, replace, configure or remove a widget. | Four Android widgets per stack, plus the two optional home panels. Android supplies provider previews, binding permission and ID restoration. See [widget hosting](https://developer.android.com/develop/ui/views/appwidgets/host) and [pinning requests](https://developer.android.com/reference/android/content/pm/LauncherApps.PinItemRequest). |
+| Calendar and weather | The next three non-declined, active events over 24 hours with calendar filters. Choose among places with similar names, switch °C/°F and open a seven-day forecast. | City lookup is manual. Cached weather is marked when stale. The clock, date and battery controls work without either data source. |
+| Themes | Seven local presets, previews, saved looks, JSON import/export and a community catalogue from a file or an HTTPS link. | The catalogue is user-supplied and cached locally. There is no hosted marketplace. Try [two example themes](example-themes.json). Themes leave wallpaper, widgets and favourites intact. |
+| Icon families and assistant | Original icons, outlines, tiles, initials, dots or text only. Local keyword suggestions, a symbol picker, per-app replacements and optional gap filling for installed packs. | Original symbols and a Unicode initial fallback. Reads compatible Android [appfilter icon packs](https://github.com/mm2-0/kvaesitso/blob/main/docs/docs/developer-guide/integrations/icon-packs.md) as resources. No proprietary icon catalogue or external model is required. |
+| Fonts and clock | Separate app and clock fonts, local TTF/OTF import, 14–28 sp labels, icon and row spacing, large, compact, stacked or seconds clock. | One imported face at a time. Exports substitute built-in fonts and omit installed packs, actions, custom app icons and personal content. |
+| Usage reminders | A three-second pause before opening selected apps and a separate reminder after extended use of a chosen personal app. | Reminder thresholds range from five to 90 minutes. WorkManager may delay delivery. A direct action inside a notification or hosted widget can bypass the launch pause. |
+| Music | Show selected apps while headphones, a speaker or a compatible USB audio device are connected. Display track, artist and available playback controls. | Routes come from Android’s audio service. Controls need a visible personal media session in a notification with notification access enabled. |
+| Double tap and status bar | Optional double-tap lock on home or on the alphabet. Show or hide the top status bar. | Android 9+ uses an optional accessibility service with screen-content retrieval disabled. Earlier devices use the device-admin lock action. |
+| Wallpaper | Choose an image or six-digit solid colour. Tune the home tint separately with a live preview from 0 to 100%. | No bundled wallpaper, feed, recommendation dialog or daily scheduler. Upgrading the same app retires the old job. |
+
+## Using the fork
+
+- **Hold the bottom-right button** to personalise. Hold blank space for launcher settings, including Android’s default launcher picker, hidden apps, status bar and double-tap lock. Search’s automatic keyboard and **Auto-open unique search results** are separate choices.
+- **Make two shortcuts for one thumb.** Under **Personalise → Button**, assign tap to a frequently used app, shortcut or folder. Swipe up can still open the full list. The default tap is search and the default swipe opens the drawer.
+- **Build a quiet home.** Under **Home layout**, hide the alphabet at rest and the add row after setup. Keep the button or hide it independently. Monochrome applies several of these changes in one step. The everyday defaults are 32 dp icons, 19 sp labels, 54 dp rows and 55% dark tint.
+- **Use your own background.** Try a portrait photo with the subject on the right. Pinch near the part you want to keep, drag the photo, then apply. The tint control previews contrast on home. Reset returns to 55%. The tint is an overlay. It never edits the chosen image.
+- **Share a look.** Save a local copy or export from **Appearance → Themes → Save or export current look**. A single imported theme opens a preview. Multiple themes open a browseable catalogue. Import does not apply a theme until you choose **Apply theme**.
+- **Return to your usual launcher.** Choose another Home app in Android’s default-app settings. This fork does not prevent switching or uninstalling.
+
+## Data and permissions
+
+The basic app list, favourites, search, local themes, clock and alphabet work offline. Default launcher status allows Android to share pinned shortcuts and supported profile information. On [Android 15 and later](https://developer.android.com/about/versions/15/behavior-changes-all#private-space), Private Space stays separate from the ordinary index. Tap its heading to lock or unlock it. Hold the heading for Android’s settings. **Private Space in app list** in launcher settings toggles visibility without changing Android’s lock. Locked apps are excluded from search. Unlocked private results have their own search heading and stay out of favourite pickers and suggestions. Saved work app references use [Android’s profile serial](https://developer.android.com/reference/android/os/UserManager#getSerialNumberForUser(android.os.UserHandle)) so reusing a deleted profile’s numeric ID does not revive its shortcuts. Hidden favourites keep their slot with a generic unavailable label.
+
+| Optional feature | What it uses |
+| --- | --- |
+| Photos | The system picker grants access to the chosen file. No general media-library permission. Home wallpaper changes use Android’s system wallpaper target. |
+| Agenda | Android calendar read access. Calendar filters and the on/off choice are saved locally. Event summaries are read for display. |
+| Notification previews and playback | Android notification listener access. The listener keeps an in-memory snapshot. Open, reply and dismiss call the originating notification. The media player uses tokens from matching visible apps. |
+| Headphones | Connected audio outputs reported by Android. The launcher does not request Bluetooth scanning or microphone access. |
+| Weather | [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) receives a place query. [Open-Meteo forecasts](https://open-meteo.com/en/docs) receive the selected coordinates. The cache lasts 30 minutes. No GPS permission. Turn weather off to clear its location and forecast. |
+| Themes | A local file stays on the phone. Connecting or refreshing a catalogue fetches one HTTPS URL supplied by the user. The address and themes are saved until forgotten. The format is limited to 100 records and 128 KiB and accepts only appearance fields. |
+| Often used | Only successful app launches from Olauncher Personal count. The selected activities, score and most recent day stay on this device. Scores halve each week and stop counting after 14 days of inactivity. Turning the feature off clears the selections and scores. There is no app usage permission or background monitoring for this feature. |
+| Focus | Usage Access reads foreground transitions on the device. A reminder needs notification permission on supported Android versions. The launcher saves the chosen packages, time threshold and last reminder timestamp. |
+| Search and widgets | Submitting a web search hands the query to an external search app or browser. External Android widgets and their network access belong to their providers. Android’s backup settings may apply to local preferences. |
+
+The manifest requests portrait on home and the pin confirmation activity. The drawer and settings share the home activity. There are no landscape layouts or rotation preferences. Android can override orientation requests in certain windowing modes. See [Android 16 large-screen changes](https://developer.android.com/about/versions/16/behavior-changes-16).
+
+## Technical notes
+
+- [HomeFragment](../app/src/main/java/app/olauncher/ui/HomeFragment.kt) owns the home view and the embedded app drawer. [AlphabetRail](../app/src/main/java/app/olauncher/ui/AlphabetRail.kt) stays mounted during the full gesture.
+- [HomeLayout](../app/src/main/java/app/olauncher/ui/HomeLayout.kt) saves a small layout snapshot before applying Monochrome. [DayPanels](../app/src/main/java/app/olauncher/ui/DayPanels.kt) draws the original live faces. [WidgetStack](../app/src/main/java/app/olauncher/ui/WidgetStack.kt) hosts Android RemoteViews with a framework inflater to preserve compatibility with provider updates.
+- [PersonalWallpaper](../app/src/main/java/app/olauncher/ui/PersonalWallpaper.kt) decodes a bounded image, handles orientation and converts the same normalised crop into preview and output coordinates. [Theme](../app/src/main/java/app/olauncher/ui/Theme.kt) limits imports to a small declarative format.
+- [Tests](../app/src/test/java/app/olauncher) cover migration, profile identity, gestures, layout restoration, search, notifications, themes, icon choices, session timing, weather data and image transforms. [Build instructions](../README.md#build) include paths to the personal and development APKs.
+
+## Verification
+
+The December 2026 build passed 51 automated tests, including Android 7 and Android 14 Robolectric checks. The layout tests measure the five compact rows and exercise the accessibility actions for reordering, the secondary button action and both panel controls. The debug, personal and unsigned release APKs built successfully. Android lint reported zero errors and 47 warnings, including dependency updates, touch accessibility checks and the deliberately right-sided controls. Android’s APK verifier accepted the locally signed personal build.
+
+The following checks used an isolated Android 16 emulator with test apps and data. The optimised personal build installed alongside the debug build with a fresh set of preferences.
+
+| Area | What was checked |
+| --- | --- |
+| Home | Selected and reordered apps, created and edited a folder, assigned a button action, jumped by letter and searched. An eligible app appeared under Often used after its second launch. Stop suggesting removed it. Home, drawer and settings stayed upright with system rotation set to landscape. |
+| Walkthrough | Swiped between Weekday and Outlook, adjusted the stack and restored the previous layout. Added, resized, replaced and removed Android clock widgets. Cancelled setup without losing the old widget. |
+| Personalisation | Cropped and applied a large photo with rotation metadata. Checked tint preview and cancellation, an imported font, a local test icon pack and the example theme catalogue. |
+| Live information | Filtered test calendar events, chose a city from matching results and retrieved a seven-day forecast. Received a five-minute reminder. Confirmed that the optional three-second pause blocked an early launch and allowed Continue afterwards. Tested media controls, replies and dismissal against a local test app. Secret notifications stayed hidden. |
+| Android integration | Accepted and cancelled pin requests, locked the emulator with a double tap, launched a work-profile copy of an app and removed that test profile. Locked and unlocked Private Space, including searches for an app installed in both profiles. |
+| Upgrade | Installed the debug fork over a matching test build of upstream Olauncher. The scheduled wallpaper job was cancelled. The home wallpaper and favourites survived. |
+
+The tests used stock and sample widget providers. KWGT’s editor and proprietary icon packs are separate apps. Physical headphone routing, a real TalkBack session and manufacturer-specific launcher behaviour still need a device check.

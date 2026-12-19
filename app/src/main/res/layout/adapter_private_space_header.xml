@@ -7,14 +7,18 @@
 
     <TextView
         android:id="@+id/privateSpaceTitle"
-        style="@style/TextLarge"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:alpha="0.8"
-        android:maxLines="1"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="@dimen/app_padding_vertical"
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:fontFamily="sans-serif-medium"
+        android:minHeight="52dp"
+        android:textSize="17sp"
+        android:paddingStart="30dp"
+        android:paddingEnd="30dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         android:text="@string/private_space" />
 
 </LinearLayout>

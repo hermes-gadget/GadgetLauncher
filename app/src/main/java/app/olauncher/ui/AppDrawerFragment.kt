@@ -1,6 +1,5 @@
 package app.olauncher.ui
 
-import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -8,369 +7,397 @@ import android.text.Spannable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AnimationUtils
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.InputMethodManager
-import android.widget.TextView
+import android.widget.EditText
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.RecyclerView.Recycler
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentAppDrawerBinding
-import app.olauncher.helper.deletePinnedShortcut
-import app.olauncher.helper.hideKeyboard
-import app.olauncher.helper.isEinkDisplay
-import app.olauncher.helper.isSystemAnimationsDisabled
-import app.olauncher.helper.isSystemApp
-import app.olauncher.helper.openAppInfo
-import app.olauncher.helper.openSearch
-import app.olauncher.helper.openUrl
-import app.olauncher.helper.showKeyboard
-import app.olauncher.helper.showToast
-import app.olauncher.helper.uninstall
+import app.olauncher.helper.*
 
+/** The live drawer sits under Home's rail. App pickers remain separate navigation destinations. */
 class AppDrawerFragment : BaseFragment() {
-
+    private val viewModel: MainViewModel by activityViewModels()
+    private val home get() = parentFragment as? HomeFragment
+    private val flag get() = arguments?.getInt(Constants.Key.FLAG, Constants.FLAG_LAUNCH_APP)
+        ?: Constants.FLAG_LAUNCH_APP
+    private val browsing get() = flag == Constants.FLAG_LAUNCH_APP
+    private val hidden get() = flag == Constants.FLAG_HIDDEN_APPS
     private lateinit var prefs: Prefs
     private lateinit var adapter: AppDrawerAdapter
-    private lateinit var linearLayoutManager: LinearLayoutManager
-    private var searchTextView: TextView? = null
-    private var cachedIsCjkKeyboard: Boolean? = null
-
-    private var flag = Constants.FLAG_LAUNCH_APP
-    private var canRename = false
-    private var currentAppList: List<AppModel>? = null
-    private var currentPrivateSpaceApps: List<AppModel>? = null
-    private var currentPrivateSpaceLocked: Boolean = true
-    private var currentPrivateSpaceAvailable: Boolean = false
-
-    private val viewModel: MainViewModel by activityViewModels()
     private var _binding: FragmentAppDrawerBinding? = null
     private val binding get() = _binding!!
+    private var apps = emptyList<AppModel>()
+    private var filtered = emptyList<AppModel>()
+    private var letter: String? = null
+    private var previewing = false
+    private var searchMode = false
+    private var revealPrivateApps = false
+    private val quiet get() = home != null && requireContext().personal.getBoolean("hideRail", false)
+    private var autoLaunched: String? = null
+    private var pendingLaunch: Runnable? = null
+    private var cjkKeyboard: Boolean? = null
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         _binding = FragmentAppDrawerBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        prefs = Prefs(requireContext())
-        arguments?.let {
-            flag = it.getInt(Constants.Key.FLAG, Constants.FLAG_LAUNCH_APP)
-            canRename = it.getBoolean(Constants.Key.RENAME, false)
+        val ctx = requireContext()
+        prefs = Prefs(ctx)
+        view.setBackgroundColor(when {
+            ctx.dark && quiet -> 0x5c090d11
+            ctx.dark -> 0xc511191e.toInt()
+            else -> 0xdeffffff.toInt()
+        })
+        val drawer = binding
+        view.launcherInsets { extra, keyboard ->
+            drawer.drawerButton.setBottomSpace(44, extra)
+            drawer.rail.setBottomSpace(112, extra)
+            val clearButton = if (home != null) 104 else 48
+            drawer.recyclerView.setPadding(0, 0, 0, maxOf(ctx.px(clearButton) + extra, keyboard + ctx.px(8)))
         }
-
-        initViews()
+        binding.drawerButton.apply {
+            isVisible = home != null
+            val dark = ctx.personal.getBoolean("darkButton", false)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(if (dark) 0xf523292e.toInt() else ctx.accent)
+            }
+            setColorFilter(if (dark) -1 else 0xff102025.toInt())
+            setOnClickListener { startSearch() }
+        }
+        binding.drawerHeader.isVisible = !quiet
+        binding.rail.ink = ctx.ink
+        binding.rail.accent = ctx.accent
+        binding.rail.jump = { selected, _ -> jumpTo(selected) }
+        binding.folders.isVisible = home != null
+        binding.folders.setColorFilter(ctx.highlight)
+        binding.folders.setOnClickListener { home?.folders?.manage() }
+        adapter = AppDrawerAdapter(prefs.appLabelAlignment, ::open, ::options, ::swipeRight)
+        binding.recyclerView.apply {
+            adapter = this@AppDrawerFragment.adapter
+            itemAnimator = null
+            layoutManager = object : LinearLayoutManager(ctx) {
+                override fun scrollVerticallyBy(dy: Int, recycler: RecyclerView.Recycler, state: RecyclerView.State): Int {
+                    val scroll = super.scrollVerticallyBy(dy, recycler, state)
+                    if (dy - scroll < -ctx.px(12) && scrollState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                        post { if (_binding != null && isResumed) closeDrawer() }
+                    }
+                    return scroll
+                }
+            }
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
+                    if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                        letter = null
+                        endPreview()
+                        this@AppDrawerFragment.adapter.highlight(-1)
+                        binding.search.hideKeyboard()
+                    }
+                }
+            })
+        }
         initSearch()
-        initAdapter()
-        initObservers()
-        initClickListeners()
+        val source = if (hidden) viewModel.hiddenApps else viewModel.visibleApps
+        source.observe(viewLifecycleOwner) { list ->
+            apps = if (flag in Constants.FLAG_SET_CLOCK_APP..Constants.FLAG_SET_SCREEN_TIME_APP)
+                list.filterIsInstance<AppModel.App>() else list
+            reload()
+        }
+        if (browsing) {
+            viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) { reload() }
+            viewModel.privateSpaceLocked.observe(viewLifecycleOwner) { reload() }
+            viewModel.privateSpaceApps.observe(viewLifecycleOwner) { reload() }
+        }
     }
 
-    private fun initViews() {
-        if (flag == Constants.FLAG_HIDDEN_APPS)
-            binding.search.queryHint = getString(R.string.hidden_apps)
-        else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP)
-            binding.search.queryHint = "Please select an app"
-        try {
-            searchTextView = binding.search.findViewById(R.id.search_src_text)
-            searchTextView?.gravity = prefs.appLabelAlignment
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+    private fun cancelPendingLaunch() {
+        pendingLaunch?.let { _binding?.search?.removeCallbacks(it) }
+        pendingLaunch = null
+    }
+
+    private fun startSearch() {
+        endPreview()
+        binding.drawerHeader.isVisible = true
+        binding.search.findViewById<EditText>(R.id.search_src_text).showKeyboard()
     }
 
     private fun initSearch() {
+        val canRename = arguments?.getBoolean(Constants.Key.RENAME) == true
+        val field = binding.search.findViewById<EditText>(R.id.search_src_text)
+        field.gravity = prefs.appLabelAlignment or android.view.Gravity.CENTER_VERTICAL
+        field.setTextColor(requireContext().ink)
+        binding.search.setOnQueryTextFocusChangeListener { _, focused ->
+            if (_binding != null && isAdded && home != null && searchMode != focused) {
+                searchMode = focused
+                letter = null
+                adapter.highlight(-1)
+                filter(binding.search.query.toString(), resetScroll = true)
+            }
+        }
+        if (hidden) binding.search.queryHint = getString(R.string.hidden_apps)
+        else if (!browsing) binding.search.queryHint = getString(R.string.pick_application)
         binding.search.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean {
-                if (query?.startsWith("!") == true)
-                    requireContext().openUrl(Constants.URL_DUCK_SEARCH + query.replace(" ", "%20"))
-                else if (adapter.itemCount == 0)
-                    requireContext().openSearch(query?.trim())
-                else
-                    adapter.launchFirstInList()
+                cancelPendingLaunch()
+                val term = query.orEmpty().trim()
+                when {
+                    !browsing && filtered.isEmpty() -> return true
+                    browsing && term.startsWith("!") -> requireContext().openUrl(Constants.URL_DUCK_SEARCH + android.net.Uri.encode(term))
+                    filtered.isEmpty() && term.isNotBlank() -> requireContext().openSearch(term)
+                    else -> filtered.firstOrNull { it !is AppModel.PrivateSpaceHeader }?.let(::open)
+                }
                 return true
             }
 
             override fun onQueryTextChange(newText: String): Boolean {
-                try {
-                    adapter.allowAutoLaunch = !isSearchComposing()
-                    adapter.filter.filter(newText)
-                    binding.appRename.visibility =
-                        if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
-                    return true
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-                return false
+                if (_binding == null) return true
+                letter = null
+                adapter.highlight(-1)
+                binding.appRename.isVisible = canRename && newText.isNotBlank()
+                binding.folders.isVisible = home != null && newText.isBlank()
+                if (newText != autoLaunched) autoLaunched = null
+                filter(newText, auto = !isComposing(field.text), resetScroll = true)
+                return true
             }
         })
-    }
-
-    private fun isSearchComposing(): Boolean {
-        val text = searchTextView?.text
-        if (text !is Spannable) return false
-        val start = BaseInputConnection.getComposingSpanStart(text)
-        val end = BaseInputConnection.getComposingSpanEnd(text)
-        if (start !in 0 until end) return false
-        return isCjkKeyboard()
-    }
-
-    private fun isCjkKeyboard(): Boolean {
-        cachedIsCjkKeyboard?.let { return it }
-        val result = try {
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            val subtype = imm.currentInputMethodSubtype
-            val language = when {
-                subtype == null -> ""
-                subtype.languageTag.isNotEmpty() -> subtype.languageTag // e.g. "zh-CN", "ja-JP", "en-US"
-                else -> subtype.locale // deprecated fallback, e.g. "zh_CN"
-            }
-            language.startsWith("zh") || language.startsWith("ja") || language.startsWith("ko")
-        } catch (e: Exception) {
-            false
-        }
-        cachedIsCjkKeyboard = result
-        return result
-    }
-
-    private fun initAdapter() {
-        adapter = AppDrawerAdapter(
-            flag,
-            prefs.appLabelAlignment,
-            appClickListener = { appModel ->
-                viewModel.selectedApp(appModel, flag)
-                if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS)
-                    findNavController().popBackStack(R.id.mainFragment, false)
-                else
-                    closeDrawer()
-            },
-            appInfoListener = {
-                openAppInfo(
-                    requireContext(),
-                    it.user,
-                    it.appPackage
-                )
-                findNavController().popBackStack(R.id.mainFragment, false)
-            },
-            appDeleteListener = { appModel ->
-                when (appModel) {
-                    is AppModel.PrivateSpaceHeader -> {}
-                    is AppModel.PinnedShortcut ->
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-                            requireContext().deletePinnedShortcut(
-                                packageName = appModel.appPackage,
-                                shortcutIdToDelete = appModel.shortcutId,
-                                user = appModel.user,
-                            )
-                        }
-
-                    is AppModel.App -> {
-                        if (appModel.user != Process.myUserHandle()) {
-                            openAppInfo(requireContext(), appModel.user, appModel.appPackage)
-                        } else if (requireContext().isSystemApp(appModel.appPackage, appModel.user)) {
-                            requireContext().showToast(getString(R.string.system_app_cannot_delete))
-                            openAppInfo(requireContext(), appModel.user, appModel.appPackage)
-                        } else {
-                            requireContext().uninstall(appModel.appPackage)
-                        }
-                    }
-                }
-                viewModel.getAppList()
-            },
-            appHideListener = { appModel, position ->
-                if (appModel is AppModel.PinnedShortcut) {
-                    requireContext().showToast("Hiding pinned shortcuts is not supported")
-                    return@AppDrawerAdapter
-                }
-                adapter.appFilteredList.removeAt(position)
-                adapter.notifyItemRemoved(position)
-                adapter.appsList.remove(appModel)
-
-                val newSet = mutableSetOf<String>()
-                newSet.addAll(prefs.hiddenApps)
-                if (flag == Constants.FLAG_HIDDEN_APPS)
-                    newSet.remove(appModel.appPackage + "|" + appModel.user.toString())
-                else
-                    newSet.add(appModel.appPackage + "|" + appModel.user.toString())
-
-                prefs.hiddenApps = newSet
-                if (newSet.isEmpty())
-                    closeDrawer()
-                if (prefs.firstHide) {
-                    binding.search.hideKeyboard()
-                    prefs.firstHide = false
-                    viewModel.showDialog.postValue(Constants.Dialog.HIDDEN)
-                    findNavController().navigate(R.id.action_appListFragment_to_settingsFragment2)
-                }
-                viewModel.getAppList()
-                viewModel.getHiddenApps()
-            },
-            appRenameListener = { appModel, renameLabel ->
-                val identifier = when (appModel) {
-                    is AppModel.PinnedShortcut -> appModel.identity
-                    is AppModel.App -> appModel.appPackage
-                    else -> return@AppDrawerAdapter
-                }
-                prefs.setAppRenameLabel(identifier, renameLabel)
-                viewModel.getAppList()
-            },
-            privateSpaceToggleListener = {
-                viewModel.togglePrivateSpaceLock()
-            },
-            privateSpaceSettingsListener = {
-                viewModel.openPrivateSpaceSettings()
-                findNavController().popBackStack(R.id.mainFragment, false)
-            }
-        )
-
-        linearLayoutManager = object : LinearLayoutManager(requireContext()) {
-            override fun scrollVerticallyBy(
-                dx: Int,
-                recycler: Recycler,
-                state: RecyclerView.State,
-            ): Int {
-                val scrollRange = super.scrollVerticallyBy(dx, recycler, state)
-                val overScroll = dx - scrollRange
-                if (overScroll < -10 && binding.recyclerView.scrollState == RecyclerView.SCROLL_STATE_DRAGGING)
-                    checkMessageAndExit()
-                return scrollRange
-            }
-        }
-
-        binding.recyclerView.layoutManager = linearLayoutManager
-        binding.recyclerView.adapter = adapter
-        binding.recyclerView.addOnScrollListener(getRecyclerViewOnScrollListener())
-        binding.recyclerView.itemAnimator = null
-        if (requireContext().isEinkDisplay())
-            binding.recyclerView.overScrollMode = View.OVER_SCROLL_NEVER
-        else if (requireContext().isSystemAnimationsDisabled().not())
-            binding.recyclerView.layoutAnimation =
-                AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_anim_from_bottom)
-    }
-
-    private fun initObservers() {
-        viewModel.firstOpen.observe(viewLifecycleOwner) {
-        }
-        if (flag == Constants.FLAG_HIDDEN_APPS) {
-            viewModel.hiddenApps.observe(viewLifecycleOwner) {
-                it?.let {
-                    adapter.setAppList(it.toMutableList())
-                }
-            }
-        } else {
-            viewModel.appList.observe(viewLifecycleOwner) {
-                currentAppList = it
-                updateCombinedAppList()
-            }
-            if (flag == Constants.FLAG_LAUNCH_APP) {
-                viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) {
-                    currentPrivateSpaceAvailable = it
-                    updateCombinedAppList()
-                }
-                viewModel.privateSpaceLocked.observe(viewLifecycleOwner) {
-                    currentPrivateSpaceLocked = it
-                    updateCombinedAppList()
-                }
-                viewModel.privateSpaceApps.observe(viewLifecycleOwner) {
-                    currentPrivateSpaceApps = it
-                    updateCombinedAppList()
-                }
-            }
-        }
-    }
-
-    private fun updateCombinedAppList() {
-        val apps = currentAppList ?: return
-        val combined = apps.toMutableList()
-
-        if (flag == Constants.FLAG_LAUNCH_APP && currentPrivateSpaceAvailable) {
-            combined.add(AppModel.PrivateSpaceHeader(isLocked = currentPrivateSpaceLocked))
-            if (!currentPrivateSpaceLocked) {
-                currentPrivateSpaceApps?.let { combined.addAll(it) }
-            }
-        }
-
-        adapter.setAppList(combined)
-        adapter.filter.filter(binding.search.query)
-    }
-
-    private fun initClickListeners() {
         binding.appRename.setOnClickListener {
             val name = binding.search.query.toString().trim()
-            if (name.isEmpty()) {
-                requireContext().showToast(getString(R.string.type_a_new_app_name_first))
-                binding.search.showKeyboard()
-                return@setOnClickListener
+            if (flag in 1..8 && name.isNotBlank()) {
+                prefs.renameFavourite(flag, name)
+                closeDrawer()
             }
-
-            when (flag) {
-                Constants.FLAG_SET_HOME_APP_1 -> prefs.appName1 = name
-                Constants.FLAG_SET_HOME_APP_2 -> prefs.appName2 = name
-                Constants.FLAG_SET_HOME_APP_3 -> prefs.appName3 = name
-                Constants.FLAG_SET_HOME_APP_4 -> prefs.appName4 = name
-                Constants.FLAG_SET_HOME_APP_5 -> prefs.appName5 = name
-                Constants.FLAG_SET_HOME_APP_6 -> prefs.appName6 = name
-                Constants.FLAG_SET_HOME_APP_7 -> prefs.appName7 = name
-                Constants.FLAG_SET_HOME_APP_8 -> prefs.appName8 = name
-            }
-            closeDrawer()
         }
     }
 
-    private fun getRecyclerViewOnScrollListener(): RecyclerView.OnScrollListener {
-        return object : RecyclerView.OnScrollListener() {
+    private fun isComposing(text: Spannable): Boolean {
+        val start = BaseInputConnection.getComposingSpanStart(text)
+        if (start !in 0 until BaseInputConnection.getComposingSpanEnd(text)) return false
+        cjkKeyboard?.let { return it }
+        val subtype = requireContext().getSystemService(InputMethodManager::class.java).currentInputMethodSubtype
+        @Suppress("DEPRECATION")
+        val locale = subtype?.languageTag.orEmpty().ifBlank { subtype?.locale.orEmpty() }
+        return listOf("zh", "ja", "ko").any { locale.startsWith(it) }.also { cjkKeyboard = it }
+    }
 
-            var onTop = false
+    private var indexed = emptyList<AppModel>()
+    private var combined = emptyList<AppModel>()
+    internal fun reload() {
+        if (_binding == null) return
+        indexed = (home?.folders?.withFolders(apps) ?: apps)
+            .groupBy { section(it.appLabel) }.values.flatten()
+        val all = indexed.toMutableList()
+        if (browsing && prefs.showPrivateSpace && viewModel.privateSpaceAvailable.value == true) {
+            val locked = viewModel.privateSpaceLocked.value != false
+            all.add(AppModel.PrivateSpaceHeader(locked))
+            if (!locked) all.addAll(viewModel.privateSpaceApps.value.orEmpty())
+        }
+        combined = all
+        binding.rail.letters = indexed.sections()
+        filter(binding.search.query.toString())
+    }
 
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                super.onScrollStateChanged(recyclerView, newState)
-                when (newState) {
+    private fun filter(query: String, auto: Boolean = false, resetScroll: Boolean = false) {
+        cancelPendingLaunch()
+        val searching = query.isNotBlank()
+        val recents = if (searchMode && !searching) indexed.filterIsInstance<AppModel.App>().filter {
+            it.isNew && it.user == Process.myUserHandle()
+        }.distinctBy { it.appPackage }.take(6) else emptyList()
+        binding.rail.isVisible = home == null && !searching
+        home?.setIndexVisible(!searching && !searchMode)
+        binding.drawerHeader.isVisible = !quiet || searchMode || searching
+        binding.drawerButton.isVisible = home != null && !searchMode && !searching && !previewing
+        filtered = when {
+            searching -> combined.filter { it !is AppModel.PrivateSpaceHeader && appLabelMatches(it.appLabel, query) }
+            recents.isNotEmpty() -> recents + combined.filterNot { it in recents }
+            else -> combined
+        }
+        binding.noResults.apply {
+            isVisible = searching && filtered.isEmpty()
+            setTextColor(requireContext().ink)
+            text = getString(if (browsing) R.string.no_matching_apps_search else R.string.no_matching_apps)
+        }
+        val snapshot = filtered
+        val privateUser = viewModel.privateSpaceApps.value?.firstOrNull()?.user
+        val rows = snapshot.mapIndexed { i, app ->
+            val privateSpace = app.user == privateUser
+            val title = when {
+                searching && privateSpace && snapshot.getOrNull(i - 1)?.user != privateUser ->
+                    getString(R.string.private_space)
+                searching || !browsing -> null
+                i >= indexed.size -> null
+                i < recents.size -> if (i == 0) getString(R.string.recent_apps) else null
+                searchMode -> if (i == recents.size) getString(R.string.all_applications) else null
+                else -> section(app.appLabel).takeIf { i == 0 || section(snapshot[i - 1].appLabel) != it }
+            }
+            DrawerEntry(app, title, indexed = i < indexed.size && !searching, privateSpace = privateSpace)
+        }
+        adapter.submitList(rows) {
+            if (_binding == null || snapshot !== filtered) return@submitList
+            if (revealPrivateApps && !searching && rows.any { it.privateSpace }) {
+                revealPrivateApps = false
+                (binding.recyclerView.layoutManager as LinearLayoutManager)
+                    .scrollToPositionWithOffset(indexed.size, 0)
+            } else if (resetScroll) binding.recyclerView.scrollToPosition(0)
+            letter?.let { jumpTo(it, previewing) }
+            // Never auto-launch just because the app list changed underneath a query.
+            val only = snapshot.singleOrNull()
+            if (auto && prefs.openSingleMatch && browsing && isResumed && only != null &&
+                only !is AppModel.Folder && only in indexed && autoLaunched != query &&
+                canOpenAutomatically(only.appLabel, query)
+            ) {
+                val field = binding.search
+                val task = Runnable {
+                    pendingLaunch = null
+                    if (!isResumed || _binding == null || filtered !== snapshot ||
+                        query != field.query.toString() || !field.hasFocus() ||
+                        isComposing(field.findViewById<EditText>(R.id.search_src_text).text)) return@Runnable
+                    autoLaunched = query
+                    open(only)
+                }
+                pendingLaunch = task
+                field.postDelayed(task, 280L)
+            }
+        }
+    }
 
-                    RecyclerView.SCROLL_STATE_DRAGGING -> {
-                        onTop = !recyclerView.canScrollVertically(-1)
-                        if (onTop)
-                            binding.search.hideKeyboard()
-                    }
+    internal fun refreshIcons() {
+        adapter.notifyItemRangeChanged(0, adapter.itemCount)
+    }
 
-                    RecyclerView.SCROLL_STATE_IDLE -> {
-                        if (!recyclerView.canScrollVertically(1))
-                            binding.search.hideKeyboard()
-                        else if (!recyclerView.canScrollVertically(-1))
-                            if (!onTop && isRemoving.not())
-                                binding.search.showKeyboard(prefs.autoShowKeyboard)
-                    }
+    internal fun endPreview() {
+        if (!previewing || _binding == null) return
+        previewing = false
+        adapter.previewSection(null, binding.recyclerView)
+        binding.drawerButton.isVisible = home != null && !searchMode && binding.search.query.isBlank()
+    }
+
+    internal fun jumpTo(target: String, preview: Boolean = false) {
+        letter = target
+        if (!preview) endPreview()
+        previewing = preview
+        val position = adapter.currentList.indexOfFirst { section(it.app.appLabel) == target }
+        if (position < 0) return
+        val list = binding.recyclerView
+        if (preview) {
+            binding.drawerButton.isVisible = false
+            adapter.previewSection(target, list)
+        }
+        adapter.highlight(position)
+        list.stopScroll()
+        val offset = if (preview) list.height / 5 else 0
+        (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(position, offset)
+    }
+
+    private fun open(app: AppModel) {
+        cancelPendingLaunch()
+        if (!isResumed || app !in filtered) return
+        when {
+            app is AppModel.PrivateSpaceHeader -> {
+                revealPrivateApps = app.isLocked
+                viewModel.togglePrivateSpaceLock()
+            }
+            app is AppModel.Folder -> home?.folders?.open(app)
+            !browsing && !hidden -> {
+                viewModel.selectedApp(app, flag)
+                closeDrawer()
+            }
+            else -> requireContext().withPause(app) {
+                if (isResumed && app in filtered) {
+                    viewModel.selectedApp(app, flag)
+                    if (home != null) closeDrawer()
+                    else findNavController().popBackStack(R.id.mainFragment, false)
                 }
             }
         }
     }
 
-    private fun checkMessageAndExit() {
-        if (!closeDrawer()) return
-        if (flag == Constants.FLAG_LAUNCH_APP)
-            viewModel.checkForMessages.call()
+    private fun swipeRight(app: AppModel) {
+        if (home != null && app in apps) home?.appPopup(app)
+        else options(app)
     }
 
-    // Pops only the drawer. A plain popBackStack() from a late overscroll frame could pop the
-    // home screen too, leaving a drawer that auto-launch and back can't close (#766)
-    private fun closeDrawer() = findNavController().popBackStack(R.id.appListFragment, true)
+    private fun options(app: AppModel) {
+        cancelPendingLaunch()
+        if (app !in filtered) return
+        val ctx = requireContext()
+        when (app) {
+            is AppModel.PrivateSpaceHeader -> return viewModel.openPrivateSpaceSettings()
+            is AppModel.Folder -> { home?.folders?.open(app); return }
+            else -> Unit
+        }
+        val regular = app in apps
+        Actions(ctx, app.appLabel).apply {
+            if (regular && !hidden && home != null) {
+                row("Pop-up and shortcuts") { home?.appPopup(app) }
+                row("Add to favourites") { home?.pin(app) }
+                row("Add to folder") { home?.folders?.addTo(app) }
+                row("Change icon") { home?.changeIcon(app) }
+            }
+            if (regular && !hidden) row(getString(R.string.rename)) { rename(app) }
+            if (regular && app is AppModel.App) {
+                row(getString(if (hidden) R.string.adapter_show else R.string.adapter_hide)) {
+                    viewModel.changeHidden(app, !hidden)
+                    if (hidden && apps.size == 1) closeDrawer()
+                }
+            }
+            row(getString(R.string.info)) {
+                runCatching { openAppInfo(ctx, app.user, app.appPackage) }
+                    .onFailure { ctx.showToast(R.string.app_not_found) }
+            }
+            if (app is AppModel.PinnedShortcut && Build.VERSION.SDK_INT >= 26) {
+                row(getString(R.string.remove)) {
+                    ctx.deletePinnedShortcut(app.appPackage, app.shortcutId, app.user)
+                    viewModel.getAppList()
+                }
+            } else if (app is AppModel.App && app.user == Process.myUserHandle()) {
+                row(getString(R.string.delete)) {
+                    if (ctx.isSystemApp(app.appPackage, app.user)) ctx.showToast(R.string.system_app_cannot_delete)
+                    else ctx.uninstall(app.appPackage)
+                }
+            }
+        }.show()
+    }
+
+    private fun rename(app: AppModel) {
+        val ctx = requireContext()
+        val edit = EditText(ctx).apply { setText(app.appLabel); selectAll(); isSingleLine = true }
+        val key = if (app is AppModel.PinnedShortcut) app.identity else "label|${app.profileKey}|${app.appPackage}"
+        HomeDialog(ctx).setTitle(R.string.rename).setInput(edit)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                prefs.setAppRenameLabel(key, edit.text.toString().trim())
+                viewModel.getAppList()
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun closeDrawer() {
+        val parent = home
+        if (parent != null) parent.closeDrawer()
+        else findNavController().popBackStack(R.id.appListFragment, true)
+    }
 
     override fun onStart() {
         super.onStart()
-        cachedIsCjkKeyboard = null
-        binding.search.showKeyboard(prefs.autoShowKeyboard)
+        cjkKeyboard = null
+        if (arguments?.getBoolean("keyboard", prefs.autoShowKeyboard) ?: prefs.autoShowKeyboard) {
+            startSearch()
+        }
+    }
+
+    override fun onPause() {
+        cancelPendingLaunch()
+        super.onPause()
     }
 
     override fun onStop() {
@@ -379,8 +406,11 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
-        searchTextView = null
+        cancelPendingLaunch()
+        binding.search.setOnQueryTextFocusChangeListener(null)
+        binding.search.setOnQueryTextListener(null)
+        binding.recyclerView.adapter = null
         _binding = null
+        super.onDestroyView()
     }
 }

@@ -1,0 +1,4 @@
+<resources>
+    <item type="mipmap" name="ic_launcher">@mipmap/launcher_legacy</item>
+    <item type="mipmap" name="ic_launcher_round">@mipmap/launcher_legacy</item>
+</resources>

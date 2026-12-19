@@ -4,11 +4,9 @@ import android.app.Activity
 import android.app.AppOpsManager
 import android.app.SearchManager
 import android.app.role.RoleManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
-import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
@@ -18,10 +16,9 @@ import android.telephony.TelephonyManager
 import android.view.View
 import android.view.Window
 import android.view.WindowInsets
-import android.view.WindowManager
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.view.inputmethod.InputMethodManager
-import androidx.annotation.RequiresApi
-import app.olauncher.BuildConfig
 import app.olauncher.R
 import app.olauncher.data.Constants
 import java.util.Calendar
@@ -50,91 +47,50 @@ fun View.hideKeyboard() {
 }
 
 fun View.showKeyboard(show: Boolean = true) {
-    if (show.not()) return
-    if (this.requestFocus())
-        postDelayed({
-            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.toggleSoftInput(InputMethodManager.SHOW_FORCED, InputMethodManager.HIDE_IMPLICIT_ONLY)
-        }, 100)
-}
-
-
-@RequiresApi(Build.VERSION_CODES.Q)
-fun Activity.showLauncherSelector(requestCode: Int) {
-    val roleManager = getSystemService(Context.ROLE_SERVICE) as RoleManager
-    if (roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
-        val intent = roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME)
-        startActivityForResult(intent, requestCode)
-    } else
-        resetDefaultLauncher()
-}
-
-fun Context.resetDefaultLauncher() {
-    try {
-        val componentName = ComponentName(this, FakeHomeActivity::class.java)
-        packageManager.setComponentEnabledSetting(
-            componentName,
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP
-        )
-        val selector = Intent(Intent.ACTION_MAIN)
-        selector.addCategory(Intent.CATEGORY_HOME)
-        startActivity(selector)
-        packageManager.setComponentEnabledSetting(
-            componentName,
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            PackageManager.DONT_KILL_APP
-        )
-    } catch (e: Exception) {
-        e.printStackTrace()
+    if (!show || !requestFocus()) return
+    post {
+        val target = findFocus() ?: return@post
+        if (isAttachedToWindow && isShown) {
+            context.getSystemService(InputMethodManager::class.java).showSoftInput(target, InputMethodManager.SHOW_IMPLICIT)
+        }
     }
 }
 
-fun Context.isDefaultLauncher(): Boolean {
-    val launcherPackageName = getDefaultLauncherPackage(this)
-    return BuildConfig.APPLICATION_ID == launcherPackageName
-}
-
-fun Context.resetLauncherViaFakeActivity() {
-    resetDefaultLauncher()
-    if (getDefaultLauncherPackage(this).contains("."))
-        startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+fun Activity.showLauncherSelector() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !isOlauncherDefault(this)) {
+        val role = getSystemService(RoleManager::class.java)
+        if (role.isRoleAvailable(RoleManager.ROLE_HOME)) {
+            val opened = runCatching { startActivity(role.createRequestRoleIntent(RoleManager.ROLE_HOME)) }
+            if (opened.isSuccess) return
+        }
+    }
+    runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+        .recoverCatching { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+        .onFailure { showToast(R.string.unable_to_open_app) }
 }
 
 fun Context.openSearch(query: String? = null) {
     val intent = Intent(Intent.ACTION_WEB_SEARCH)
     intent.putExtra(SearchManager.QUERY, query ?: "")
-    startActivity(intent)
+    runCatching { startActivity(intent) }.onFailure { showToast(R.string.unable_to_open_app) }
 }
 
 private var isEinkDevice: Boolean? = null
 
 fun Context.isEinkDisplay(): Boolean {
     isEinkDevice?.let { return it }
-    return (hasEinkRefreshRate() || isOnyxDevice() || isKnownEinkModel())
+    return (hasEinkRefreshRate() || isKnownEinkModel())
         .also { isEinkDevice = it }
 }
 
 private fun Context.hasEinkRefreshRate(): Boolean {
     return try {
-        val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val display = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY) ?: return false
         // Check max supported refresh rate, not the current one, because adaptive
         // refresh rate displays can drop to 30Hz or lower without being e-ink
-        windowManager.defaultDisplay.supportedModes.maxOf { it.refreshRate } <= Constants.MIN_ANIM_REFRESH_RATE
+        display.supportedModes.maxOf { it.refreshRate } <= Constants.MIN_ANIM_REFRESH_RATE
     } catch (e: Exception) {
         e.printStackTrace()
-        false
-    }
-}
-
-// Boox devices report 60Hz+ refresh rates, so the refresh rate check misses them
-private fun isOnyxDevice(): Boolean {
-    if (Build.MANUFACTURER.equals("ONYX", ignoreCase = true)) return true
-    return try {
-        // Onyx firmware ships its e-ink SDK classes in the boot classpath
-        Class.forName("android.onyx.ViewUpdateHelper")
-        true
-    } catch (ignored: Throwable) {
         false
     }
 }
@@ -176,14 +132,13 @@ fun Context.isCountryIn(): Boolean {
     return country.equals("IN", ignoreCase = true)
 }
 
-@RequiresApi(Build.VERSION_CODES.Q)
 fun Context.appUsagePermissionGranted(): Boolean {
-    val appOpsManager = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-    return appOpsManager.unsafeCheckOpNoThrow(
-        "android:get_usage_stats",
-        android.os.Process.myUid(),
-        packageName
-    ) == AppOpsManager.MODE_ALLOWED
+    val ops = getSystemService(AppOpsManager::class.java)
+    @Suppress("DEPRECATION")
+    val mode = if (Build.VERSION.SDK_INT >= 29) {
+        ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName)
+    } else ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName)
+    return mode == AppOpsManager.MODE_ALLOWED
 }
 
 fun Context.formattedTimeSpent(timeSpent: Long): String {

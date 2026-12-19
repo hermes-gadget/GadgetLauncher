@@ -54,4 +54,14 @@ class AppSearchMatcherTest {
         // which must not vacuously match every label via the fallback path.
         assertFalse(appLabelMatches("Camera", "---"))
     }
+
+    @Test fun onlyClearNamePrefixesCanAutoOpen() {
+        assertFalse(canOpenAutomatically("WebView Browser Tester", "st"))
+        assertFalse(canOpenAutomatically("Firefox", "F"))
+        assertFalse(canOpenAutomatically("Firefox", " Fi"))
+        assertFalse(canOpenAutomatically("Settings", "!set"))
+        assertTrue(canOpenAutomatically("Café", "caFe"))
+        assertTrue(canOpenAutomatically("My App", "mya"))
+        assertTrue(canOpenAutomatically("日記帳", "日記"))
+    }
 }
