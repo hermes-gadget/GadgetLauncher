@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.content.edit
+import androidx.core.view.ViewCompat
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
 import kotlin.math.abs
@@ -67,6 +68,13 @@ internal class WidgetFrame(
             parent?.requestDisallowInterceptTouchEvent(true)
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             invalidate()
+        }
+    }
+
+    init {
+        ViewCompat.addAccessibilityAction(this, context.getString(R.string.widget_options)) { _, _ ->
+            edit()
+            true
         }
     }
 

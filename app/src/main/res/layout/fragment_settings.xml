@@ -33,10 +33,6 @@
                 <TextView style="@style/SettingValue" android:id="@+id/dateTime" />
             </LinearLayout>
             <LinearLayout style="@style/SettingRow">
-                <TextView style="@style/SettingLabel" android:text="@string/apps_on_home_screen" />
-                <TextView style="@style/SettingValue" android:id="@+id/homeAppsNum" />
-            </LinearLayout>
-            <LinearLayout style="@style/SettingRow">
                 <TextView style="@style/SettingLabel" android:text="@string/home_layout_alignment" />
                 <TextView style="@style/SettingValue" android:id="@+id/alignment" />
             </LinearLayout>

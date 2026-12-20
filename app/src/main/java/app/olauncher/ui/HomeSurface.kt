@@ -18,6 +18,7 @@ class HomeSurface(context: Context, attrs: AttributeSet) : FrameLayout(context, 
     private var downX = 0f
     private var downY = 0f
     private var leftSwipe = false
+    private var covered = false
     var closeDrawer: (() -> Unit)? = null
         set(value) {
             field = value
@@ -59,9 +60,17 @@ class HomeSurface(context: Context, attrs: AttributeSet) : FrameLayout(context, 
         protectEdges()
     }
 
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        // Floating menus can leave the edges of the underlying window exposed.
+        // Neither edge belongs to Home while a dialog has focus.
+        covered = !hasWindowFocus
+        protectEdges()
+    }
+
     private fun protectEdges() {
         if (Build.VERSION.SDK_INT < 29 || width == 0) return
-        systemGestureExclusionRects = buildList {
+        systemGestureExclusionRects = if (covered) emptyList() else buildList {
             if (closeDrawer == null) add(Rect(0, 0, edge, height))
             add(Rect(width - edge, 0, width, height))
         }

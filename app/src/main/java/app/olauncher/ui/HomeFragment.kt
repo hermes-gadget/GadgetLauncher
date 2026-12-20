@@ -73,6 +73,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
         val home = binding
+        ViewCompat.setAccessibilityPaneTitle(home.homeAppsLayout, getString(R.string.apps_on_home_screen))
         view.launcherInsets { extra, _ ->
             home.homeContent.setPadding(0, 0, 0, extra)
             home.rail.setBottomSpace(112, extra)
@@ -92,11 +93,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         parentFragmentManager.setFragmentResultListener("personalise", viewLifecycleOwner) { _, data ->
             binding.root.post {
                 if (!isResumed || _binding == null) return@post
-                when (data.getInt("target")) {
-                    R.id.editFavourites -> editFavourites()
-                    R.id.homeWidgets -> widgets.manageHome()
-                    R.id.fonts -> appearance.show()
-                    else -> personalise()
+                requireContext().openSubmenu({ openSettings(data.getInt("settingsScroll")) }) {
+                    when (data.getInt("target")) {
+                        R.id.editFavourites -> editFavourites()
+                        R.id.homeWidgets -> widgets.manageHome()
+                        R.id.fonts -> appearance.show()
+                        else -> personalise()
+                    }
                 }
             }
         }
@@ -378,8 +381,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun fitHomeRows() = with(binding) {
         val ctx = root.context
-        val hasFooter = setDefaultLauncher.isVisible || moreFavourites.isVisible ||
-            prefs.homeAppsNum == 0 || ctx.stackIds(BOTTOM_STACK).isNotEmpty()
+        val hasFooter = setDefaultLauncher.isVisible || ctx.stackIds(BOTTOM_STACK).isNotEmpty()
         val bottom = if (hasFooter) 106 else ctx.homeSpace.bottom
         homeScroll.setBottomSpace(bottom, 0)
         // Reserve horizontal space for actions when the last rows share their vertical space.
@@ -419,34 +421,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.rail.accent = ctx.accent
         binding.rail.quietAtRest = personal.getBoolean("hideRail", false) && drawer == null
         binding.rail.invalidate()
-        val limit = ctx.favouriteLimit
-        val chosen = (1..prefs.homeAppsNum).filter(prefs::hasFavourite)
-        val shown = chosen.take(limit)
-        val overflow = chosen.drop(limit)
-        binding.moreFavourites.apply {
-            isVisible = overflow.isNotEmpty()
-            text = getString(R.string.extra_count, overflow.size)
-            contentDescription = resources.getQuantityString(R.plurals.extra_favourites, overflow.size, overflow.size)
-            (layoutParams as FrameLayout.LayoutParams).rightMargin = ctx.px(if (binding.quick.isVisible) 132 else 76)
-            setTextColor(ctx.highlight)
-            setOnClickListener {
-                Actions(ctx, "More favourites").apply {
-                    for (slot in overflow) row(prefs.getAppName(slot)) { homeAppClicked(slot) }
-                    row("Edit favourites") { editFavourites() }
-                }.show()
-            }
-        }
-        (binding.setDefaultLauncher.layoutParams as FrameLayout.LayoutParams).apply {
-            rightMargin = ctx.px((if (binding.quick.isVisible) 132 else 76) + if (overflow.isEmpty()) 0 else 50)
-        }
+        (binding.setDefaultLauncher.layoutParams as FrameLayout.LayoutParams).rightMargin =
+            ctx.px(if (binding.quick.isVisible) 132 else 76)
         fitHomeRows()
-        val showAdd = chosen.isEmpty() || (!personal.getBoolean("hideAdd", true) && chosen.size < limit)
+        val showAdd = (1..Constants.MAX_FAVOURITES).none(prefs::hasFavourite) || !personal.getBoolean("hideAdd", true)
         val spacing = ctx.px(ctx.favouriteSpacing)
         var add: TextView? = null
         slots.forEachIndexed { index, row ->
             val n = index + 1
             val occupied = prefs.hasFavourite(n) && prefs.getAppName(n).isNotBlank()
-            row.isVisible = n <= prefs.homeAppsNum && (if (occupied) n in shown else showAdd && add == null)
+            row.isVisible = occupied || (showAdd && add == null)
             row.minHeight = spacing
             if (!row.isVisible) {
                 row.cancelIcon()
@@ -484,9 +468,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         box.removeAllViews()
         box.isVisible = false
         if (suggestions.selected.isEmpty()) return
-        val slots = 1..prefs.homeAppsNum
+        val slots = 1..Constants.MAX_FAVOURITES
         val occupied = slots.mapNotNull { favourite(it)?.ref }.toSet() + listening.displayed
-        val free = minOf(box.context.favouriteLimit, prefs.homeAppsNum) - slots.count(prefs::hasFavourite)
+        val free = Constants.MAX_FAVOURITES - slots.count(prefs::hasFavourite)
         if (free <= 0) return
         val ranked = suggestions.ranked(apps, occupied, free)
         if (ranked.isEmpty()) return
@@ -588,9 +572,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    private fun openSettings() {
+    private fun openSettings(scroll: Int = 0) {
         if (isResumed && findNavController().currentDestination?.id == R.id.mainFragment) {
-            findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
+            findNavController().navigate(R.id.action_mainFragment_to_settingsFragment,
+                bundleOf("settingsScroll" to scroll))
         }
     }
 
@@ -697,15 +682,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     internal fun pin(app: AppModel) {
-        val limit = requireContext().favouriteLimit
-        val existing = (1..8).firstOrNull { favourite(it)?.ref == app.ref }
-        val n = existing ?: (1..8).firstOrNull { !prefs.hasFavourite(it) }
-            ?.takeIf { (1..8).count(prefs::hasFavourite) < limit }
+        val limit = Constants.MAX_FAVOURITES
+        val existing = (1..limit).firstOrNull { favourite(it)?.ref == app.ref }
+        val n = existing ?: (1..limit).firstOrNull { !prefs.hasFavourite(it) }
         if (n == null) {
             requireContext().showToast("All $limit favourites are in use. Hold one to replace it.")
             return
         }
-        if (n > prefs.homeAppsNum) prefs.homeAppsNum = n
         if (!prefs.hasFavourite(n)) prefs.saveFavourite(n, app)
         closeDrawer()
         populateHomeScreen()
@@ -736,7 +719,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 row("Pop-up and shortcuts") { popup(n) }
                 row("Change icon") { changeIcon(app) }
             }
-            val filled = (1..prefs.homeAppsNum).filter { prefs.hasFavourite(it) }
+            val filled = (1..Constants.MAX_FAVOURITES).filter { prefs.hasFavourite(it) }
             fun move(to: Int?) {
                 prefs.moveFavourite(n, to)
                 populateHomeScreen()

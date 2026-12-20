@@ -9,7 +9,8 @@
     <string translatable="false" name="pick_wallpaper">Choose</string>
     <string translatable="false" name="folder_name">Folder, %1$s</string>
     <string translatable="false" name="new_folder">＋ Folder</string>
-    <string translatable="false" name="folders">Folders</string>
+    <string translatable="false" name="remove_widget">Remove widget</string>
+    <string translatable="false" name="widget_options">Widget options</string>
     <string translatable="false" name="pick_application">Choose an app</string>
     <string translatable="false" name="private_space_in_drawer">Private Space in app list</string>
     <string translatable="false" name="lock_space">Lock</string>
@@ -46,10 +47,4 @@
     <string translatable="false" name="connected_app">♫  %1$s</string>
     <string translatable="false" name="photo_adjustment">Drag or pinch · Zoom %1$d%%</string>
     <string translatable="false" name="placement_value">%1$s · %2$d%3$s</string>
-    <string translatable="false" name="number_value">%1$d</string>
-    <string translatable="false" name="extra_count">+%1$d</string>
-    <plurals translatable="false" name="extra_favourites">
-        <item quantity="one">%1$d more favourite</item>
-        <item quantity="other">%1$d more favourites</item>
-    </plurals>
 </resources>

@@ -204,18 +204,6 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/launcher_settings"
         android:src="@drawable/ic_settings_line" />
-    <TextView
-        android:id="@+id/moreFavourites"
-        android:layout_width="wrap_content"
-        android:layout_height="54dp"
-        android:minWidth="48dp"
-        android:layout_gravity="bottom|right"
-        android:layout_marginRight="132dp"
-        android:layout_marginBottom="44dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:gravity="center"
-        android:textSize="18sp"
-        android:visibility="gone" />
     <!-- Set default launcher -->
     <TextView
         android:id="@+id/setDefaultLauncher"

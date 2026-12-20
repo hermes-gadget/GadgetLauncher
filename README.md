@@ -2,9 +2,9 @@
 
 A free, portrait-only Android launcher based on [Olauncher](https://github.com/tanujnotes/Olauncher). Choose your own favourites, put a photo behind them and slide your thumb along the right edge to reach everything else.
 
-[Download GadgetLauncher v7.0.2 for Android](https://github.com/hermes-gadget/GadgetLauncher/releases/download/v7.0.2/GadgetLauncher-v7.0.2.apk) · [Release notes and checksums](https://github.com/hermes-gadget/GadgetLauncher/releases/tag/v7.0.2)
+[Download GadgetLauncher v7.0.3 for Android](https://github.com/hermes-gadget/GadgetLauncher/releases/download/v7.0.3/GadgetLauncher-v7.0.3.apk) · [Release notes and checksums](https://github.com/hermes-gadget/GadgetLauncher/releases/tag/v7.0.3)
 
-Install the APK over v7.0.1 to keep your favourites and settings.
+Install the APK over v7.0.2 to keep your favourites, widgets and settings.
 
 | Home | Browsing by letter | Launcher settings |
 | --- | --- | --- |
@@ -13,12 +13,13 @@ Install the APK over v7.0.1 to keep your favourites and settings.
 ## Start here
 
 1. Open **GadgetLauncher** and tap **Set as default launcher**. Select GadgetLauncher in Android’s Home app picker.
-2. Tap **Add favourite** and choose apps, folders or pinned shortcuts. Drag the handles to reorder them, then tap **Done**. To make changes later, tap the gear and choose **Edit favourites**.
-3. Tap the magnifying glass to search, or swipe up on it to browse. Slide along the alphabet on the right. When you let go, your letter stays in place. Swipe from the left edge or tap the star to go home.
-4. Tap the gear for **Launcher settings**. Choose an **Accent colour**, pick a **Wallpaper** or open **Fonts, icons and themes**. Search uses the home wallpaper tint until you enable **Dim wallpaper in app search**.
-5. Under **Home widgets**, add a widget above or below your favourites. Six favourites fit alongside a widget. If you already chose seven or eight, tap **+1** or **+2** to reach the rest. Remove the last home widget to see all eight again. **Clock and date → Automatic** hides the extra clock when using the built-in panels.
+2. Tap **Add favourite** and choose up to eight apps, folders or pinned shortcuts. Drag the handles to reorder them, then tap **Done**. To make changes later, tap the gear and choose **Edit favourites**.
+3. Swipe up on the magnifying glass to browse **All apps**. Slide along the alphabet on the right. Your letter stays in place when you let go. Tap the magnifying glass to type just above the keyboard. Swipe from the left edge or tap the star to go home.
+4. Tap the gear for **Launcher settings**. Choose an **Accent colour**, pick a **Wallpaper** or open **Fonts, icons and themes**. Swipe in from either edge to go back one menu. Search uses the home wallpaper tint until you enable **Dim wallpaper in app search**.
+5. Under **Home widgets**, add a widget above or below your favourites. Every favourite you choose stays on Home, even with a widget. If it feels crowded, uncheck apps in **Edit favourites** or turn off **Clock and date**. **Automatic** hides the separate clock when a built-in panel already shows the time.
+6. To remove a widget, press and hold it, release, then tap **Remove widget**. In a stack, this removes only the one showing. Hold and drag vertically to resize.
 
-Hold the search icon for **Personalise**. Under **Home layout**, try **Use Monochrome** for the two swipeable panels from the walkthrough. **Restore previous layout** brings back your previous styling.
+Hold the search icon for **Personalise**. Open **Folders** to manage your folders, or **Home layout → Use Monochrome** to try the two swipeable panels from the walkthrough. **Restore previous layout** brings back your previous styling.
 
 Swipe right on an app to get its shortcuts, notifications, widgets and related apps. Hold a favourite to rename, replace or remove it. Choose **＋ Folder** in the favourites editor to group apps together. For optional suggestions, choose eligible apps in **Home layout → Often used**. The agenda, weather, notification replies and time reminders have their own controls. There are no ads, upgrades or subscriptions.
 

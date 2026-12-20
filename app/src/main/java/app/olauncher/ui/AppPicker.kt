@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -45,7 +46,7 @@ internal class AppListSheet(private val ctx: Context, private val newFolder: (()
             setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(ctx.ink, 20))
         }
         setPadding(ctx.px(18), 0, ctx.px(12), 0)
-        val glass = ctx.getDrawable(R.drawable.ic_quick)?.mutate()
+        val glass = AppCompatResources.getDrawable(ctx, R.drawable.ic_quick)?.mutate()
         glass?.setTint(ctx.getColor(R.color.settings_detail))
         setCompoundDrawablesRelativeWithIntrinsicBounds(glass, null, null, null)
         compoundDrawablePadding = ctx.px(12)

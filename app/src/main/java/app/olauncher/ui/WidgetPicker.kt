@@ -55,6 +55,7 @@ internal class WidgetPicker(
 
     fun show() {
         val context = owner.applicationContext
+        val chooser = HomeDialog(owner)
         owner.lifecycleScope.launch {
             val available = withContext(Dispatchers.IO) { runCatching { choices(context) }.getOrDefault(emptyList()) }
             if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
@@ -79,7 +80,7 @@ internal class WidgetPicker(
             }
             panel.addView(search, -1, -2)
             panel.addView(list, -1, (owner.resources.displayMetrics.heightPixels * .52).toInt())
-            dialog = HomeDialog(owner).setTitle("Choose a widget").setView(panel)
+            dialog = chooser.setTitle("Choose a widget").setView(panel)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setOnDismissListener { list.adapter = null }.show()
         }

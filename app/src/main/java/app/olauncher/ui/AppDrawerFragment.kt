@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -10,6 +11,9 @@ import android.view.ViewGroup
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
@@ -43,7 +47,8 @@ class AppDrawerFragment : BaseFragment() {
     private var previewing = false
     private var searchMode = false
     private var revealPrivateApps = false
-    private val quiet get() = home != null && requireContext().personal.getBoolean("hideRail", false)
+    private var navigationExtra = 0
+    private var keyboardHeight = 0
     private var autoLaunched: String? = null
     private var pendingLaunch: Runnable? = null
     private var cjkKeyboard: Boolean? = null
@@ -61,25 +66,39 @@ class AppDrawerFragment : BaseFragment() {
             view.setBackgroundColor(if (ctx.dark) 0x99000000.toInt() else 0xb3ffffff.toInt())
         }
         val drawer = binding
+        if (home != null) {
+            // Leave the entire list for browsing. Only an active search needs
+            // a field, directly above the keyboard and within thumb reach.
+            drawer.searchBar.apply {
+                isVisible = false
+                bringToFront()
+                (layoutParams as LinearLayout.LayoutParams).apply {
+                    marginStart = ctx.px(16)
+                    marginEnd = ctx.px(16)
+                    topMargin = ctx.px(8)
+                }
+                background = GradientDrawable().apply {
+                    cornerRadius = ctx.px(28).toFloat()
+                    setColor(ctx.getColor(R.color.setting_group))
+                }
+            }
+        }
         view.launcherInsets { extra, keyboard ->
             drawer.drawerButton.setBottomSpace(44, extra)
             drawer.rail.setBottomSpace(112, extra)
-            val clearButton = if (home != null) 104 else 48
-            drawer.recyclerView.setPadding(0, 0, 0, maxOf(ctx.px(clearButton) + extra, keyboard + ctx.px(8)))
+            navigationExtra = extra
+            keyboardHeight = keyboard
+            updateInsets()
         }
         binding.drawerButton.apply {
             isVisible = home != null
             setColorFilter(ctx.ink)
             setOnClickListener { startSearch() }
         }
-        binding.drawerHeader.isVisible = !quiet
         binding.rail.ink = ctx.ink
         binding.rail.accent = ctx.accent
         binding.rail.jump = { selected, released -> jumpTo(selected, preview = !released) }
         binding.rail.cancelled = ::endPreview
-        binding.folders.isVisible = home != null
-        binding.folders.setColorFilter(ctx.highlight)
-        binding.folders.setOnClickListener { home?.folders?.manage() }
         adapter = AppDrawerAdapter(prefs.appLabelAlignment, ::open, ::options, ::swipeRight)
         binding.recyclerView.apply {
             adapter = this@AppDrawerFragment.adapter
@@ -137,15 +156,39 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun startSearch() {
         endPreview()
-        binding.drawerHeader.isVisible = true
+        binding.searchBar.isVisible = true
+        updateInsets()
         binding.search.findViewById<EditText>(R.id.search_src_text).showKeyboard()
+    }
+
+    private fun updateInsets() {
+        val drawer = _binding ?: return
+        val ctx = drawer.root.context
+        val bottom = when {
+            home == null -> maxOf(ctx.px(48) + navigationExtra, keyboardHeight + ctx.px(8))
+            drawer.searchBar.isVisible -> {
+                drawer.searchBar.setBottomSpace(8, maxOf(ctx.px(32) + navigationExtra, keyboardHeight))
+                ctx.px(4)
+            }
+            else -> ctx.px(104) + navigationExtra
+        }
+        drawer.recyclerView.setPadding(0, 0, 0, bottom)
     }
 
     private fun initSearch() {
         val canRename = arguments?.getBoolean(Constants.Key.RENAME) == true
         val field = binding.search.findViewById<EditText>(R.id.search_src_text)
         field.gravity = prefs.appLabelAlignment or android.view.Gravity.CENTER_VERTICAL
-        field.setTextColor(requireContext().ink)
+        val ctx = requireContext()
+        field.setTextColor(ctx.ink)
+        binding.search.findViewById<ImageView>(R.id.search_close_btn).setColorFilter(ctx.ink)
+        if (home != null) {
+            field.textSize = 18f
+            field.setHintTextColor(ctx.getColor(R.color.settings_detail))
+            val glass = AppCompatResources.getDrawable(ctx, R.drawable.ic_quick)?.mutate()?.apply { setTint(ctx.highlight) }
+            field.setCompoundDrawablesRelativeWithIntrinsicBounds(glass, null, null, null)
+            field.compoundDrawablePadding = ctx.px(12)
+        }
         binding.search.setOnQueryTextFocusChangeListener { _, focused ->
             if (_binding != null && isAdded && home != null && searchMode != focused) {
                 searchMode = focused
@@ -177,7 +220,6 @@ class AppDrawerFragment : BaseFragment() {
                 letter = null
                 adapter.highlight(-1)
                 binding.appRename.isVisible = canRename && newText.isNotBlank()
-                binding.folders.isVisible = home != null && newText.isBlank()
                 if (newText != autoLaunched) autoLaunched = null
                 filter(newText, auto = !isComposing(field.text), resetScroll = true)
                 return true
@@ -185,7 +227,7 @@ class AppDrawerFragment : BaseFragment() {
         })
         binding.appRename.setOnClickListener {
             val name = binding.search.query.toString().trim()
-            if (flag in 1..8 && name.isNotBlank()) {
+            if (flag in 1..Constants.MAX_FAVOURITES && name.isNotBlank()) {
                 prefs.renameFavourite(flag, name)
                 closeDrawer()
             }
@@ -227,7 +269,8 @@ class AppDrawerFragment : BaseFragment() {
         }.distinctBy { it.appPackage }.take(6) else emptyList()
         binding.rail.isVisible = home == null && !searching
         home?.setIndexVisible(!searching && !searchMode)
-        binding.drawerHeader.isVisible = !quiet || searchMode || searching
+        binding.searchBar.isVisible = home == null || searchMode || searching
+        updateInsets()
         binding.drawerButton.isVisible = home != null && !searchMode && !searching && !previewing
         filtered = when {
             searching -> combined.filter { it !is AppModel.PrivateSpaceHeader && appLabelMatches(it.appLabel, query) }

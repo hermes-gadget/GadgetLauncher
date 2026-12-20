@@ -158,7 +158,7 @@ class HomeInteractionTest {
         controller.pause().stop().destroy()
     }
 
-    @Test fun sixFitAroundAStackAndAllEightReturnWithoutRewritingPreferences() {
+    @Test fun allEightRemainReachableWithAnExplicitClockAndAStack() {
         // Also exercise a user who explicitly keeps the separate clock.
         Prefs(ctx).dateTimeVisibility = DateTime.ON
         val apps = ('A'..'H').map { app(it.toString()) }
@@ -176,44 +176,111 @@ class HomeInteractionTest {
         val root = activity.findViewById<ViewGroup>(R.id.homeContent)
         val viewport = root.findViewById<HomeViewport>(R.id.homeScroll)
         val box = root.findViewById<ViewGroup>(R.id.glance)
-        val extra = root.findViewById<View>(R.id.moreFavourites)
+        val preferredClockSize = root.findViewById<TextView>(R.id.clock).textSize
         for (height in listOf(860, 720, 680, 940)) {
             measure(root, 380, height)
-            assertTrue(root.findViewById<View>(R.id.homeApp6).isVisible)
-            assertFalse(root.findViewById<View>(R.id.homeApp7).isVisible)
-            assertTrue(extra.isVisible)
-            assertFalse("scroll at $height dp", viewport.canScrollVertically(1))
+            assertTrue(root.findViewById<View>(R.id.dateTimeLayout).isVisible)
+            val last = root.findViewById<View>(R.id.homeApp8)
+            assertTrue(last.isVisible)
+            assertTrue(last.height >= ctx.px(48))
+            assertEquals(preferredClockSize, root.findViewById<TextView>(R.id.clock).textSize, 0f)
+            if (height >= 720) assertFalse(viewport.canScrollVertically(1))
+            // A user can opt into a layout taller than the screen. Leave every
+            // app in the list and let the last one scroll fully into view.
+            viewport.scrollTo(0, viewport.getChildAt(0).height)
+            val bounds = android.graphics.Rect(0, 0, last.width, last.height)
+            viewport.offsetDescendantRectToMyCoords(last, bounds)
+            assertTrue(bounds.bottom - viewport.scrollY <= viewport.height)
+            viewport.scrollTo(0, 0)
             assertTrue(box.height >= ctx.px(72))
             assertEquals(400, Placement.read(ctx, HOME_STACK).height)
         }
-        assertEquals(8, Prefs(ctx).homeAppsNum)
         activity.widgets.clear(HOME_STACK)
         activity.widgets.refresh()
         model.refreshHome(true)
         measure(root, 380, 780)
-        assertFalse(extra.isVisible)
         assertTrue(root.findViewById<View>(R.id.homeApp8).isVisible)
         assertEquals("H", Prefs(ctx).getAppName(8))
         assertFalse(viewport.canScrollVertically(1))
         controller.pause().stop().destroy()
     }
 
-    @Test fun automaticClockAvoidsDuplicatesAndOnlyHomeStacksAffectCapacity() {
+    @Test fun automaticClockAvoidsDuplicatesOnlyForHomeStacks() {
         val prefs = Prefs(ctx)
         assertEquals(DateTime.ON, ctx.effectiveDateTime(prefs))
         ctx.saveStack("button:tap", listOf(DAY_PANEL), DAY_PANEL)
-        assertEquals(8, ctx.favouriteLimit)
         assertEquals(DateTime.ON, ctx.effectiveDateTime(prefs))
         ctx.saveStack(BOTTOM_STACK, listOf(WEATHER_PANEL), WEATHER_PANEL)
-        assertEquals(6, ctx.favouriteLimit)
         assertEquals(DateTime.OFF, ctx.effectiveDateTime(prefs))
         prefs.dateTimeVisibility = DateTime.TIME_ONLY
         assertEquals(DateTime.TIME_ONLY, ctx.effectiveDateTime(prefs))
         ctx.saveStack(BOTTOM_STACK, emptyList(), -1)
-        assertEquals(8, ctx.favouriteLimit)
         assertEquals(DateTime.TIME_ONLY, ctx.effectiveDateTime(prefs))
         prefs.dateTimeVisibility = DateTime.AUTO
         assertEquals(DateTime.ON, ctx.effectiveDateTime(prefs))
+    }
+
+    @Test fun oldRowCountCannotHideFavouritesOnAShortPhoneWithAWidget() {
+        val apps = ('A'..'H').map { app(it.toString()) }
+        val prefs = Prefs(ctx)
+        prefs.hideSetDefaultLauncher = true
+        ctx.getSharedPreferences("app.olauncher", 0).edit { putInt("HOME_APPS_NUM", 5) }
+        prefs.saveFavourites(apps.map { Prefs.Favourite(null, it) })
+        ctx.addDayPanels()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle()
+        val model = ViewModelProvider(activity)[MainViewModel::class.java]
+        model.visibleApps.value = apps
+        val root = activity.findViewById<ViewGroup>(R.id.homeContent)
+        measure(root, 360, 640)
+        assertFalse(root.findViewById<View>(R.id.dateTimeLayout).isVisible)
+        assertTrue(root.findViewById<View>(R.id.homeApp8).isVisible)
+        assertFalse(root.findViewById<HomeViewport>(R.id.homeScroll).canScrollVertically(1))
+
+        activity.findViewById<View>(R.id.homeSettings).performClick()
+        main.idle()
+        val settings = activity.findViewById<ViewGroup>(android.R.id.content)
+        assertTrue(settings.descendants.filterIsInstance<TextView>().none {
+            it.text == activity.getString(R.string.apps_on_home_screen)
+        })
+        activity.onBackPressedDispatcher.onBackPressed()
+        main.idle()
+        assertTrue(activity.findViewById<View>(R.id.homeApp8).isVisible)
+        assertEquals("H", prefs.getAppName(8))
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun editorAllowsChoosingSevenAndEightWithALowerWidgetButRejectsANinth() {
+        val apps = ('A'..'I').map { app(it.toString()) }
+        val prefs = Prefs(ctx)
+        prefs.saveFavourites(apps.take(6).map { Prefs.Favourite(null, it) })
+        ctx.saveStack(BOTTOM_STACK, listOf(WEATHER_PANEL), WEATHER_PANEL)
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle()
+        ViewModelProvider(activity)[MainViewModel::class.java].visibleApps.value = apps
+        val nav = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment)!!
+        val home = nav.childFragmentManager.fragments.filterIsInstance<HomeFragment>().single()
+        FavouriteEditor(home) { home.refreshHomeLayout() }.show()
+        main.idle()
+        val sheet = ShadowDialog.getLatestDialog().window!!.decorView as ViewGroup
+        val list = sheet.descendants.filterIsInstance<RecyclerView>().single()
+        for (name in listOf("G", "H", "I")) {
+            measure(list, 360, 700)
+            val label = list.descendants.filterIsInstance<TextView>().single { it.text.toString() == name }
+            (label.parent as View).performClick()
+            main.idle()
+        }
+        sheet.descendants.filterIsInstance<TextView>().single { it.text == activity.getString(R.string.finish_choosing) }.performClick()
+        main.idle()
+        assertEquals("G", prefs.getAppName(7))
+        assertEquals("H", prefs.getAppName(8))
+        assertTrue(activity.findViewById<View>(R.id.homeApp8).isVisible)
+        assertTrue(activity.findViewById<ViewGroup>(R.id.glanceBottom).childCount > 0)
+        controller.pause().stop().destroy()
     }
 
     @Test fun smallPhoneFitsSixWithBuiltInClockAndLargeStack() {

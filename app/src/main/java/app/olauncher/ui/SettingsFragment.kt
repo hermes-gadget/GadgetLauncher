@@ -70,6 +70,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
         val ctx = requireContext()
         binding.settingsToolbar.setNavigationOnClickListener { findNavController().popBackStack() }
+        if (savedInstanceState == null) {
+            val scroll = arguments?.getInt("settingsScroll") ?: 0
+            if (scroll > 0) binding.root.post { _binding?.root?.scrollTo(0, scroll) }
+        }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
             val bars = insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.systemBars()
                 or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
@@ -83,7 +87,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
         binding.accent.setOnClickListener { chooseAccent(ctx) { populateAccent() } }
         populateAccent()
-        binding.homeAppsNum.text = getString(R.string.number_value, minOf(prefs.homeAppsNum, ctx.favouriteLimit))
         populateKeyboardText()
         populateScreenTimeOnOff()
         populateLockSettings()
@@ -125,7 +128,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 prefs.openSingleMatch = !prefs.openSingleMatch
                 populateKeyboardText()
             }
-            R.id.homeAppsNum -> showHomeAppsNumMenu()
             R.id.chooseWallpaper -> wallpaper.choose()
             R.id.alignment -> showAlignmentMenu()
             R.id.statusBar -> toggleStatusBar()
@@ -138,7 +140,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
 
             R.id.personalise, R.id.fonts, R.id.editFavourites, R.id.homeWidgets -> {
-                parentFragmentManager.setFragmentResult("personalise", bundleOf("target" to view.id))
+                parentFragmentManager.setFragmentResult("personalise", bundleOf(
+                    "target" to view.id, "settingsScroll" to binding.root.scrollY
+                ))
                 findNavController().popBackStack()
             }
             R.id.privacy -> about()
@@ -195,7 +199,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.autoShowKeyboard.setOnClickListener(this)
         binding.openSingleMatch.setOnClickListener(this)
         binding.toggleLock.setOnClickListener(this)
-        binding.homeAppsNum.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
         binding.chooseWallpaper.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
@@ -208,7 +211,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.boldFont.setOnClickListener(this)
 
         binding.privacy.setOnClickListener(this)
-        for (control in listOf(binding.dimSearch, binding.accent, binding.displayPrivateSpace, binding.homeAppsNum, binding.autoShowKeyboard, binding.openSingleMatch, binding.dateTime,
+        for (control in listOf(binding.dimSearch, binding.accent, binding.displayPrivateSpace, binding.autoShowKeyboard, binding.openSingleMatch, binding.dateTime,
             binding.alignment, binding.screenTimeOnOff, binding.chooseWallpaper, binding.statusBar,
             binding.appThemeText, binding.textSizeValue, binding.boldFont, binding.swipeLeftApp,
             binding.swipeRightApp, binding.toggleLock)) {
@@ -268,12 +271,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 d.dismiss()
                 apply(options[i].first)
             }.setNegativeButton(android.R.string.cancel, null).show()
-    }
-
-    private fun showHomeAppsNumMenu() {
-        val max = requireContext().favouriteLimit
-        select(R.string.apps_on_home_screen, (0..max).map { it to it.toString() },
-            minOf(max, prefs.homeAppsNum), ::updateHomeAppsNum)
     }
 
     private fun showDateTimeMenu() {
@@ -458,12 +455,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         } catch (e: Exception) {
             e.printStackTrace()
         }
-    }
-
-    private fun updateHomeAppsNum(num: Int) {
-        binding.homeAppsNum.text = getString(R.string.number_value, num)
-        prefs.homeAppsNum = num
-        viewModel.refreshHome(true)
     }
 
     private var pendingTextSizeScale: Float = -1f

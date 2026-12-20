@@ -15,8 +15,11 @@ Build a free, portrait-only Android launcher on the existing Olauncher codebase.
 | “Just make them selectable” | Ben chooses which apps and routines get priority. Never assume a favourite based on his job, installed apps or usage. |
 | Return to Olauncher’s typography | Use light, readable labels with no icons by default. The earlier small-icon preference remains available in **Fonts, icons and themes**. |
 | Keep Home still while using the index | Reserve both edges on Home and the right edge in the app list. Swiping from the left edge of search returns home. Keep the selected section where the finger left it. |
+| Go back one menu at a time | Swipe inward from either screen edge in settings and submenus. Pressing Home closes all menus. |
+| Keep All apps clear | Start with the app list. Show the field above the keyboard only when searching. Keep folder management in **Personalise → Folders**. |
+| Make widget removal obvious | Press and hold the visible widget, then tap **Remove widget** in the first menu. Keep the rest of the stack intact. |
 | Keep the controls easy to reach | Put a settings gear beside the outline magnifying glass. Offer Material 3 menus, a selectable accent and a separate search dimming switch. |
-| Fit the apps beside a widget | Show up to six favourites with a home widget and eight without. Preserve extras and honour explicit clock choices. |
+| Fit the apps beside a widget | Show every selected favourite, up to eight. The user can add or remove them at any time. Keep clock and widget choices independent. |
 | “Don’t include a landscape mode” | Keep home, drawer and settings in portrait. No automatic rotation or landscape setting. |
 | Remove unsolicited pop-ups | No wallpaper offers or recurring promotional prompts. A folder opened by a deliberate swipe is useful. An unsolicited pitch interrupts the task. |
 | “Custom wallpapers as well not their pre-selected ones” | Let Ben choose his own pictures. No automatic wallpaper feed. Preserve the current background through theme changes and app updates. |
@@ -51,7 +54,7 @@ I reviewed the supplied 3 minute 24 second recording of [Minimal Niagara Launche
 | --- | --- | --- |
 | [0:28](https://www.youtube.com/watch?v=y2tJ094qvHM&t=28s) | Select favourites together, reorder, confirm and choose the default launcher. | Tap **Add favourite** or **Personalise → Edit favourites**. Tick apps, folders and pinned shortcuts. **＋ Folder** creates a group, saved with the rest of your edits. Clear search to drag the handles. **Done** commits. Back discards changes. Use the Android Home picker when ready. |
 | [0:43](https://www.youtube.com/watch?v=y2tJ094qvHM&t=43s) | Theme and widget menus control the clock, date, calendar, weather, battery and media. | **Appearance**, **At a glance** and **Home widgets** are independent. Turn off just the clock or just the date. |
-| [1:00](https://www.youtube.com/watch?v=y2tJ094qvHM&t=60s) | Find KWGT in Android’s widget list, add it, resize it and edit it. | **Home widgets → Above favourites → Add Android widget** opens a searchable provider list with previews. Tap the hosted widget to use it. Hold and drag vertically to resize. Hold and release for settings, placement, colour and size. |
+| [1:00](https://www.youtube.com/watch?v=y2tJ094qvHM&t=60s) | Find KWGT in Android’s widget list, add it, resize it and edit it. | **Home widgets → Above favourites → Add Android widget** opens a searchable provider list with previews. Tap the widget to use it. Hold and drag vertically to resize. Hold and release for **Remove widget**, placement, colour and size. |
 | [1:12](https://www.youtube.com/watch?v=y2tJ094qvHM&t=72s) and [1:24](https://www.youtube.com/watch?v=y2tJ094qvHM&t=84s) | The creator edits colours and scale, then stacks a second widget instead of replacing the first. | **Add to stack** keeps the first widget. **Replace with Android widget** waits for successful setup before releasing it. Move widgets above or below favourites. The provider owns its own editor. |
 | [1:55](https://www.youtube.com/watch?v=y2tJ094qvHM&t=115s) | A coordinated white icon pack and a list grouped by initial. | **Appearance → Icon style** supports native outlines and installed packs. The picker lives inside this launcher. Per-app overrides survive pack changes. |
 | [2:03](https://www.youtube.com/watch?v=y2tJ094qvHM&t=123s) | The drawer has section letters, a star, an alphabet and a low search button. | Slide the right edge or swipe up. Use the star to return. The index follows one continuous touch from home into the drawer. |
@@ -64,7 +67,7 @@ I reviewed the supplied 3 minute 24 second recording of [Minimal Niagara Launche
 
 ### Screens from the fork
 
-The current home, settings and letter positions were captured on an isolated Android 14 emulator. The fork ships without sample apps, pictures or a preset location.
+Home, settings and widget examples were captured on an isolated Android 14 emulator. The four app-list examples use the actual Android views rendered in [DrawerLayoutTest](../app/src/test/java/app/olauncher/ui/DrawerLayoutTest.kt), with a solid wallpaper, sample apps and no on-screen keyboard. The launcher ships without sample apps, pictures or a preset location.
 
 | First open | Android’s Home app picker | Everyday home |
 | --- | --- | --- |
@@ -74,17 +77,21 @@ The current home, settings and letter positions were captured on an isolated And
 | --- | --- | --- |
 | ![M while dragging](screenshots/wave.png) | ![M at the same height after release](screenshots/released.png) | ![Search with no extra wallpaper dimming](screenshots/search.png) |
 
-| Launcher settings | Accent colour | Widget with six favourites |
+| All apps | Hold a widget | After removal |
 | --- | --- | --- |
-| ![Material 3 settings](screenshots/settings.png) | ![Choose an accent](screenshots/accent.png) | ![Six favourites and a stack](screenshots/stack.png) |
+| ![App list and magnifying glass](screenshots/drawer.png) | ![Remove widget in the first menu](screenshots/remove-widget.png) | ![The remaining widget stays in place](screenshots/remaining-widget.png) |
 
-| Custom colour | More favourites | Reorder favourites |
+| Launcher settings | Accent colour | Widget with eight favourites |
 | --- | --- | --- |
-| ![Mix a custom RGB colour](screenshots/custom.png) | ![Two favourites behind the +2 control](screenshots/more.png) | ![Select and reorder favourites](screenshots/picker.png) |
+| ![Material 3 settings](screenshots/settings.png) | ![Choose an accent](screenshots/accent.png) | ![Eight favourites and a stack](screenshots/stack.png) |
 
-The [short-screen example](screenshots/short.png) shows the same widget and six favourites at 640 dp high. Tapping **+2** opens Messages and Camera in the order they were selected. Removing the last home widget restores those entries to the main list.
+| Custom colour | Clock and widget | Reorder favourites |
+| --- | --- | --- |
+| ![Mix a custom RGB colour](screenshots/custom.png) | ![Eight favourites with the separate clock enabled](screenshots/clock-stack.png) | ![Select and reorder favourites](screenshots/picker.png) |
 
-The examples below and the earlier [app drawer](screenshots/drawer.png) were captured on Android 16 with optional layouts and local test data. Some controls have changed since those captures.
+The [short-screen example](screenshots/short.png) shows how the widget adapts to a shorter display. **Edit favourites** controls the list directly. If the layout is taller than the screen, scroll to reach the last app. For more space, deselect a favourite or turn off the separate clock in **Clock and date**.
+
+The examples below were captured on Android 16 with optional layouts and local test data. Some controls have changed since those captures.
 
 | Weekday | Outlook | Often used |
 | --- | --- | --- |
@@ -102,7 +109,7 @@ The [pricing page](https://niagaralauncher.com/#pricing) showed Free at €0 and
 
 | Capability | GadgetLauncher | Scope and choices |
 | --- | --- | --- |
-| Favourites and alphabet | Select, drag, move, rename, replace and remove. Live wave, enlarged selected letter, haptics, section preview and return star. | Up to eight chosen apps, folders or pinned shortcuts. Home stacks show six with the rest under a count beside the gear. Search handles accents and separators. Automatic launches require a unique prefix of at least two characters and can be disabled. |
+| Favourites and alphabet | Select, drag, move, rename, replace and remove. Live wave, enlarged selected letter, haptics, section preview and return star. | Up to eight chosen apps, folders or pinned shortcuts, including when a widget is on Home. Search handles accents and separators. Automatic launches require a unique prefix of at least two characters and can be disabled. |
 | [Often-used apps](https://help.niagaralauncher.app/article/103-suggestion-algorithm) | Turn on **Home layout → Often used** by choosing eligible personal apps. After two launches, up to three suggestions fill spare places below the fixed list. Hold a suggestion to pin it or stop suggesting it. | Off until Ben chooses apps. Favourites, hidden apps, profiles and visible audio shortcuts are excluded. More recent opens count more. |
 | Notifications and replies | Enable previews for favourites. Swipe right for expanded messages, notification actions, dismissal and compatible text replies. | Android notification access is optional. Replies wait for an explicit **Send**. Group summaries, secret notifications and other profiles are excluded. |
 | Button | Assign tap and swipe up independently to search, all apps, a chosen app, a pinned shortcut, a folder or a stack. Hold for **Personalise**. | Right-hand placement. If you hide search, the gear still opens settings and **More home options**. |
@@ -153,6 +160,18 @@ The manifest requests portrait on home and the pin confirmation activity. The dr
 
 ## Verification
 
+### v7.0.3
+
+All 71 automated tests passed. Android lint reported zero errors and 44 warnings. Tests cover the first widget menu, removal from both home stacks, navigation from either edge, cancelled swipes, and the difference between browsing and searching. A saved row count from an older version can no longer hide a favourite.
+
+The signed APK installed over the public v7.0.2 download on an Android 14 emulator. The installed APK matched the release file byte for byte. Android kept GadgetLauncher as Home. The package name, signing certificate and requested permissions were unchanged.
+
+- With eight apps saved, the old five-row setting showed Calendar through Gmail. The upgrade restored Maps, Messages and Camera in order. All eight fit beside the stack at 720 × 1600 with the separate clock on, and at 720 × 1120 with the automatic clock setting.
+- Holding Outlook showed **Remove widget** first. Removing it left Weekday and all eight apps in place. Removing Weekday brought the automatic clock back.
+- A right-edge swipe returned from **Above favourites** to **Home widgets**. A left-edge swipe returned to **Launcher settings**. A swipe from Settings returned home.
+
+The emulator exited during Android widget selection. The hosted-widget check used a simulated widget provider and a recording host in [MenuInteractionTest](../app/src/test/java/app/olauncher/ui/MenuInteractionTest.kt). It verified that removal released only the selected ID, even with an unavailable widget earlier in the stack. The native Android drawer test checked two keyboard heights. In the 720 × 1600 renders, M, Maps and Messages started at 419, 488 and 578 pixels before and after release.
+
 ### v7.0.2
 
 All 60 automated tests passed. Android lint reported zero errors and 47 warnings. Android’s APK verifier confirmed that v7.0.2 uses the same certificate as v7.0.1. Installing the new APK over the GitHub v7.0.1 download on an isolated Android 14 emulator kept all eight favourites in order.
@@ -160,7 +179,7 @@ All 60 automated tests passed. Android lint reported zero errors and 47 warnings
 - Android’s Home app picker opened from the setup button. After selection Android reported GadgetLauncher as the current Home app and the button disappeared.
 - With GadgetLauncher set as Home, Android protected both edges on the home screen and the right edge in the drawer. A left-edge swipe closed search and the keyboard together.
 - On the 720 × 1600 display, the tops of M, Maps and Messages were at 486, 555 and 645 pixels respectively, both during the drag and after release. The automated test also checks the last letter, where the bottom of the list limits scrolling.
-- Applied a custom RGB colour, checked search dimming both ways, and opened the two extra favourites from a six-row layout. The widget and all six rows also fit at 720 × 1120.
+- Applied a custom RGB colour, checked search dimming both ways, and opened the [two extra favourites](screenshots/more.png) from a six-row layout. The widget and all six rows also fit at 720 × 1120.
 
 ### Earlier checks
 

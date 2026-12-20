@@ -1,10 +1,10 @@
-<p><b>Choose what belongs on your home screen.</b> GadgetLauncher is a free, independent fork of Olauncher for Android phones. Pick your favourite apps, folders and shortcuts, then drag them into the order you want. Slide the alphabet on the right to browse everything else with one hand.</p>
+<p><b>Choose what belongs on your home screen.</b> GadgetLauncher is a free, independent fork of Olauncher for Android phones. Choose up to eight favourite apps, folders and shortcuts, even with a widget on screen. Drag them into the order you want. Slide the alphabet on the right to browse everything else with one hand.</p>
 <ul>
-<li>Tap the magnifying glass to search. Swipe up to browse and swipe from the left edge to go home.</li>
-<li>Tap the gear for favourites, clock, widgets, accent colour and wallpaper settings.</li>
+<li>Swipe up to browse All apps. Tap the magnifying glass to search and swipe from the left edge to go home.</li>
+<li>Tap the gear for favourites, clock, widgets, accent colour and wallpaper settings. Swipe from either edge to go back one menu.</li>
 <li>Swipe right on an app to open related apps, shortcuts, notifications and widgets.</li>
 <li>Choose a photo, crop it and adjust the tint, or use a solid colour. Your wallpaper stays yours.</li>
-<li>Try the two Monochrome panels, add Android widgets and swipe between them.</li>
+<li>Try the two Monochrome panels, add Android widgets and swipe between them. Press and hold a widget to remove it or drag to resize it.</li>
 <li>Choose a clock, import fonts, switch icon styles or share a theme file.</li>
 <li>Choose music apps for headphones, set time reminders and hide apps from the list.</li>
 </ul>

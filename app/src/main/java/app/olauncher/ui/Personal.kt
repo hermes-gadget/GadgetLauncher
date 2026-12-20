@@ -240,11 +240,13 @@ internal class Actions(private val context: Context, title: String) {
             val ripple = android.util.TypedValue()
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
             setBackgroundResource(ripple.resourceId)
-            setOnClickListener {
-                dialog.dismiss()
-                action()
-            }
+            setOnClickListener { open(action) }
         })
+    }
+
+    fun open(action: () -> Unit) {
+        dialog.dismiss()
+        context.openSubmenu(::show, action)
     }
 
     fun show() {

@@ -13,7 +13,6 @@ class Prefs(context: Context) {
 
     private val FIRST_OPEN = "FIRST_OPEN"
     private val LOCK_MODE = "LOCK_MODE"
-    private val HOME_APPS_NUM = "HOME_APPS_NUM"
     private val AUTO_SHOW_KEYBOARD = "AUTO_SHOW_KEYBOARD"
     private val DAILY_WALLPAPER = "DAILY_WALLPAPER"
     private val HOME_ALIGNMENT = "HOME_ALIGNMENT"
@@ -88,10 +87,6 @@ class Prefs(context: Context) {
     var showPrivateSpace: Boolean
         get() = prefs.getBoolean("SHOW_PRIVATE_SPACE", true)
         set(value) = prefs.edit { putBoolean("SHOW_PRIVATE_SPACE", value) }
-
-    var homeAppsNum: Int
-        get() = prefs.getInt(HOME_APPS_NUM, 8)
-        set(value) = prefs.edit { putInt(HOME_APPS_NUM, value) }
 
     var homeAlignment: Int
         get() = prefs.getInt(HOME_ALIGNMENT, Gravity.START)
@@ -257,7 +252,7 @@ class Prefs(context: Context) {
     }
 
     private fun SharedPreferences.Editor.writeFavourite(slot: Int, app: AppModel) {
-        require(slot in 1..8 && app !is AppModel.PrivateSpaceHeader)
+        require(slot in 1..Constants.MAX_FAVOURITES && app !is AppModel.PrivateSpaceHeader)
         putString("FOLDER_ID_$slot", (app as? AppModel.Folder)?.id)
         putString("APP_NAME_$slot", app.appLabel)
         putString("APP_PACKAGE_$slot", app.appPackage)
@@ -268,7 +263,7 @@ class Prefs(context: Context) {
     }
 
     fun moveFavourite(from: Int, to: Int?) {
-        require(from in 1..8 && (to == null || to in 1..8))
+        require(from in 1..Constants.MAX_FAVOURITES && (to == null || to in 1..Constants.MAX_FAVOURITES))
         val snapshot = prefs.all
         prefs.edit {
             copyFavourite(snapshot, to, from)
@@ -279,20 +274,19 @@ class Prefs(context: Context) {
     fun saveFavourite(slot: Int, app: AppModel) = prefs.edit { writeFavourite(slot, app) }
 
     fun saveFavourites(order: List<Favourite>) {
-        require(order.size <= 8)
+        require(order.size <= Constants.MAX_FAVOURITES)
         val snapshot = prefs.all
         prefs.edit {
-            for (slot in 1..8) {
+            for (slot in 1..Constants.MAX_FAVOURITES) {
                 val item = order.getOrNull(slot - 1)
                 if (item != null && item.previous == null) writeFavourite(slot, requireNotNull(item.app))
                 else copyFavourite(snapshot, item?.previous, slot)
             }
-            if (order.size > homeAppsNum) putInt(HOME_APPS_NUM, order.size)
         }
     }
 
     fun renameFavourite(slot: Int, label: String) {
-        require(slot in 1..8)
+        require(slot in 1..Constants.MAX_FAVOURITES)
         prefs.edit { putString("APP_NAME_$slot", label) }
     }
 
@@ -302,7 +296,7 @@ class Prefs(context: Context) {
     fun updateFolderSlots(id: String, name: String?) {
         val snapshot = prefs.all
         prefs.edit {
-            for (slot in 1..8) {
+            for (slot in 1..Constants.MAX_FAVOURITES) {
                 if (snapshot["FOLDER_ID_$slot"] != id) continue
                 if (name == null) copyFavourite(snapshot, null, slot)
                 else putString("APP_NAME_$slot", name)

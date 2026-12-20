@@ -10,7 +10,7 @@
     android:paddingTop="38dp">
 
     <LinearLayout
-        android:id="@+id/drawerHeader"
+        android:id="@+id/searchBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -26,7 +26,7 @@
             android:imeOptions="actionSearch"
             android:minHeight="54dp"
             android:textCursorDrawable="@null"
-            app:closeIcon="@null"
+            app:closeIcon="@drawable/ic_close"
             app:iconifiedByDefault="false"
             app:queryBackground="@null"
             app:queryHint="@string/search_apps"
@@ -43,14 +43,6 @@
             android:text="@string/rename"
             android:visibility="gone" />
 
-        <ImageButton
-            android:id="@+id/folders"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/folders"
-            android:src="@drawable/ic_folder"
-            android:visibility="gone" />
     </LinearLayout>
 
     <FrameLayout

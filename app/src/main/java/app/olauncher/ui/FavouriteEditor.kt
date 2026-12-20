@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
 import app.olauncher.data.AppModel
+import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.data.Prefs.Favourite
 import app.olauncher.helper.appLabelMatches
@@ -23,10 +24,9 @@ import app.olauncher.helper.showToast
 internal class FavouriteEditor(private val home: HomeFragment, private val saved: () -> Unit) {
     private val ctx = home.requireContext()
     private val prefs = Prefs(ctx)
-    private val limit = ctx.favouriteLimit
     private val sheet = AppListSheet(ctx, ::newFolder)
     private val drafts = linkedMapOf<AppModel.Folder, Set<String>>()
-    private val original = (1..8).filter(prefs::hasFavourite)
+    private val original = (1..Constants.MAX_FAVOURITES).filter(prefs::hasFavourite)
         .mapTo(mutableListOf()) { Favourite(it, home.favourite(it)) }
     private val selected = original.toMutableList()
     private val count get() = sheet.heading
@@ -57,7 +57,7 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
     }
 
     private fun newFolder() {
-        if (selected.size >= limit) return ctx.showToast("Deselect a favourite to make room")
+        if (selected.size >= Constants.MAX_FAVOURITES) return ctx.showToast("Deselect a favourite to make room")
         search.hideKeyboard()
         home.folders.promptName(drafts = drafts.keys) { folder ->
             home.chooseApps(folder.appLabel, home.apps, emptySet()) { members ->
@@ -109,8 +109,7 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
 
     @SuppressLint("NotifyDataSetChanged")
     private fun reload() {
-        val amount = if (selected.size > limit) "$limit on home, ${selected.size - limit} in More"
-            else ctx.getString(R.string.favourites_selected, selected.size, limit)
+        val amount = ctx.getString(R.string.favourites_selected, selected.size, Constants.MAX_FAVOURITES)
         count.text = if (selected.size > 1) ctx.getString(
             R.string.favourites_reorder_hint, amount, ctx.getString(R.string.reorder_favourites)
         ) else amount
@@ -126,7 +125,7 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
 
     private fun toggle(item: Favourite) {
         if (!selected.remove(item)) {
-            if (selected.size >= limit) return ctx.showToast("Deselect a favourite to make room")
+            if (selected.size >= Constants.MAX_FAVOURITES) return ctx.showToast("Deselect a favourite to make room")
             selected.add(item)
         }
         if (search.text.isNotEmpty()) {

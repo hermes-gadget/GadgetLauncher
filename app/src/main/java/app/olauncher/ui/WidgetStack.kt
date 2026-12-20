@@ -18,6 +18,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
+import app.olauncher.R
 import app.olauncher.helper.showToast
 import app.olauncher.data.Prefs
 import kotlin.math.roundToInt
@@ -209,7 +210,7 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
             else -> "$count widgets"
         }
         Actions(owner, "Home widgets").apply {
-            note("Swipe to switch widgets. Hold and drag to resize. A widget leaves room for six favourites.")
+            note("Swipe to switch widgets. Hold a widget to remove it, or hold and drag to resize it.")
             row("Above favourites   ·   ${summary(HOME_STACK)}") { manage(HOME_STACK) }
             row("Below favourites   ·   ${summary(BOTTOM_STACK)}") { manage(BOTTOM_STACK) }
             row("Add weekday and weather stack") {
@@ -252,17 +253,47 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
         }.show()
     }
 
-    fun manage(slot: String = HOME_STACK) {
+    private fun widgetName(id: Int): String = when (id) {
+        DAY_PANEL -> "Weekday"
+        WEATHER_PANEL -> "Outlook"
+        else -> provider(id)?.loadLabel(owner.packageManager)?.toString() ?: "Unavailable widget"
+    }
+
+    // Resolve by ID, not stack position. Unavailable providers can be skipped
+    // when rendering, and another widget can move while a sheet is open.
+    private fun removeWidget(slot: String, id: Int) {
         val ids = owner.stackIds(slot)
+        val index = ids.indexOf(id)
+        if (index < 0) return
+        if (ids.size == 1) {
+            clear(slot)
+        } else {
+            val remaining = ids - id
+            val current = prefs.getInt(stackKey("currentWidget", slot), -1)
+            val next = current.takeIf { it in remaining } ?: remaining[index % remaining.size]
+            owner.saveStack(slot, remaining, next)
+            if (id > 0) runCatching { host.deleteAppWidgetId(id) }
+        }
+        if (isHomeStack(slot)) redraw(slot) else if (ids.size > 1) open(slot)
+    }
+
+    fun manage(slot: String = HOME_STACK, pressedId: Int? = null) {
+        val ids = owner.stackIds(slot)
+        if (pressedId != null && pressedId !in ids) return
         val hostIds = ids.count { it > 0 }
         fun changed() {
             if (isHomeStack(slot)) redraw(slot) else manage(slot)
         }
-        Actions(owner, when (slot) {
+        val title = pressedId?.let(::widgetName) ?: when (slot) {
             HOME_STACK -> "Above favourites"
             BOTTOM_STACK -> "Below favourites"
             else -> "Pop-up widgets"
-        }).apply {
+        }
+        Actions(owner, title).apply {
+            if (pressedId != null) {
+                row(owner.getString(R.string.remove_widget)) { removeWidget(slot, pressedId) }
+                divider()
+            }
             if (hostIds < STACK_CAPACITY) row(if (ids.isEmpty()) "Add Android widget" else "Add to stack") {
                 chooseProvider(slot)
             }
@@ -288,11 +319,7 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
             if (ids.any(::isPanel)) row("Style built-in widgets") { panelStyle() }
             for ((index, id) in ids.withIndex()) {
                 val info = provider(id)
-                val name = when (id) {
-                    DAY_PANEL -> "Weekday"
-                    WEATHER_PANEL -> "Outlook"
-                    else -> info?.loadLabel(owner.packageManager) ?: "Unavailable widget"
-                }
+                val name = widgetName(id)
                 row("${index + 1}    $name") {
                     Actions(owner, name).apply {
                         row("Show this widget") {
@@ -321,11 +348,7 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
                             }
                         }
                         if (id > 0 || hostIds < STACK_CAPACITY) row("Replace with Android widget") { chooseProvider(slot, id) }
-                        row("Remove widget") {
-                            owner.saveStack(slot, ids - id, -1)
-                            if (id > 0) runCatching { host.deleteAppWidgetId(id) }
-                            changed()
-                        }
+                        row(owner.getString(R.string.remove_widget)) { removeWidget(slot, id) }
                     }.show()
                 }
             }
@@ -341,7 +364,7 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
         val used = owner.stackIds(slot).isNotEmpty()
         if (used) {
             val box = LinearLayout(owner).apply { orientation = LinearLayout.VERTICAL }
-            render(box, slot)
+            render(box, slot, parentSheet = sheet)
             sheet.content(box)
         }
         sheet.row(if (used) "Manage widgets" else "Add widget", Glyph.WIDGETS) {
@@ -349,7 +372,7 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
         }
     }
 
-    private fun render(box: LinearLayout, slot: String, entrance: Int = 0) {
+    private fun render(box: LinearLayout, slot: String, entrance: Int = 0, parentSheet: Actions? = null) {
         box.removeAllViews()
         val available = owner.stackIds(slot).mapNotNull { id ->
             val info = provider(id)
@@ -363,10 +386,14 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
         val cycle: ((Int) -> Unit)? = if (available.size < 2) null else { direction ->
             val next = (index + direction + available.size) % available.size
             prefs.edit { putInt(key, available[next].first) }
-            render(box, slot, direction)
+            render(box, slot, direction, parentSheet)
             if (isHomeStack(slot)) stackChanged?.invoke()
         }
-        val frame = WidgetFrame(owner, slot, height, cycle) { manage(slot) }
+        fun editCurrent() {
+            if (parentSheet != null) parentSheet.open { manage(slot, id) }
+            else manage(slot, id)
+        }
+        val frame = WidgetFrame(owner, slot, height, cycle, ::editCurrent)
         val bg = prefs.getInt(stackKey("widgetBackground", slot), 0)
         frame.background = android.graphics.drawable.GradientDrawable().apply {
             setColor(bg)
@@ -409,7 +436,7 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
             setTextColor(owner.highlight)
             minHeight = owner.px(48)
             setOnClickListener { cycle(1) }
-            setOnLongClickListener { manage(slot); true }
+            setOnLongClickListener { editCurrent(); true }
         }, -1, -2)
     }
 }

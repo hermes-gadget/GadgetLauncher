@@ -10,6 +10,7 @@ import android.content.pm.ShortcutInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
 import androidx.activity.OnBackPressedCallback
@@ -20,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import app.olauncher.ui.WidgetStack
+import app.olauncher.ui.MenuBack
 import app.olauncher.ui.CONFIGURE_WIDGET
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
@@ -39,6 +41,38 @@ class MainActivity : AppCompatActivity() {
     // Nested sheets and dialogs live above the navigation host. Track only this
     // activity's windows, without retaining dismissed editors or widget views.
     internal val overlays = java.util.Collections.newSetFromMap(java.util.WeakHashMap<android.app.Dialog, Boolean>())
+    private val settingsBack by lazy { MenuBack(this) { onBackPressedDispatcher.onBackPressed() } }
+    private var menuSession = 0
+    internal var menuParent: (() -> Unit)? = null
+        private set
+
+    internal fun openMenuFrom(previous: () -> Unit, action: () -> Unit) {
+        val session = menuSession
+        val parent = menuParent
+        menuParent = {
+            if (session == menuSession && !isFinishing && !isDestroyed && !isChangingConfigurations)
+                previous()
+        }
+        try {
+            action()
+        } finally {
+            menuParent = parent
+        }
+    }
+
+    private fun closeMenus(destroying: Boolean = false) {
+        // Dialog cancellation is asynchronous. Home, profile loss and activity
+        // teardown must invalidate pending returns before any listeners run.
+        menuSession++
+        overlays.filter { it.isShowing }.forEach { if (destroying) it.dismiss() else it.cancel() }
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (::navController.isInitialized && navController.currentDestination?.id == R.id.settingsFragment)
+            return settingsBack.dispatch(ev) { super.dispatchTouchEvent(it) }
+        return super.dispatchTouchEvent(ev)
+    }
+
     private lateinit var prefs: Prefs
     private lateinit var navController: NavController
     private lateinit var viewModel: MainViewModel
@@ -111,7 +145,7 @@ class MainActivity : AppCompatActivity() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action in lost) {
                     // Pickers and pop-ups may have copied profile labels into their rows.
-                    overlays.filter { it.isShowing }.forEach { it.cancel() }
+                    closeMenus()
                     val user = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_USER, android.os.UserHandle::class.java)
                     viewModel.dropProfile(user)
                 }
@@ -199,7 +233,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun backToHomeScreen() {
         if (viewModel.isPrivateSpaceToggling) return
-        overlays.filter { it.isShowing }.forEach { it.cancel() }
+        closeMenus()
         viewModel.returnHome.call()
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)
@@ -221,7 +255,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        overlays.filter { it.isShowing }.forEach { it.dismiss() }
+        closeMenus(destroying = true)
         launcherAppsCallback?.let {
             getSystemService(LauncherApps::class.java).unregisterCallback(it)
         }

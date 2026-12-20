@@ -8,6 +8,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import app.olauncher.data.AppModel
+import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.helper.showToast
 import app.olauncher.helper.scheduleBreak
@@ -165,7 +166,7 @@ internal class Folders(private val home: HomeFragment) {
         Actions(ctx, folder.appLabel).apply {
             row("Edit apps and shortcuts") { editMembers(folder.ref, folder.appLabel) }
             val base = Prefs(ctx)
-            if ((1..8).none { base.folderId(it) == folder.id }) {
+            if ((1..Constants.MAX_FAVOURITES).none { base.folderId(it) == folder.id }) {
                 row("Add to favourites") { home.pin(folder) }
             }
             val listed = prefs.getBoolean("listed:${folder.id}", true)

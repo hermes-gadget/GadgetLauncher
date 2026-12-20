@@ -35,9 +35,6 @@ internal fun Context.effectiveDateTime(prefs: Prefs): Int {
         Constants.DateTime.OFF else Constants.DateTime.ON
 }
 
-internal val Context.favouriteLimit: Int get() =
-    if (stackIds(HOME_STACK).isNotEmpty() || stackIds(BOTTOM_STACK).isNotEmpty()) 6 else 8
-
 internal val Context.favouriteSpacing: Int get() {
     if (personal.contains("spacing")) return personal.getInt("spacing", 54).coerceIn(48, 70)
     return if (hasMonochromeLayout) homeSpace.spacing else 54

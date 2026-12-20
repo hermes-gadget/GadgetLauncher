@@ -10,6 +10,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogBaseBinding
+import app.olauncher.ui.onHome
 
 /**
  * App dialog: shows without bringing back a hidden status bar, and blurs the
@@ -53,7 +54,7 @@ fun Context.createDialog(
     onAction: () -> Unit = {},
     content: ((ViewGroup) -> View)? = null,
 ): OlDialog {
-    val dialog = OlDialog(this)
+    val dialog = OlDialog(this).onHome(this)
     val binding = DialogBaseBinding.inflate(LayoutInflater.from(dialog.context))
     binding.tvTitle.setText(title)
     binding.tvAction.setText(action)
