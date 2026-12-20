@@ -13,6 +13,7 @@ import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.AppSuggestions
 import app.olauncher.data.Prefs
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,7 +67,7 @@ class LauncherTest {
         val activity = controller.get()
         shadowOf(Looper.getMainLooper()).idle()
         ViewModelProvider(activity)[MainViewModel::class.java].visibleApps.value = apps
-        val root = activity.findViewById<android.view.ViewGroup>(R.id.homeContent)
+        val root = activity.findViewById<android.view.ViewGroup>(R.id.mainLayout)
         root.setPadding(0, 0, 0, ctx.px(16))
         root.measure(View.MeasureSpec.makeMeasureSpec(ctx.px(320), View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(ctx.px(569), View.MeasureSpec.EXACTLY))
@@ -78,7 +79,10 @@ class LauncherTest {
         assertEquals("Calendar", row.text.toString())
         assertEquals(ctx.px(48), row.height)
         assertTrue(bounds.bottom <= root.findViewById<View>(R.id.homeScroll).bottom)
-        assertTrue(bounds.right < root.findViewById<View>(R.id.quick).left)
+        val button = root.findViewById<View>(R.id.quick)
+        val hitArea = android.graphics.Rect(0, 0, button.width, button.height)
+        root.offsetDescendantRectToMyCoords(button, hitArea)
+        assertTrue(bounds.right < hitArea.left)
         controller.pause().stop().destroy()
     }
 
@@ -309,7 +313,8 @@ class LauncherTest {
         val drawer = activity.findViewById<View>(R.id.liveDrawer)
         assertEquals(View.GONE, drawer.visibility)
         fun drag(action: Int, y: Float) {
-            val e = MotionEvent.obtain(0, 100L, action, 380f, y, 0)
+            // Completing a slide causes a fresh layout of the entire window.
+            val e = MotionEvent.obtain(0, 100L, action, rail.width - 20f, y * rail.height / 700f, 0)
             assertTrue(rail.onTouchEvent(e))
             e.recycle()
         }
@@ -320,6 +325,8 @@ class LauncherTest {
         drag(MotionEvent.ACTION_UP, 513f)
         assertEquals(View.VISIBLE, drawer.visibility)
         activity.onBackPressedDispatcher.onBackPressed()
+        assertEquals(View.VISIBLE, drawer.visibility)
+        shadowOf(Looper.getMainLooper()).idleFor(300, TimeUnit.MILLISECONDS)
         assertEquals(View.GONE, drawer.visibility)
         drag(MotionEvent.ACTION_DOWN, 202f)
         drag(MotionEvent.ACTION_MOVE, 302f)
@@ -333,6 +340,7 @@ class LauncherTest {
             drag(MotionEvent.ACTION_DOWN, 380f)
             drag(MotionEvent.ACTION_MOVE, 12f)
             drag(MotionEvent.ACTION_UP, 12f)
+            shadowOf(Looper.getMainLooper()).idleFor(300, TimeUnit.MILLISECONDS)
             assertEquals(View.GONE, drawer.visibility)
         }
         controller.pause().stop().destroy()

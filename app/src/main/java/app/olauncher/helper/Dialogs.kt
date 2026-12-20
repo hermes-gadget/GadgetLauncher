@@ -12,13 +12,8 @@ import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogBaseBinding
 import app.olauncher.ui.onHome
 
-/**
- * App dialog: shows without bringing back a hidden status bar, and blurs the
- * screen behind it on Android 12+, fading blur and dialog out together on dismiss.
- */
+/** Keep a hidden status bar hidden when the dialog takes focus. */
 class OlDialog(context: Context) : AlertDialog(context) {
-
-    private var blur: WindowBlur? = null
 
     fun showRespectingStatusBar() {
         val window = window
@@ -30,13 +25,7 @@ class OlDialog(context: Context) : AlertDialog(context) {
             window.hideStatusBar()
             window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         }
-        blur = window?.let { WindowBlur(it).apply { fadeIn() } }
-    }
-
-    override fun dismiss() {
-        val blur = blur ?: return super.dismiss()
-        this.blur = null
-        blur.fadeOut { super.dismiss() }
+        window?.enableDialogBlur()
     }
 }
 

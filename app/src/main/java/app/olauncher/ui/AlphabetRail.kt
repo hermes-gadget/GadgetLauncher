@@ -70,6 +70,7 @@ class AlphabetRail(context: Context, attrs: AttributeSet) : View(context, attrs)
     var doubleTap: (() -> Unit)? = null
     var cancelled: () -> Unit = {}
     private var selected = -1
+    internal val isTrackingTouch get() = selected >= 0
     private var downY = 0f
     private var thumbX = 0f
     private var thumbY = 0f

@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.doOnAttach
 import app.olauncher.MainActivity
 import app.olauncher.helper.showKeyboard
+import app.olauncher.helper.transparentNavigation
 
 /** Android routes a repeated Home press to the existing launcher activity.
  * Let that activity cancel its own transient windows, including nested pickers. */
@@ -18,7 +19,10 @@ internal fun <D : Dialog> D.onHome(
     listener: DialogInterface.OnCancelListener? = null
 ): D = apply {
     (owner as? MainActivity)?.overlays?.add(this)
-    window?.let { MenuBack(owner) { if (isShowing) cancel() }.install(it) }
+    window?.let {
+        it.transparentNavigation()
+        MenuBack(owner) { if (isShowing) cancel() }.install(it)
+    }
     if (parent != null || listener != null) setOnCancelListener {
         listener?.onCancel(it)
         parent?.invoke()

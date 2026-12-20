@@ -5,10 +5,12 @@ import android.graphics.Canvas
 import android.graphics.Insets
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
 import android.widget.EditText
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
@@ -17,15 +19,19 @@ import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
+import app.olauncher.data.Prefs
 import java.io.File
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 
 // ListAdapter calculates its diff off the main thread. Drain the UI queue
 // until the filtered snapshot is actually in use before measuring or drawing.
@@ -45,6 +51,11 @@ internal fun RecyclerView.awaitAppCount(expected: Int) {
 class DrawerLayoutTest {
     private val width = 720
     private val height = 1600
+    private val names = listOf("Calendar", "Camera", "Chrome", "Clock", "Contacts", "Drive", "Files", "Gmail",
+        "Google", "Maps", "Messages", "Phone", "Photos", "Settings", "Tips", "Translate", "Videos", "YouTube")
+    private val apps get() = names.map {
+        AppModel.App(it, null, "test.$it", "test.$it.Main", user = Process.myUserHandle())
+    }
 
     private fun layout(surface: View) {
         surface.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -65,16 +76,84 @@ class DrawerLayoutTest {
         bitmap.recycle()
     }
 
+    @Test fun upAndDownFollowTheFingerAndSettleWithoutCrossfading() {
+        val catalogue = apps
+        Prefs(RuntimeEnvironment.getApplication()).apply {
+            hideSetDefaultLauncher = true
+            saveFavourites(listOf(11, 10, 1, 12, 2, 9, 0, 7).map { Prefs.Favourite(null, catalogue[it]) })
+        }
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle()
+        // Advance one vsync at a time, including while the pages settle.
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+        ViewModelProvider(activity)[MainViewModel::class.java].visibleApps.value = catalogue
+        val surface = activity.findViewById<HomeSurface>(R.id.mainLayout)
+        val home = surface.findViewById<View>(R.id.homeContent)
+        val drawer = surface.findViewById<ViewGroup>(R.id.liveDrawer)
+        val rail = surface.findViewById<View>(R.id.rail)
+        val last = home.findViewById<View>(R.id.homeApp8)
+        val button = surface.findViewById<View>(R.id.quick)
+        var start = 0L
+        var frame = 0
+        fun tick(action: Int? = null, y: Int = 0) {
+            if (action != null) {
+                val time = SystemClock.uptimeMillis()
+                if (action == MotionEvent.ACTION_DOWN) start = time
+                val e = MotionEvent.obtain(start, time, action, 305f, y.toFloat(), 0)
+                assertTrue(surface.dispatchTouchEvent(e))
+                e.recycle()
+            }
+            main.idleFor(16, TimeUnit.MILLISECONDS)
+            layout(surface)
+            capture(surface, "swipe-" + frame++.toString().padStart(3, '0'))
+        }
+        fun checkDrag(offset: Int) {
+            assertTrue(home.isVisible && drawer.isVisible)
+            assertTrue(home.translationY in -offset.toFloat()..0f)
+            assertEquals(height - offset.toFloat(), drawer.translationY, .1f)
+            val bottom = IntArray(2)
+            last.getLocationInWindow(bottom)
+            assertTrue(bottom[1] + last.height <= drawer.translationY)
+            assertEquals(0f, rail.translationY, 0f)
+            assertEquals(0f, button.translationY, 0f)
+            for (page in listOf(home, drawer, rail)) assertEquals(1f, page.alpha, 0f)
+        }
+        layout(surface)
+        tick(MotionEvent.ACTION_DOWN, 1340)
+        for (step in 1..16) {
+            tick(MotionEvent.ACTION_MOVE, 1340 - step * 50)
+            checkDrag(step * 50)
+        }
+        tick(MotionEvent.ACTION_UP, 540)
+        assertTrue(drawer.translationY in 1f..800f)
+        repeat(18) { tick() }
+        assertTrue(drawer.isVisible && !home.isVisible)
+        assertEquals(0f, drawer.translationY, 0f)
+        assertEquals(1, drawer.childCount)
+        tick(MotionEvent.ACTION_DOWN, 240)
+        for (step in 1..16) {
+            tick(MotionEvent.ACTION_MOVE, 240 + step * 50)
+            checkDrag(height - step * 50)
+            if (step == 2) assertTrue(last.getGlobalVisibleRect(android.graphics.Rect()))
+        }
+        tick(MotionEvent.ACTION_UP, 1040)
+        assertTrue(home.translationY in -800f..-1f)
+        repeat(18) { tick() }
+        assertTrue(home.isVisible && !drawer.isVisible)
+        assertEquals(0f, home.translationY, 0f)
+        assertEquals(0, drawer.childCount)
+        controller.pause().stop().destroy()
+    }
+
     @Test fun railReleaseKeepsRowsInPlaceAndSearchFollowsTheKeyboard() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
         val activity = controller.get()
         val main = shadowOf(Looper.getMainLooper())
         main.idle()
-        val names = listOf("Calendar", "Camera", "Chrome", "Clock", "Contacts", "Drive", "Files", "Gmail",
-            "Google", "Maps", "Messages", "Phone", "Photos", "Settings", "Tips", "Translate", "Videos", "YouTube")
-        ViewModelProvider(activity)[MainViewModel::class.java].visibleApps.value = names.map {
-            AppModel.App(it, null, "test.$it", "test.$it.Main", user = Process.myUserHandle())
-        }
+        ViewModelProvider(activity)[MainViewModel::class.java].visibleApps.value = apps
         val surface = activity.findViewById<HomeSurface>(R.id.mainLayout)
         val rail = surface.findViewById<AlphabetRail>(R.id.rail)
         layout(surface)
@@ -126,14 +205,25 @@ class DrawerLayoutTest {
         assertFalse(button.isVisible)
         assertTrue(bar.top > height / 2)
         capture(surface, "search")
+        var previous = 0
         for (keyboard in listOf(584, 760, 0)) {
+            val ime = WindowInsets.Type.ime()
+            val animation = WindowInsetsAnimation(ime, null, 250)
+            drawer.dispatchWindowInsetsAnimationPrepare(animation)
             drawer.dispatchApplyWindowInsets(WindowInsets.Builder()
-                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, keyboard))
-                .setVisible(WindowInsets.Type.ime(), keyboard > 0).build())
+                .setInsets(ime, Insets.of(0, 0, 0, keyboard))
+                .setVisible(ime, keyboard > 0).build())
             layout(surface)
             assertTrue(bar.top > 0)
             assertEquals(height - maxOf(keyboard, activity.px(32)) - activity.px(8), bar.bottom)
             assertTrue((list.parent as View).bottom <= bar.top)
+            val halfway = (previous + keyboard) / 2
+            drawer.dispatchWindowInsetsAnimationProgress(WindowInsets.Builder()
+                .setInsets(ime, Insets.of(0, 0, 0, halfway)).setVisible(ime, true).build(), listOf(animation))
+            assertEquals(height - halfway - activity.px(8), bar.bottom + bar.translationY.toInt())
+            drawer.dispatchWindowInsetsAnimationEnd(animation)
+            assertEquals(0f, bar.translationY, 0f)
+            previous = keyboard
         }
         controller.pause().stop().destroy()
     }

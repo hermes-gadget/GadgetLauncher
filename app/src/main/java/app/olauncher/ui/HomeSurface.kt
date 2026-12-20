@@ -6,8 +6,13 @@ import android.os.Build
 import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
+import android.view.WindowInsets
 import android.widget.FrameLayout
+import androidx.annotation.RequiresApi
+import androidx.core.view.WindowInsetsCompat
+import app.olauncher.R
 import kotlin.math.abs
 
 /** Keep exclusions local to the visible Home view. Settings and other apps get normal Back. */
@@ -19,12 +24,41 @@ class HomeSurface(context: Context, attrs: AttributeSet) : FrameLayout(context, 
     private var downY = 0f
     private var leftSwipe = false
     private var covered = false
+    private var systemTouch = false
+    private var homeGestureHeight = 0
+    internal var motion: DrawerMotion? = null
     var closeDrawer: (() -> Unit)? = null
         set(value) {
             field = value
             updateBackHandler()
             protectEdges()
         }
+
+    override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        val types = WindowInsetsCompat.Type.mandatorySystemGestures() or WindowInsetsCompat.Type.navigationBars()
+        homeGestureHeight = WindowInsetsCompat.toWindowInsetsCompat(insets, this).getInsets(types).bottom
+        return super.dispatchApplyWindowInsets(insets)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            // A system Home swipe must never start a second launcher gesture,
+            // including on devices where ACTION_CANCEL arrives a little late.
+            systemTouch = homeGestureHeight > 0 && height > 0 && ev.y >= height - homeGestureHeight
+        }
+        if (systemTouch) return true
+        return motion?.dispatch(ev) { super.dispatchTouchEvent(it) } ?: super.dispatchTouchEvent(ev)
+    }
+
+    // RecyclerView calls the framework parent for touch scrolls. A fling
+    // reaching the top on its own must never dismiss the list.
+    override fun onStartNestedScroll(child: View, target: View, nestedScrollAxes: Int): Boolean =
+        child.id == R.id.liveDrawer && target.id == R.id.recyclerView &&
+            nestedScrollAxes and SCROLL_AXIS_VERTICAL != 0
+
+    override fun onNestedScroll(target: View, dxConsumed: Int, dyConsumed: Int, dxUnconsumed: Int, dyUnconsumed: Int) {
+        motion?.unconsumedPull = (-dyUnconsumed).coerceAtLeast(0)
+    }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -44,9 +78,18 @@ class HomeSurface(context: Context, attrs: AttributeSet) : FrameLayout(context, 
         unregisterBack = null
         if (Build.VERSION.SDK_INT < 33 || !isAttachedToWindow || closeDrawer == null) return
         val dispatcher = findOnBackInvokedDispatcher() ?: return
-        val callback = android.window.OnBackInvokedCallback { closeDrawer?.invoke() }
+        val callback = if (Build.VERSION.SDK_INT >= 34) predictiveBack()
+            else android.window.OnBackInvokedCallback { closeDrawer?.invoke() }
         dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
         unregisterBack = { dispatcher.unregisterOnBackInvokedCallback(callback) }
+    }
+
+    @RequiresApi(34)
+    private fun predictiveBack(): android.window.OnBackInvokedCallback = object : android.window.OnBackAnimationCallback {
+        override fun onBackStarted(backEvent: android.window.BackEvent) { motion?.startBack() }
+        override fun onBackProgressed(backEvent: android.window.BackEvent) { motion?.progressBack(backEvent.progress) }
+        override fun onBackCancelled() { motion?.cancelBack() }
+        override fun onBackInvoked() { closeDrawer?.invoke() }
     }
 
     override fun dispatchKeyEventPreIme(event: KeyEvent): Boolean {

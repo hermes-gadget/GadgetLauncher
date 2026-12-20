@@ -1,6 +1,6 @@
 # GadgetLauncher
 
-**Product brief and market research · 18–19 December 2026**
+**Product brief and market research · 18–20 December 2026**
 
 Build a free, portrait-only Android launcher on the existing Olauncher codebase. Aim for the ease of reaching apps with one thumb that Ben likes in Niagara. The first screen should feel like his phone as soon as he chooses a wallpaper and a handful of favourites.
 
@@ -15,6 +15,8 @@ Build a free, portrait-only Android launcher on the existing Olauncher codebase.
 | “Just make them selectable” | Ben chooses which apps and routines get priority. Never assume a favourite based on his job, installed apps or usage. |
 | Return to Olauncher’s typography | Use light, readable labels with no icons by default. The earlier small-icon preference remains available in **Fonts, icons and themes**. |
 | Keep Home still while using the index | Reserve both edges on Home and the right edge in the app list. Swiping from the left edge of search returns home. Keep the selected section where the finger left it. |
+| Let the list follow your thumb | Slide up to reveal All apps. Pull down through the top of the list to bring favourites back in one gesture. Use a short flick to finish in either direction. Keep the wallpaper still and use directional slides between screens. |
+| Keep Home still when it’s already showing | Leave the bottom gesture area to Android. Draw the wallpaper behind the navigation bar without an extra grey strip. Repeating Home should leave the current scroll position and widgets alone. |
 | Go back one menu at a time | Swipe inward from either screen edge in settings and submenus. Pressing Home closes all menus. |
 | Keep All apps clear | Start with the app list. Show the field above the keyboard only when searching. Keep folder management in **Personalise → Folders**. |
 | Make widget removal obvious | Press and hold the visible widget, then tap **Remove widget** in the first menu. Keep the rest of the stack intact. |
@@ -67,7 +69,7 @@ I reviewed the supplied 3 minute 24 second recording of [Minimal Niagara Launche
 
 ### Screens from the fork
 
-Home, settings and widget examples were captured on an isolated Android 14 emulator. The four app-list examples use the actual Android views rendered in [DrawerLayoutTest](../app/src/test/java/app/olauncher/ui/DrawerLayoutTest.kt), with a solid wallpaper, sample apps and no on-screen keyboard. The launcher ships without sample apps, pictures or a preset location.
+The [v7.0.4 swipe preview](screenshots/swipe.webp) shows the drag and release in both directions. The preview and the four app-list examples use the Android views rendered in [DrawerLayoutTest](../app/src/test/java/app/olauncher/ui/DrawerLayoutTest.kt) with a solid wallpaper and sample apps. They omit the system gesture handle and on-screen keyboard. Earlier Home, settings and widget screenshots were captured on an isolated Android 14 emulator. The launcher ships without sample apps, pictures or a preset location.
 
 | First open | Android’s Home app picker | Everyday home |
 | --- | --- | --- |
@@ -126,6 +128,7 @@ The [pricing page](https://niagaralauncher.com/#pricing) showed Free at €0 and
 
 ## Using the fork
 
+- **Switch between favourites and All apps.** Start above the system gesture handle. Swipe up over a favourite or empty space. When browsing, scroll back to the top and keep pulling down to reveal favourites. A quick flick finishes the switch. A short, slow tug springs back. You can reverse direction mid-slide.
 - **Hold the magnifying glass** to personalise. Tap the gear or hold blank space for launcher settings, including Android’s default launcher picker, hidden apps, status bar and double-tap lock. Search’s automatic keyboard and **Auto-open unique search results** are separate choices.
 - **Make two shortcuts for one thumb.** Under **Personalise → Button actions**, assign tap to a frequently used app, shortcut or folder. Swipe up can still open the full list. The default tap is search and the default swipe opens the drawer.
 - **Build a quiet home.** Under **Home layout**, hide the alphabet at rest and the add row after setup. Keep the button or hide it independently. Monochrome applies several of these changes in one step. The everyday defaults are text-only 26 sp labels, 54 dp rows and 55% dark tint. Search adds no extra shade unless you opt in.
@@ -154,11 +157,24 @@ The manifest requests portrait on home and the pin confirmation activity. The dr
 ## Technical notes
 
 - [HomeFragment](../app/src/main/java/app/olauncher/ui/HomeFragment.kt) owns the home view and the embedded app drawer. [AlphabetRail](../app/src/main/java/app/olauncher/ui/AlphabetRail.kt) stays mounted during the full gesture.
+- [DrawerMotion](../app/src/main/java/app/olauncher/ui/DrawerMotion.kt) keeps the app list under the finger and accounts for unused space below the last favourite or widget. [HomeSurface](../app/src/main/java/app/olauncher/ui/HomeSurface.kt) passes the remaining pull through when the app list reaches the top and keeps the [Android Home gesture](https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav) separate. Android draws the gesture handle and controls its own system animations.
 - [HomeLayout](../app/src/main/java/app/olauncher/ui/HomeLayout.kt) saves a small layout snapshot before applying Monochrome. [DayPanels](../app/src/main/java/app/olauncher/ui/DayPanels.kt) draws the original live faces. [WidgetStack](../app/src/main/java/app/olauncher/ui/WidgetStack.kt) hosts Android RemoteViews with a framework inflater to preserve compatibility with provider updates.
 - [PersonalWallpaper](../app/src/main/java/app/olauncher/ui/PersonalWallpaper.kt) decodes a bounded image, handles orientation and converts the same normalised crop into preview and output coordinates. [Theme](../app/src/main/java/app/olauncher/ui/Theme.kt) limits imports to a small declarative format.
 - [Tests](../app/src/test/java/app/olauncher) cover migration, profile identity, gestures, layout restoration, search, notifications, themes, icon choices, session timing, weather data and image transforms. [Build instructions](../README.md#build) include paths to the personal and development APKs.
 
 ## Verification
+
+### v7.0.4
+
+All 94 automated tests passed with JDK 21. The Android 16 tests cover the transparent navigation background, separation of Home and drawer gestures, short pulls and quick flicks, predictive Back and repeated Home. Android lint reported zero errors and 40 warnings.
+
+[DrawerMotionTest](../app/src/test/java/app/olauncher/ui/DrawerMotionTest.kt) exercises a 48 dp pull slowly and as a quick flick, a reversal while the pages are moving, cancellation, predictive Back and the handoff from a list scrolled 185 dp down. It also checks the system Home area, a repeated Home intent with scrolled favourites, widget resizing, a custom search shortcut and profile locking during a drag.
+
+[DrawerLayoutTest](../app/src/test/java/app/olauncher/ui/DrawerLayoutTest.kt) renders 72 frames at 720 × 1600 with eight favourites and 18 sample apps. It checks the app list against the touch position, keeps the rail and search icon fixed, and verifies that the last favourite reappears within the first 100 pixels of a downward drag. The search test checks the field while the keyboard opens, changes height and closes.
+
+[MenuInteractionTest](../app/src/test/java/app/olauncher/ui/MenuInteractionTest.kt) checks the four Settings and picker transitions halfway through the slide. Each pair of pages stays fully opaque and one screen width apart. Right-to-left layouts mirror the movement while keeping the controls on the right.
+
+The signed APK uses the same package ID, signing certificate and permissions as the public v7.0.3 download. Both compiled themes have transparent navigation and divider colours with contrast enforcement off. The interaction checks run in Robolectric. A physical phone is still needed to judge Android’s own Home animation, the gesture handle and frame pacing under load.
 
 ### v7.0.3
 

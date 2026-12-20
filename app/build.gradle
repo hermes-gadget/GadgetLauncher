@@ -17,8 +17,8 @@ android {
         applicationId "app.olauncher"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 120
-        versionName "v7.0.3"
+        versionCode 121
+        versionName "v7.0.4"
 
         resourceConfigurations += ["en", "ar", "cs", "da", "de", "el", "es-rES", "es-rUS", "fa", "fi", "fr", "iw", "hi", "hr", "hu", "in", "it", "ja", "ko", "nb", "nl", "pl", "pt-rBR", "ro", "ru-rRU", "sv", "th", "tr", "uk", "vi", "zh", "zh-rTW"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -47,6 +47,13 @@ android {
     }
     testOptions {
         unitTests.includeAndroidResources = true
+        // Robolectric's Android 16 framework needs a Java 21 test worker.
+        // Keep the same gesture cases runnable on Android 7 and 14 with JDK 17.
+        if (JavaVersion.current() < JavaVersion.VERSION_21) {
+            unitTests.all {
+                systemProperty 'robolectric.enabledSdks', (24..35).join(',')
+            }
+        }
     }
     buildFeatures {
         viewBinding = true

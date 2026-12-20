@@ -2,9 +2,9 @@
 
 A free, portrait-only Android launcher based on [Olauncher](https://github.com/tanujnotes/Olauncher). Choose your own favourites, put a photo behind them and slide your thumb along the right edge to reach everything else.
 
-[Download GadgetLauncher v7.0.3 for Android](https://github.com/hermes-gadget/GadgetLauncher/releases/download/v7.0.3/GadgetLauncher-v7.0.3.apk) · [Release notes and checksums](https://github.com/hermes-gadget/GadgetLauncher/releases/tag/v7.0.3)
+[Download GadgetLauncher v7.0.4 for Android](https://github.com/hermes-gadget/GadgetLauncher/releases/download/v7.0.4/GadgetLauncher-v7.0.4.apk) · [Release notes and checksums](https://github.com/hermes-gadget/GadgetLauncher/releases/tag/v7.0.4)
 
-Install the APK over v7.0.2 to keep your favourites, widgets and settings.
+Install the APK over v7.0.3 to keep your favourites, widgets and settings. [Preview the swipe between Home and All apps](docs/screenshots/swipe.webp).
 
 | Home | Browsing by letter | Launcher settings |
 | --- | --- | --- |
@@ -14,10 +14,11 @@ Install the APK over v7.0.2 to keep your favourites, widgets and settings.
 
 1. Open **GadgetLauncher** and tap **Set as default launcher**. Select GadgetLauncher in Android’s Home app picker.
 2. Tap **Add favourite** and choose up to eight apps, folders or pinned shortcuts. Drag the handles to reorder them, then tap **Done**. To make changes later, tap the gear and choose **Edit favourites**.
-3. Swipe up on the magnifying glass to browse **All apps**. Slide along the alphabet on the right. Your letter stays in place when you let go. Tap the magnifying glass to type just above the keyboard. Swipe from the left edge or tap the star to go home.
-4. Tap the gear for **Launcher settings**. Choose an **Accent colour**, pick a **Wallpaper** or open **Fonts, icons and themes**. Swipe in from either edge to go back one menu. Search uses the home wallpaper tint until you enable **Dim wallpaper in app search**.
-5. Under **Home widgets**, add a widget above or below your favourites. Every favourite you choose stays on Home, even with a widget. If it feels crowded, uncheck apps in **Edit favourites** or turn off **Clock and date**. **Automatic** hides the separate clock when a built-in panel already shows the time.
-6. To remove a widget, press and hold it, release, then tap **Remove widget**. In a stack, this removes only the one showing. Hold and drag vertically to resize.
+3. Flick up on Home to browse **All apps**. Pull down from the top of the list to bring favourites back. A short, slow pull lets you peek and let go to stay where you were. You can also swipe from the left edge or tap the star to go home.
+4. Slide along the alphabet on the right. Your letter stays in place when you let go. Tap the magnifying glass to type just above the keyboard.
+5. Tap the gear for **Launcher settings**. Choose an **Accent colour**, pick a **Wallpaper** or open **Fonts, icons and themes**. Swipe in from either edge to go back one menu. Search uses the home wallpaper tint until you enable **Dim wallpaper in app search**.
+6. Under **Home widgets**, add a widget above or below your favourites. Every favourite you choose stays on Home, even with a widget. If it feels crowded, uncheck apps in **Edit favourites** or turn off **Clock and date**. **Automatic** hides the separate clock when a built-in panel already shows the time.
+7. To remove a widget, press and hold it, release, then tap **Remove widget**. In a stack, this removes only the one showing. Hold and drag vertically to resize.
 
 Hold the search icon for **Personalise**. Open **Folders** to manage your folders, or **Home layout → Use Monochrome** to try the two swipeable panels from the walkthrough. **Restore previous layout** brings back your previous styling.
 
@@ -43,7 +44,7 @@ To run the automated checks and build a debuggable copy, run
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-The first test run downloads Robolectric images for Android 7 and 14. The development APK is `app/build/outputs/apk/debug/app-debug.apk`, with the package `app.olauncher.debug`.
+The first test run downloads Robolectric images for Android 7 and 14. Run Gradle with JDK 21 to include the additional Android 16 gesture tests. The development APK is `app/build/outputs/apk/debug/app-debug.apk`, with the package `app.olauncher.debug`.
 
 ```sh
 ./gradlew :app:assembleRelease

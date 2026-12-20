@@ -14,11 +14,14 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.animation.AnimationUtils
+import android.view.animation.Transformation
 import android.widget.EditText
 import android.widget.TextView
 import androidx.core.view.descendants
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
@@ -227,6 +230,60 @@ class MenuInteractionTest {
         assertNotNull(activity.findViewById<View>(R.id.settingsToolbar))
         swipe(false, activity::dispatchTouchEvent)
         assertNotNull(activity.findViewById<View>(R.id.homeSettings))
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun settingsAndAppPickersSlideTogetherAndReverseOnBack() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val graph = controller.get().findNavController(R.id.nav_host_fragment).graph
+        fun midSlide(animation: Int): Float {
+            val slide = AnimationUtils.loadAnimation(ctx, animation)
+            slide.initialize(400, 800, 400, 800)
+            slide.startTime = 0
+            val frame = Transformation()
+            assertTrue(slide.getTransformation(slide.duration / 2, frame))
+            assertEquals(1f, frame.alpha, 0f)
+            val point = floatArrayOf(0f, 0f)
+            frame.matrix.mapPoints(point)
+            assertEquals(0f, point[1], 0f)
+            return point[0]
+        }
+        for ((screen, action) in listOf(
+            R.id.mainFragment to R.id.action_mainFragment_to_settingsFragment,
+            R.id.mainFragment to R.id.action_mainFragment_to_appListFragment,
+            R.id.appListFragment to R.id.action_appListFragment_to_settingsFragment2,
+            R.id.settingsFragment to R.id.action_settingsFragment_to_appListFragment
+        )) {
+            val nav = requireNotNull(graph.findNode(screen)?.getAction(action)?.navOptions)
+            val next = midSlide(nav.enterAnim)
+            val old = midSlide(nav.exitAnim)
+            assertTrue(next > 0 && old < 0)
+            assertEquals(400f, next - old, .1f)
+            assertEquals(-next, midSlide(nav.popEnterAnim), .1f)
+            assertEquals(-old, midSlide(nav.popExitAnim), .1f)
+        }
+        controller.pause().stop().destroy()
+    }
+
+    @Test @Config(qualifiers = "ar-ldrtl-w390dp-h820dp-port")
+    fun rightToLeftMenusMirrorTheTransitionButKeepTheControlsOnTheRight() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        main.idle()
+        val nav = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment)!!
+        val fragment = nav.childFragmentManager.fragments.filterIsInstance<HomeFragment>().single()
+        val entering = requireNotNull(fragment.onCreateAnimation(0, true, R.anim.enter_right))
+        entering.initialize(400, 800, 400, 800)
+        entering.startTime = 0
+        val frame = Transformation()
+        entering.getTransformation(0, frame)
+        val point = floatArrayOf(0f, 0f)
+        frame.matrix.mapPoints(point)
+        assertEquals(-400f, point[0], .1f)
+        val controls = activity.findViewById<ViewGroup>(R.id.homeActions)
+        val gear = controls.findViewById<View>(R.id.homeSettings)
+        val search = controls.findViewById<View>(R.id.quick)
+        assertTrue(gear.left > controls.width / 2 && gear.right <= search.left)
         controller.pause().stop().destroy()
     }
 

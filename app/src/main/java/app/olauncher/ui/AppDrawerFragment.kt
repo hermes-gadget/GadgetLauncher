@@ -8,11 +8,14 @@ import android.text.Spannable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.annotation.RequiresApi
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.isVisible
@@ -50,6 +53,7 @@ class AppDrawerFragment : BaseFragment() {
     private var navigationExtra = 0
     private var keyboardHeight = 0
     private var autoLaunched: String? = null
+    private var launchGeneration = 0
     private var pendingLaunch: Runnable? = null
     private var cjkKeyboard: Boolean? = null
 
@@ -69,6 +73,7 @@ class AppDrawerFragment : BaseFragment() {
         if (home != null) {
             // Leave the entire list for browsing. Only an active search needs
             // a field, directly above the keyboard and within thumb reach.
+            if (Build.VERSION.SDK_INT >= 30 && !ctx.isEinkDisplay()) followKeyboard(drawer)
             drawer.searchBar.apply {
                 isVisible = false
                 bringToFront()
@@ -115,15 +120,8 @@ class AppDrawerFragment : BaseFragment() {
                     }
                     super.onLayoutChildren(recycler, state)
                 }
-
-                override fun scrollVerticallyBy(dy: Int, recycler: RecyclerView.Recycler, state: RecyclerView.State): Int {
-                    val scroll = super.scrollVerticallyBy(dy, recycler, state)
-                    if (dy - scroll < -ctx.px(12) && scrollState == RecyclerView.SCROLL_STATE_DRAGGING) {
-                        post { if (_binding != null && isResumed) closeDrawer() }
-                    }
-                    return scroll
-                }
             }
+            if (home != null) overScrollMode = View.OVER_SCROLL_NEVER
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
                     if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
@@ -143,22 +141,50 @@ class AppDrawerFragment : BaseFragment() {
             reload()
         }
         if (browsing) {
-            viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) { reload() }
-            viewModel.privateSpaceLocked.observe(viewLifecycleOwner) { reload() }
-            viewModel.privateSpaceApps.observe(viewLifecycleOwner) { reload() }
+            viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) { updatePrivateRows() }
+            viewModel.privateSpaceLocked.observe(viewLifecycleOwner) { updatePrivateRows() }
+            viewModel.privateSpaceApps.observe(viewLifecycleOwner) { updatePrivateRows() }
         }
     }
 
-    private fun cancelPendingLaunch() {
+    internal fun cancelPendingLaunch() {
+        // A search diff can still be in flight when the user starts leaving.
+        launchGeneration++
         pendingLaunch?.let { _binding?.search?.removeCallbacks(it) }
         pendingLaunch = null
     }
 
-    private fun startSearch() {
+    internal fun startSearch() {
         endPreview()
         binding.searchBar.isVisible = true
         updateInsets()
         binding.search.findViewById<EditText>(R.id.search_src_text).showKeyboard()
+    }
+
+    // Android lays out the final IME inset before animating the keyboard.
+    // Follow its actual edge each frame without remeasuring the app list.
+    @RequiresApi(30)
+    private fun followKeyboard(drawer: FragmentAppDrawerBinding) {
+        val bar = drawer.searchBar
+        val ime = WindowInsets.Type.ime()
+        val mode = WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE
+        drawer.root.setWindowInsetsAnimationCallback(object : WindowInsetsAnimation.Callback(mode) {
+            override fun onProgress(
+                insets: WindowInsets,
+                runningAnimations: MutableList<WindowInsetsAnimation>
+            ): WindowInsets {
+                if (bar.isVisible && runningAnimations.any { it.typeMask and ime != 0 }) {
+                    val rest = bar.context.px(32) + navigationExtra
+                    val current = maxOf(rest, insets.getInsets(ime).bottom)
+                    bar.translationY = (maxOf(rest, keyboardHeight) - current).toFloat()
+                }
+                return insets
+            }
+
+            override fun onEnd(animation: WindowInsetsAnimation) {
+                if (animation.typeMask and ime != 0) bar.translationY = 0f
+            }
+        })
     }
 
     private fun updateInsets() {
@@ -245,19 +271,29 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private var indexed = emptyList<AppModel>()
+    private var privateRows = emptyList<AppModel>()
     private var combined = emptyList<AppModel>()
     internal fun reload() {
         if (_binding == null) return
-        indexed = (home?.folders?.withFolders(apps) ?: apps)
-            .groupBy { section(it.appLabel) }.values.flatten()
-        val all = indexed.toMutableList()
-        if (browsing && prefs.showPrivateSpace && viewModel.privateSpaceAvailable.value == true) {
-            val locked = viewModel.privateSpaceLocked.value != false
-            all.add(AppModel.PrivateSpaceHeader(locked))
-            if (!locked) all.addAll(viewModel.privateSpaceApps.value.orEmpty())
+        val sections = (home?.folders?.withFolders(apps) ?: apps).groupBy { section(it.appLabel) }
+        indexed = sections.values.flatten()
+        if (home == null) binding.rail.letters = sections.keys.filter(String::isNotBlank)
+        updatePrivateRows(indexChanged = true)
+    }
+
+    // All three LiveData sources can replay during the first drag frame.
+    // A profile change only affects the rows after the alphabetical index.
+    private fun updatePrivateRows(indexChanged: Boolean = false) {
+        val rows = buildList<AppModel> {
+            if (browsing && prefs.showPrivateSpace && viewModel.privateSpaceAvailable.value == true) {
+                val locked = viewModel.privateSpaceLocked.value != false
+                add(AppModel.PrivateSpaceHeader(locked))
+                if (!locked) addAll(viewModel.privateSpaceApps.value.orEmpty())
+            }
         }
-        combined = all
-        binding.rail.letters = indexed.sections()
+        if (!indexChanged && privateRows == rows) return
+        privateRows = rows
+        combined = if (rows.isEmpty()) indexed else indexed + rows
         filter(binding.search.query.toString())
     }
 
@@ -283,7 +319,8 @@ class AppDrawerFragment : BaseFragment() {
             text = getString(if (browsing) R.string.no_matching_apps_search else R.string.no_matching_apps)
         }
         val snapshot = filtered
-        val privateUser = viewModel.privateSpaceApps.value?.firstOrNull()?.user
+        val generation = launchGeneration
+        val privateUser = privateRows.firstOrNull { it !is AppModel.PrivateSpaceHeader }?.user
         val rows = snapshot.mapIndexed { i, app ->
             val privateSpace = app.user == privateUser
             val title = when {
@@ -307,7 +344,7 @@ class AppDrawerFragment : BaseFragment() {
             letter?.let { jumpTo(it, previewing) }
             // Never auto-launch just because the app list changed underneath a query.
             val only = snapshot.singleOrNull()
-            if (auto && prefs.openSingleMatch && browsing && isResumed && only != null &&
+            if (auto && generation == launchGeneration && prefs.openSingleMatch && browsing && isResumed && only != null &&
                 only !is AppModel.Folder && only in indexed && autoLaunched != query &&
                 canOpenAutomatically(only.appLabel, query)
             ) {
@@ -456,6 +493,17 @@ class AppDrawerFragment : BaseFragment() {
     override fun onPause() {
         cancelPendingLaunch()
         super.onPause()
+    }
+
+    internal fun dismissSearch() {
+        cancelPendingLaunch()
+        val search = _binding?.search ?: return
+        if (search.hasFocus()) {
+            // Keep the results in place during the slide. Clearing focus would
+            // repopulate the drawer and move the search field mid-gesture.
+            search.context.getSystemService(InputMethodManager::class.java)
+                .hideSoftInputFromWindow(search.windowToken, 0)
+        }
     }
 
     internal fun hideSearchKeyboard() {

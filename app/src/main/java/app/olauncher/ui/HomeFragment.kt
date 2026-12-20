@@ -16,7 +16,6 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -29,6 +28,7 @@ import androidx.core.view.setPadding
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
+import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
@@ -43,6 +43,8 @@ import app.olauncher.helper.openCalendar
 import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.showToast
+import app.olauncher.helper.hideStatusBar
+import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showLauncherSelector
 import app.olauncher.listener.OnSwipeTouchListener
 import java.text.SimpleDateFormat
@@ -76,6 +78,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         ViewCompat.setAccessibilityPaneTitle(home.homeAppsLayout, getString(R.string.apps_on_home_screen))
         view.launcherInsets { extra, _ ->
             home.homeContent.setPadding(0, 0, 0, extra)
+            home.homeActions.setBottomSpace(0, extra)
             home.rail.setBottomSpace(112, extra)
         }
         initObservers()
@@ -85,11 +88,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         listening = Listening(this, binding.listening)
         bindControls()
         observeApps()
+        home.mainLayout.motion = DrawerMotion(home, ::prepareDrag, { drawer?.dismissSearch() }, ::drawerSettled)
         viewModel.returnHome.observe(viewLifecycleOwner) {
-            closeDrawer()
-            binding.homeScroll.scrollTo(0, 0)
+            if (drawer != null) closeDrawer(animate = true)
         }
-        if (drawer != null) displayDrawer(true)
+        if (drawer != null) {
+            enableDrawerBack()
+            home.mainLayout.motion?.moveTo(true, animate = false)
+        }
         parentFragmentManager.setFragmentResultListener("personalise", viewLifecycleOwner) { _, data ->
             binding.root.post {
                 if (!isResumed || _binding == null) return@post
@@ -108,12 +114,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onResume() {
         super.onResume()
+        if ((activity as? MainActivity)?.repeatingHome == true) return
+        binding.mainLayout.motion?.refreshMotionPreference()
         briefing.render()
         populateHomeScreen()
         viewModel.isOlauncherDefault()
         binding.rail.doubleTap = if (canLock()) ::doubleTapLock else null
-        if (prefs.showStatusBar) showStatusBar()
-        else hideStatusBar()
+        if (prefs.showStatusBar) requireActivity().window.showStatusBar() else requireActivity().window.hideStatusBar()
     }
 
     override fun onClick(view: View) {
@@ -318,6 +325,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         listening.start()
     }
 
+    override fun onPause() {
+        binding.mainLayout.motion?.interrupt()
+        super.onPause()
+    }
+
     override fun onStop() {
         startedDragOnHome = false
         drawer?.endPreview()
@@ -365,7 +377,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     internal fun refreshHomeLayout() {
-        if (prefs.showStatusBar) showStatusBar() else hideStatusBar()
+        if (prefs.showStatusBar) requireActivity().window.showStatusBar() else requireActivity().window.hideStatusBar()
         setHomeAlignment()
         populateHomeScreen()
         refreshIndex()
@@ -413,8 +425,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             textSize = layout.size * minOf(1f, available / width)
         }
         binding.quick.isVisible = !personal.getBoolean("hideButton", false)
-        (binding.homeSettings.layoutParams as FrameLayout.LayoutParams).rightMargin =
-            ctx.px(if (binding.quick.isVisible) 76 else 20)
+        val settingsMargin = ctx.px(if (binding.quick.isVisible) 76 else 20)
+        val params = binding.homeSettings.layoutParams as FrameLayout.LayoutParams
+        if (params.marginEnd != settingsMargin) {
+            params.marginEnd = settingsMargin
+            binding.homeSettings.layoutParams = params
+        }
         styleButton()
         previewTint(personal.wallpaperTint)
         binding.rail.ink = ctx.ink
@@ -582,10 +598,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun bindControls() {
         binding.rail.jump = { letter, released ->
             if (letter == HOME_MARK) {
-                if (released) closeDrawer()
+                if (released) closeDrawer(animate = !startedDragOnHome)
             } else {
                 if (drawer == null) startedDragOnHome = true
-                showDrawer(keyboard = false)?.jumpTo(letter, preview = !released)
+                showDrawer(keyboard = false, animate = false)?.jumpTo(letter, preview = !released)
             }
             if (released) startedDragOnHome = false
         }
@@ -814,32 +830,63 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         drawer?.reload()
     }
 
-    private fun displayDrawer(open: Boolean) {
-        binding.mainLayout.closeDrawer = if (open) ::closeDrawer else null
-        binding.homeContent.isVisible = !open
-        binding.liveDrawer.isVisible = open
-        binding.rail.quietAtRest = !open && personal.getBoolean("hideRail", false)
-        if (!open) {
-            binding.rail.reset()
-            binding.rail.isVisible = true
-        }
+    private var searchAfterDrag = false
+
+    private fun enableDrawerBack() {
+        binding.mainLayout.closeDrawer = { closeDrawer(animate = true) }
+        binding.rail.quietAtRest = false
     }
 
-    private fun showDrawer(keyboard: Boolean): AppDrawerFragment? {
+    private fun ensureDrawer(keyboard: Boolean): AppDrawerFragment? {
         if (!isResumed || childFragmentManager.isStateSaved) return null
         drawer?.let { return it }
         val child = AppDrawerFragment().apply { arguments = bundleOf("keyboard" to keyboard) }
-        displayDrawer(true)
+        enableDrawerBack()
+        binding.liveDrawer.isVisible = true
         childFragmentManager.beginTransaction().add(R.id.liveDrawer, child).commitNow()
         return child
     }
 
-    internal fun closeDrawer() {
-        if (_binding == null || childFragmentManager.isStateSaved) return
-        val child = drawer ?: return
-        child.hideSearchKeyboard()
-        displayDrawer(false)
-        childFragmentManager.beginTransaction().remove(child).commitNow()
+    private fun prepareDrag(fromButton: Boolean): Boolean {
+        val current = drawer
+        if (current != null) {
+            current.cancelPendingLaunch()
+            return true
+        }
+        if (fromButton && personal.getString("up", "drawer") != "drawer") return false
+        if (ensureDrawer(keyboard = false) == null) return false
+        // Only show the keyboard after committing a swipe, never on a preview.
+        searchAfterDrag = !fromButton && prefs.autoShowKeyboard
+        return true
+    }
+
+    private fun drawerSettled(open: Boolean) {
+        val child = drawer
+        if (open) {
+            if (searchAfterDrag && isResumed) child?.startSearch()
+        } else {
+            binding.mainLayout.closeDrawer = null
+            binding.rail.quietAtRest = personal.getBoolean("hideRail", false)
+            binding.rail.reset()
+            binding.rail.isVisible = true
+            if (child != null && !childFragmentManager.isStateSaved) {
+                childFragmentManager.beginTransaction().remove(child).commitNow()
+            }
+        }
+        searchAfterDrag = false
+    }
+
+    private fun showDrawer(keyboard: Boolean, animate: Boolean = true): AppDrawerFragment? {
+        val existing = drawer
+        val child = ensureDrawer(keyboard) ?: return null
+        if (existing == null) binding.mainLayout.motion?.moveTo(true, animate)
+        else if (keyboard) child.startSearch()
+        return child
+    }
+
+    internal fun closeDrawer(animate: Boolean = false) {
+        if (_binding == null || childFragmentManager.isStateSaved || drawer == null) return
+        binding.mainLayout.motion?.moveTo(false, animate)
     }
 
     private fun showAppList(flag: Int, rename: Boolean = false, keyboard: Boolean = prefs.autoShowKeyboard) {
@@ -876,27 +923,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             } catch (e: Exception) {
                 requireContext().showToast(getString(R.string.launcher_failed_to_lock_device), Toast.LENGTH_LONG)
                 prefs.lockModeOn = false
-            }
-        }
-    }
-
-    private fun showStatusBar() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-            requireActivity().window.insetsController?.show(WindowInsets.Type.statusBars())
-        else
-            @Suppress("DEPRECATION", "InlinedApi")
-            requireActivity().window.decorView.apply {
-                systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            }
-    }
-
-    private fun hideStatusBar() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-            requireActivity().window.insetsController?.hide(WindowInsets.Type.statusBars())
-        else {
-            @Suppress("DEPRECATION")
-            requireActivity().window.decorView.apply {
-                systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE or View.SYSTEM_UI_FLAG_FULLSCREEN
             }
         }
     }
@@ -950,8 +976,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
+        binding.mainLayout.motion?.dispose()
+        binding.mainLayout.motion = null
         binding.mainLayout.closeDrawer = null
+        super.onDestroyView()
         slots.forEach { it.cancelIcon() }
         binding.suggestions.children.filterIsInstance<TextView>().forEach { it.cancelIcon() }
         _binding = null

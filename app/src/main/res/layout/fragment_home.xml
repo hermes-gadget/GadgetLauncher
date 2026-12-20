@@ -184,26 +184,6 @@
         android:visibility="gone"
         tools:text="2h 11m"
         tools:visibility="visible" />
-    <ImageButton
-        android:id="@+id/quick"
-        android:layout_width="54dp"
-        android:layout_height="54dp"
-        android:layout_gravity="bottom|right"
-        android:layout_marginRight="20dp"
-        android:layout_marginBottom="44dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/quick_search"
-        android:src="@drawable/ic_quick" />
-    <ImageButton
-        android:id="@+id/homeSettings"
-        android:layout_width="54dp"
-        android:layout_height="54dp"
-        android:layout_gravity="bottom|right"
-        android:layout_marginRight="76dp"
-        android:layout_marginBottom="44dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/launcher_settings"
-        android:src="@drawable/ic_settings_line" />
     <!-- Set default launcher -->
     <TextView
         android:id="@+id/setDefaultLauncher"
@@ -226,6 +206,35 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone" />
+    <!-- This small control group follows the physical right-hand alphabet
+         regardless of the reading direction used by labels and menus. -->
+    <FrameLayout
+        android:id="@+id/homeActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layoutDirection="ltr"
+        android:layout_gravity="bottom">
+        <ImageButton
+            android:id="@+id/quick"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/quick_search"
+            android:src="@drawable/ic_quick" />
+        <ImageButton
+            android:id="@+id/homeSettings"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="76dp"
+            android:layout_marginBottom="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/launcher_settings"
+            android:src="@drawable/ic_settings_line" />
+    </FrameLayout>
     <app.olauncher.ui.AlphabetRail
         android:id="@+id/rail"
         android:layout_width="match_parent"

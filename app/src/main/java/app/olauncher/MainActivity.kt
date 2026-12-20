@@ -22,11 +22,13 @@ import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import app.olauncher.ui.WidgetStack
 import app.olauncher.ui.MenuBack
+import app.olauncher.ui.HomeSurface
 import app.olauncher.ui.CONFIGURE_WIDGET
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideStatusBar
+import app.olauncher.helper.transparentNavigation
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.hasBeenMinutes
 import app.olauncher.helper.isEinkDisplay
@@ -73,6 +75,10 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
+    private var resumedSinceStart = false
+    internal var repeatingHome = false
+        private set
+
     private lateinit var prefs: Prefs
     private lateinit var navController: NavController
     private lateinit var viewModel: MainViewModel
@@ -96,6 +102,7 @@ class MainActivity : AppCompatActivity() {
         if (prefs.boldFont) theme.applyStyle(R.style.BoldFontOverlay, true)
         if (isEinkDisplay() || isSystemAnimationsDisabled()) theme.applyStyle(R.style.NoAnimationOverlay, true)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.transparentNavigation()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -167,7 +174,13 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.isPrivateSpaceToggling = false
-        viewModel.getAppList(onlyIfChanged = true)
+        if (!repeatingHome) viewModel.getAppList(onlyIfChanged = true)
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        resumedSinceStart = true
+        repeatingHome = false
     }
 
     private fun packagesChanged() {
@@ -208,6 +221,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        resumedSinceStart = false
+        repeatingHome = false
         // A document picker, widget configuration or permission screen must be able to
         // deliver its result to the fragment that launched it.
         viewModel.clearPrivateSpace()
@@ -223,6 +238,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
+        // Android pauses and resumes the singleTask activity even when Home
+        // was already in front. Leave the list, widget and scroll position alone.
+        val surface = findViewById<HomeSurface>(R.id.mainLayout)
+        val alreadyHome = resumedSinceStart && intent?.hasCategory(Intent.CATEGORY_HOME) == true &&
+            navController.currentDestination?.id == R.id.mainFragment &&
+            surface != null && surface.closeDrawer == null && overlays.none { it.isShowing }
+        if (alreadyHome) {
+            repeatingHome = lifecycle.currentState == androidx.lifecycle.Lifecycle.State.STARTED
+            return
+        }
+        repeatingHome = false
         backToHomeScreen()
     }
 

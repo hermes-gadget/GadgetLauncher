@@ -15,6 +15,7 @@ import android.telephony.TelephonyManager
 import android.view.View
 import android.view.Window
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.hardware.display.DisplayManager
 import android.view.Display
 import android.view.inputmethod.InputMethodManager
@@ -23,20 +24,32 @@ import app.olauncher.data.Constants
 import java.util.Calendar
 import java.util.Locale
 
-fun Window.showStatusBar() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-        insetsController?.show(WindowInsets.Type.statusBars())
-    else
-        @Suppress("DEPRECATION", "InlinedApi")
-        decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+/** The legacy translucent flag adds a scrim even when the requested colour is clear. */
+@Suppress("DEPRECATION")
+internal fun Window.transparentNavigation() {
+    clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
+    addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+    if (Build.VERSION.SDK_INT < 35) {
+        navigationBarColor = android.graphics.Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= 28) navigationBarDividerColor = android.graphics.Color.TRANSPARENT
+    }
+    if (Build.VERSION.SDK_INT >= 29) isNavigationBarContrastEnforced = false
 }
 
-fun Window.hideStatusBar() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-        insetsController?.hide(WindowInsets.Type.statusBars())
-    else
-        @Suppress("DEPRECATION")
-        decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE or View.SYSTEM_UI_FLAG_FULLSCREEN
+fun Window.showStatusBar() = setStatusBarVisible(true)
+fun Window.hideStatusBar() = setStatusBarVisible(false)
+
+@Suppress("DEPRECATION")
+private fun Window.setStatusBarVisible(visible: Boolean) {
+    if (Build.VERSION.SDK_INT >= 30) {
+        val types = WindowInsets.Type.statusBars()
+        if (visible) insetsController?.show(types) else insetsController?.hide(types)
+    } else {
+        // Retain the edge-to-edge layout flags and the light/dark icon policy.
+        val current = decorView.systemUiVisibility
+        val full = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE
+        decorView.systemUiVisibility = if (visible) current and full.inv() else current or full
+    }
 }
 
 fun View.hideKeyboard() {

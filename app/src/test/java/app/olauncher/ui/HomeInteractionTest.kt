@@ -21,6 +21,7 @@ import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Prefs
 import app.olauncher.data.Constants.DateTime
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -341,6 +342,8 @@ class HomeInteractionTest {
         // No system gesture recogniser (e.g. three-button navigation). The parent
         // intercepts a left-edge swipe after slop and receives the rest of it.
         swipe(surface, 3, 108)
+        assertTrue(drawer.isVisible)
+        main.idleFor(300, TimeUnit.MILLISECONDS)
         assertEquals(2, surface.systemGestureExclusionRects.size)
         assertFalse(drawer.isVisible)
         controller.pause().stop().destroy()

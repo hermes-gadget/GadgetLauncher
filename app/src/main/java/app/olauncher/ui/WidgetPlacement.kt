@@ -103,12 +103,11 @@ internal class WidgetFrame(
     fun arrive(direction: Int) {
         if (direction == 0 || !animated) return
         translationX = context.px(28) * direction.toFloat()
-        alpha = .56f
         settle()
     }
 
     private fun settle() {
-        animate().translationX(0f).alpha(1f).setDuration(165L)
+        animate().translationX(0f).setDuration(165L)
             .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     }
 
@@ -133,9 +132,8 @@ internal class WidgetFrame(
         val dy = event.rawY - downY
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (alpha != 1f || translationX != 0f) {
+                if (translationX != 0f) {
                     animate().cancel()
-                    alpha = 1f
                     translationX = 0f
                 }
                 start = position
@@ -163,7 +161,6 @@ internal class WidgetFrame(
                 if (switching && animated) {
                     val limit = context.px(64).toFloat()
                     translationX = (dx * .44f).coerceIn(-limit, limit)
-                    alpha = 1f - .32f * abs(translationX) / limit
                 }
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> {
