@@ -27,6 +27,7 @@
         <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
 
         <item name="colorSurface">@color/settings_surface</item>
+        <item name="colorSurfaceVariant">@color/settings_track</item>
         <item name="colorSurfaceContainerLow">@color/setting_group</item>
         <item name="colorSurfaceContainer">@color/setting_group</item>
         <item name="colorSurfaceContainerHigh">@color/setting_group</item>
@@ -50,9 +51,8 @@
 
         <item name="mainFontFamily">sans-serif-light</item>
 
-        <!-- Custom permission and text-size dialogs -->
-        <item name="alertDialogTheme">@style/OlAlertDialog</item>
-
+        <item name="materialAlertDialogTheme">@style/LauncherDialog</item>
+        <item name="bottomSheetDialogTheme">@style/LauncherSheet</item>
     </style>
 
     <!-- Applied over AppTheme when bold font is enabled -->
@@ -71,6 +71,12 @@
         <item name="android:cursorVisible">false</item>
     </style>
 
+    <!-- The alphabet stays on the physical right edge in both reading directions. -->
+    <style name="HomeColumn">
+        <item name="android:paddingLeft">30dp</item>
+        <item name="android:paddingRight">56dp</item>
+    </style>
+
     <style name="TextDefault" parent="@android:style/TextAppearance.Large">
         <item name="android:textColor">@drawable/text_colors_default</item>
         <item name="android:textColorHint">?attr/primaryColorTrans80</item>
@@ -87,33 +93,6 @@
 
     <style name="TextSmall" parent="TextDefault">
         <item name="android:textSize">@dimen/text_small</item>
-    </style>
-
-    <style name="TextSmallBold" parent="TextSmall">
-        <item name="android:textStyle">bold</item>
-    </style>
-
-    <!-- Alert dialogs: the window only; content comes from layout/dialog_base.xml -->
-    <style name="OlAlertDialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/bg_dialog</item>
-        <item name="android:windowTranslucentNavigation">false</item>
-        <item name="android:windowTranslucentStatus">false</item>
-        <item name="android:windowShowWallpaper">false</item>
-        <item name="android:backgroundDimAmount">0.5</item>
-    </style>
-
-    <style name="OlAlertDialog.NoAnimation">
-        <item name="android:windowAnimationStyle">@style/NoWindowAnimation</item>
-    </style>
-
-    <!-- Applied over AppTheme on e-ink displays or when system animations are off -->
-    <style name="NoAnimationOverlay">
-        <item name="alertDialogTheme">@style/OlAlertDialog.NoAnimation</item>
-    </style>
-
-    <style name="NoWindowAnimation" parent="android:Animation">
-        <item name="android:windowEnterAnimation">@null</item>
-        <item name="android:windowExitAnimation">@null</item>
     </style>
 
 </resources>

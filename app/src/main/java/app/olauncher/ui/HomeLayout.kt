@@ -3,6 +3,7 @@ package app.olauncher.ui
 import android.content.Context
 import android.content.SharedPreferences
 import android.view.Gravity
+import android.view.View
 import androidx.core.content.edit
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
@@ -26,10 +27,20 @@ internal val Context.homeSpace: HomeSpace get() = with(resources.displayMetrics)
     HomeSpace((heightPixels / density).toInt())
 }
 
+/** Home and its wallpaper preview reserve the same space for the bottom actions. */
+internal fun View.fitFavouriteSpace(rows: View, showDefault: Boolean, showQuick: Boolean, navigationExtra: Int = 0) {
+    val hasFooter = showDefault || context.stackIds(BOTTOM_STACK).isNotEmpty()
+    val bottom = if (hasFooter) 106 else context.homeSpace.bottom
+    setBottomSpace(bottom, navigationExtra)
+    val extra = if (bottom < 106) context.px(if (showQuick) 78 else 26) else 0
+    if (rows.paddingRight != extra) rows.setPadding(0, 0, extra, 0)
+}
+
 // Both built-in panels already show the clock and date. Keep the layout
 // stable when swiping a mixed stack and honour explicit clock choices.
-internal fun Context.effectiveDateTime(prefs: Prefs): Int {
-    val mode = prefs.dateTimeVisibility
+internal fun Context.effectiveDateTime(prefs: Prefs): Int = effectiveDateTime(prefs.dateTimeVisibility)
+
+internal fun Context.effectiveDateTime(mode: Int): Int {
     if (mode != Constants.DateTime.AUTO) return mode
     return if (stackIds(HOME_STACK).any(::isPanel) || stackIds(BOTTOM_STACK).any(::isPanel))
         Constants.DateTime.OFF else Constants.DateTime.ON
@@ -149,8 +160,6 @@ internal class HomeLayout(private val home: HomeFragment) {
             toggle("hideRail", "Hide alphabet until touched", "Keep alphabet visible")
             toggle("hideAdd", "Hide Add favourite after setup", "Keep Add favourite visible")
             toggle("hideButton", "Hide button", "Show button")
-            sizes(this, "Favourite spacing", "spacing", ctx.favouriteSpacing, listOf(48, 54, 56, 62, 70))
-            sizes(this, "Icon size", "iconSize", 32, listOf(24, 29, 32, 36, 40, 44))
             val count = home.suggestions.selected.size
             row("Often used   ·   " + if (count == 0) "Off" else "$count selected") { suggestionSettings() }
             note("The settings gear stays available when search is hidden.")
@@ -176,17 +185,5 @@ internal class HomeLayout(private val home: HomeFragment) {
                 home.renderSuggestions()
             }
         }.show()
-    }
-
-    private fun sizes(sheet: Actions, title: String, key: String, fallback: Int, values: List<Int>) {
-        val current = prefs.getInt(key, fallback)
-        sheet.row("$title   ·   $current dp") {
-            HomeDialog(ctx).setTitle(title)
-                .setSingleChoiceItems(values.map { "$it dp" }.toTypedArray(), values.indexOf(current)) { dialog, i ->
-                    prefs.edit { putInt(key, values[i]) }
-                    dialog.dismiss()
-                    home.refreshHomeLayout()
-                }.setNegativeButton(android.R.string.cancel, null).show()
-        }
     }
 }

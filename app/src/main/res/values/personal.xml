@@ -2,11 +2,11 @@
     <string translatable="false" name="launcher_settings">Launcher settings</string>
     <string translatable="false" name="dim_search">Dim wallpaper in app search</string>
     <string translatable="false" name="accent_colour">Accent colour</string>
-    <string translatable="false" name="quick_search">Search apps. Hold to personalise</string>
+    <string translatable="false" name="quick_search">Search apps. Hold for launcher settings</string>
+    <string translatable="false" name="quick_button_description">%1$s. Hold for launcher settings</string>
     <string translatable="false" name="open_single_match">Auto-open unique search results</string>
     <string translatable="false" name="search_apps">Search apps</string>
     <string translatable="false" name="add_favourite">＋　Add favourite</string>
-    <string translatable="false" name="pick_wallpaper">Choose</string>
     <string translatable="false" name="folder_name">Folder, %1$s</string>
     <string translatable="false" name="new_folder">＋ Folder</string>
     <string translatable="false" name="remove_widget">Remove widget</string>
@@ -45,6 +45,5 @@
     <string translatable="false" name="private_space_action">%1$s  ·  %2$s</string>
     <string translatable="false" name="checking_weather">%1$s · Checking weather…</string>
     <string translatable="false" name="connected_app">♫  %1$s</string>
-    <string translatable="false" name="photo_adjustment">Drag or pinch · Zoom %1$d%%</string>
     <string translatable="false" name="placement_value">%1$s · %2$d%3$s</string>
 </resources>

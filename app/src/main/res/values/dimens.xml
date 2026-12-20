@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="dialog_blur_behind_radius">4dp</dimen>
+    <!-- Keep the wallpaper preview aligned with the clock and favourite rows on Home. -->
+    <dimen name="home_top">42dp</dimen>
+    <dimen name="home_clock_gap">20dp</dimen>
+    <dimen name="home_apps_gap">6dp</dimen>
 </resources>

@@ -49,7 +49,7 @@ internal fun parseAccent(input: String): Int? {
     return hex.toInt(16) or Color.BLACK
 }
 
-private fun customColour(ctx: Context, initial: Int, save: (Int) -> Unit) {
+internal fun customColour(ctx: Context, initial: Int, confirm: String = "Apply", save: (Int) -> Unit) {
     val panel = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(ctx.px(24), 0, ctx.px(24), ctx.px(8))
@@ -57,7 +57,7 @@ private fun customColour(ctx: Context, initial: Int, save: (Int) -> Unit) {
     val preview = View(ctx)
     val hex = EditText(ctx).apply {
         isSingleLine = true
-        hint = "#RRGGBB"
+        hint = "Hex colour"
         contentDescription = "Hex colour"
         setText(initial.hexColour())
         setSelectAllOnFocus(true)
@@ -65,7 +65,7 @@ private fun customColour(ctx: Context, initial: Int, save: (Int) -> Unit) {
     panel.addView(LinearLayout(ctx).apply {
         gravity = Gravity.CENTER_VERTICAL
         addView(preview, ctx.px(44), ctx.px(44))
-        addView(hex, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ctx.px(16) })
+        addView(hex.outlined(), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ctx.px(16) })
     })
     val sliders = listOf("Red", "Green", "Blue").map { name ->
         panel.addView(TextView(ctx).apply {
@@ -73,6 +73,7 @@ private fun customColour(ctx: Context, initial: Int, save: (Int) -> Unit) {
             setPadding(0, ctx.px(8), 0, 0)
         })
         Slider(ctx).apply {
+            applyAccent()
             contentDescription = name
             valueFrom = 0f
             valueTo = 255f
@@ -91,7 +92,7 @@ private fun customColour(ctx: Context, initial: Int, save: (Int) -> Unit) {
     val dialog = HomeDialog(ctx).setTitle("Custom colour")
         .setView(ScrollView(ctx).apply { addView(panel) })
         .setNegativeButton(android.R.string.cancel, null)
-        .setPositiveButton("Apply") { _, _ -> parseAccent(hex.text.toString())?.let(save) }
+        .setPositiveButton(confirm) { _, _ -> parseAccent(hex.text.toString())?.let(save) }
         .show()
     hex.doAfterTextChanged {
         val colour = parseAccent(it.toString())

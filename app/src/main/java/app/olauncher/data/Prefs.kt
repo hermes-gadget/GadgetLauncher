@@ -108,13 +108,11 @@ class Prefs(context: Context) {
         get() = prefs.getInt(DATE_TIME_VISIBILITY, Constants.DateTime.AUTO)
         set(value) = prefs.edit { putInt(DATE_TIME_VISIBILITY, value) }
 
-    var swipeLeftEnabled: Boolean
+    val swipeLeftEnabled: Boolean
         get() = prefs.getBoolean(SWIPE_LEFT_ENABLED, true)
-        set(value) = prefs.edit { putBoolean(SWIPE_LEFT_ENABLED, value) }
 
-    var swipeRightEnabled: Boolean
+    val swipeRightEnabled: Boolean
         get() = prefs.getBoolean(SWIPE_RIGHT_ENABLED, true)
-        set(value) = prefs.edit { putBoolean(SWIPE_RIGHT_ENABLED, value) }
 
     var appTheme: Int
         get() = prefs.getInt(APP_THEME, AppCompatDelegate.MODE_NIGHT_YES)
@@ -153,37 +151,29 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(HIDDEN_APPS_UPDATED, false)
         set(value) = prefs.edit { putBoolean(HIDDEN_APPS_UPDATED, value) }
 
-    var appNameSwipeLeft: String
+    val appNameSwipeLeft: String
         get() = prefs.getString(APP_NAME_SWIPE_LEFT, "Camera").toString()
-        set(value) = prefs.edit { putString(APP_NAME_SWIPE_LEFT, value) }
 
-    var appNameSwipeRight: String
+    val appNameSwipeRight: String
         get() = prefs.getString(APP_NAME_SWIPE_RIGHT, "Phone").toString()
-        set(value) = prefs.edit { putString(APP_NAME_SWIPE_RIGHT, value) }
 
-    var appPackageSwipeLeft: String
+    val appPackageSwipeLeft: String
         get() = prefs.getString(APP_PACKAGE_SWIPE_LEFT, "").toString()
-        set(value) = prefs.edit { putString(APP_PACKAGE_SWIPE_LEFT, value) }
 
-    var appActivityClassNameSwipeLeft: String?
+    val appActivityClassNameSwipeLeft: String?
         get() = prefs.getString(APP_ACTIVITY_CLASS_NAME_SWIPE_LEFT, "").toString()
-        set(value) = prefs.edit { putString(APP_ACTIVITY_CLASS_NAME_SWIPE_LEFT, value) }
 
-    var appPackageSwipeRight: String
+    val appPackageSwipeRight: String
         get() = prefs.getString(APP_PACKAGE_SWIPE_RIGHT, "").toString()
-        set(value) = prefs.edit { putString(APP_PACKAGE_SWIPE_RIGHT, value) }
 
-    var appActivityClassNameRight: String?
+    val appActivityClassNameRight: String?
         get() = prefs.getString(APP_ACTIVITY_CLASS_NAME_SWIPE_RIGHT, "").toString()
-        set(value) = prefs.edit { putString(APP_ACTIVITY_CLASS_NAME_SWIPE_RIGHT, value) }
 
-    var appUserSwipeLeft: String
+    val appUserSwipeLeft: String
         get() = prefs.getString(APP_USER_SWIPE_LEFT, "").toString()
-        set(value) = prefs.edit { putString(APP_USER_SWIPE_LEFT, value) }
 
-    var appUserSwipeRight: String
+    val appUserSwipeRight: String
         get() = prefs.getString(APP_USER_SWIPE_RIGHT, "").toString()
-        set(value) = prefs.edit { putString(APP_USER_SWIPE_RIGHT, value) }
 
     var clockAppPackage: String
         get() = prefs.getString(CLOCK_APP_PACKAGE, "").toString()
@@ -221,21 +211,17 @@ class Prefs(context: Context) {
         get() = prefs.getString(SCREEN_TIME_APP_CLASS_NAME, "").toString()
         set(value) = prefs.edit { putString(SCREEN_TIME_APP_CLASS_NAME, value) }
 
-    var shortcutIdSwipeLeft: String
+    val shortcutIdSwipeLeft: String
         get() = prefs.getString(SHORTCUT_ID_SWIPE_LEFT, "").toString()
-        set(value) = prefs.edit { putString(SHORTCUT_ID_SWIPE_LEFT, value) }
 
-    var isShortcutSwipeLeft: Boolean
+    val isShortcutSwipeLeft: Boolean
         get() = prefs.getBoolean(IS_SHORTCUT_SWIPE_LEFT, false)
-        set(value) = prefs.edit { putBoolean(IS_SHORTCUT_SWIPE_LEFT, value) }
 
-    var shortcutIdSwipeRight: String
+    val shortcutIdSwipeRight: String
         get() = prefs.getString(SHORTCUT_ID_SWIPE_RIGHT, "").toString()
-        set(value) = prefs.edit { putString(SHORTCUT_ID_SWIPE_RIGHT, value) }
 
-    var isShortcutSwipeRight: Boolean
+    val isShortcutSwipeRight: Boolean
         get() = prefs.getBoolean(IS_SHORTCUT_SWIPE_RIGHT, false)
-        set(value) = prefs.edit { putBoolean(IS_SHORTCUT_SWIPE_RIGHT, value) }
 
     // An existing slot is copied verbatim, even when its work profile is temporarily locked.
     data class Favourite(val previous: Int?, val app: AppModel?)
@@ -254,6 +240,19 @@ class Prefs(context: Context) {
     private fun SharedPreferences.Editor.writeFavourite(slot: Int, app: AppModel) {
         require(slot in 1..Constants.MAX_FAVOURITES && app !is AppModel.PrivateSpaceHeader)
         putString("FOLDER_ID_$slot", (app as? AppModel.Folder)?.id)
+        writeApp(slot.toString(), app)
+    }
+
+    // Keep the legacy SWIPE_LEFT/RIGHT keys and commit the target and enabled flag together.
+    fun saveSwipeApp(left: Boolean, app: AppModel?) {
+        require(app == null || app is AppModel.App || app is AppModel.PinnedShortcut)
+        prefs.edit {
+            putBoolean(if (left) SWIPE_LEFT_ENABLED else SWIPE_RIGHT_ENABLED, app != null)
+            if (app != null) writeApp(if (left) "SWIPE_LEFT" else "SWIPE_RIGHT", app)
+        }
+    }
+
+    private fun SharedPreferences.Editor.writeApp(slot: String, app: AppModel) {
         putString("APP_NAME_$slot", app.appLabel)
         putString("APP_PACKAGE_$slot", app.appPackage)
         putString("APP_ACTIVITY_CLASS_NAME_$slot", (app as? AppModel.App)?.activityClassName)

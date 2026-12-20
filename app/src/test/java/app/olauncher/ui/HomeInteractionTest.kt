@@ -284,6 +284,45 @@ class HomeInteractionTest {
         controller.pause().stop().destroy()
     }
 
+    @Test fun appPickersSaveToTheirOwnSettingsWithoutLeavingThePage() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle()
+        activity.findViewById<View>(R.id.homeSettings).performClick()
+        main.idle()
+        val screen = activity.findViewById<View>(R.id.scrollView)
+        val music = app("Music")
+        val games = app("Games")
+        ViewModelProvider(activity)[MainViewModel::class.java].visibleApps.value = listOf(music, games)
+        fun choose(id: Int, app: AppModel.App) {
+            screen.findViewById<View>(id).performClick()
+            main.idle()
+            val sheet = activity.overlays.single { it.isShowing }.window!!.decorView as ViewGroup
+            val list = sheet.descendants.filterIsInstance<RecyclerView>().single()
+            measure(list, 360, 700)
+            val label = list.descendants.filterIsInstance<TextView>().single { it.text.toString() == app.appLabel }
+            (label.parent as View).performClick()
+            main.idle()
+            sheet.descendants.filterIsInstance<TextView>().single {
+                it.text == activity.getString(R.string.finish_choosing)
+            }.performClick()
+            main.idle()
+            assertTrue(activity.overlays.none { it.isShowing })
+            assertSame(screen, activity.findViewById<View>(R.id.scrollView))
+        }
+        choose(R.id.audioApps, music)
+        choose(R.id.pauseApps, games)
+        choose(R.id.editFavourites, music)
+        assertEquals(setOf(music.ref), ctx.personal.audioApps)
+        assertEquals(setOf("${games.profileKey}|${games.appPackage}"), ctx.personal.getStringSet("pause", null))
+        assertEquals("Music", Prefs(ctx).getAppName(1))
+        activity.onBackPressedDispatcher.onBackPressed()
+        main.idle()
+        assertEquals("Music", activity.findViewById<TextView>(R.id.homeApp1).text.toString())
+        controller.pause().stop().destroy()
+    }
+
     @Test fun smallPhoneFitsSixWithBuiltInClockAndLargeStack() {
         val apps = ('A'..'F').map { app(it.toString()) }
         Prefs(ctx).saveFavourites(apps.map { Prefs.Favourite(null, it) })

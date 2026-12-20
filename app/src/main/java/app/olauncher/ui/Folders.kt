@@ -24,45 +24,19 @@ internal fun AppModel.choiceLabel(label: String = appLabel) = buildString {
     if (user != Process.myUserHandle()) append("  ◇")
 }
 
-/** Named folders are independently addressable. App pop-ups share their old package/profile
- * key between the drawer and the favourite, preserving the first fork's folder contents. */
-internal class Folders(private val home: HomeFragment) {
-    private val ctx get() = home.requireContext()
+/** Creation and selection work in both the favourites editor and Settings. */
+internal class FolderEditor(private val owner: LauncherFragment) {
+    private val ctx get() = owner.requireContext()
     private val prefs get() = ctx.personal
 
     val all: List<AppModel.Folder> get() = prefs.getStringSet("folderIds", emptySet()).orEmpty()
         .mapNotNull { id -> prefs.getString("name:$id", null)?.let { AppModel.Folder(id, it) } }
         .sortedWith(compareBy(Collator.getInstance()) { it.appLabel })
 
-    fun withFolders(apps: List<AppModel>): List<AppModel> {
-        val folders = all.filter { prefs.getBoolean("listed:${it.id}", true) }
-        return if (folders.isEmpty()) apps
-            else (apps + folders).sortedWith(compareBy(Collator.getInstance()) { it.appLabel })
-    }
-
-    fun manage() {
-        Actions(ctx, "Folders").apply {
-            row("Create folder") { createWithMembers() }
-            all.forEach { folder -> row(folder.appLabel) { open(folder) } }
-        }.show()
-    }
-
     fun pick(chosen: (AppModel.Folder) -> Unit) {
         Actions(ctx, "Choose folder").apply {
             row("New folder") { createWithMembers(chosen) }
             all.forEach { folder -> row(folder.appLabel) { chosen(folder) } }
-        }.show()
-    }
-
-    fun addTo(app: AppModel) {
-        fun add(folder: AppModel.Folder) {
-            val members = prefs.getStringSet(folder.ref, emptySet()).orEmpty()
-            prefs.edit { putStringSet(folder.ref, members + app.ref) }
-            ctx.showToast("Added to ${folder.appLabel}")
-        }
-        Actions(ctx, "Add ${app.appLabel}").apply {
-            row("New folder") { promptName { save(it, setOf(app.ref)); home.refreshDrawer() } }
-            all.forEach { folder -> row(folder.appLabel) { add(folder) } }
         }.show()
     }
 
@@ -87,7 +61,7 @@ internal class Folders(private val home: HomeFragment) {
             } else {
                 val id = existing?.id ?: UUID.randomUUID().toString()
                 dialog.dismiss()
-                if (home.isResumed) chosen(AppModel.Folder(id, name))
+                if (owner.isResumed) chosen(AppModel.Folder(id, name))
             }
         }
     }
@@ -101,19 +75,51 @@ internal class Folders(private val home: HomeFragment) {
         }
     }
 
-    private fun createWithMembers(chosen: (AppModel.Folder) -> Unit = {}) {
+    fun createWithMembers(chosen: (AppModel.Folder) -> Unit) {
         promptName { folder ->
-            home.chooseApps(folder.appLabel, home.apps, emptySet()) { members ->
+            owner.chooseApps(folder.appLabel, owner.apps, emptySet()) { members ->
                 save(folder, members)
-                home.refreshDrawer()
                 chosen(folder)
             }
         }
     }
+}
+
+/** App pop-ups share their package/profile key between the drawer and the favourite. */
+internal class Folders(private val home: HomeFragment) {
+    private val ctx get() = home.requireContext()
+    private val prefs get() = ctx.personal
+    private val editor get() = home.folderEditor
+    val all get() = editor.all
+
+    fun withFolders(apps: List<AppModel>): List<AppModel> {
+        val folders = all.filter { prefs.getBoolean("listed:${it.id}", true) }
+        return if (folders.isEmpty()) apps
+            else (apps + folders).sortedWith(compareBy(Collator.getInstance()) { it.appLabel })
+    }
+
+    fun manage() {
+        Actions(ctx, "Folders").apply {
+            row("Create folder") { editor.createWithMembers { home.refreshDrawer() } }
+            all.forEach { folder -> row(folder.appLabel) { open(folder) } }
+        }.show()
+    }
+
+    fun addTo(app: AppModel) {
+        fun add(folder: AppModel.Folder) {
+            val members = prefs.getStringSet(folder.ref, emptySet()).orEmpty()
+            prefs.edit { putStringSet(folder.ref, members + app.ref) }
+            ctx.showToast("Added to ${folder.appLabel}")
+        }
+        Actions(ctx, "Add ${app.appLabel}").apply {
+            row("New folder") { editor.promptName { editor.save(it, setOf(app.ref)); home.refreshDrawer() } }
+            all.forEach { folder -> row(folder.appLabel) { add(folder) } }
+        }.show()
+    }
 
     fun rename(folder: AppModel.Folder) {
-        promptName(folder) {
-            save(it)
+        editor.promptName(folder) {
+            editor.save(it)
             Prefs(ctx).updateFolderSlots(it.id, it.appLabel)
             home.refreshDrawer()
         }

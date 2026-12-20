@@ -32,13 +32,9 @@
 
     <string name="app_usage_message">برای نمایش یا پنهان کردن مدت‌زمان استفاده از صفحه در صفحهٔ اصلی، لطفاً مجوز دسترسی به داده‌های استفاده را مجاز یا غیرمجاز کنید.\n\nنکته: هیچ داده‌ای از استفادهٔ برنامه‌ها جمع‌آوری نمی‌شود. همه‌چیز در دستگاه شما پردازش می‌شود.</string>
     <string name="accessibility_service_description">برای فعال کردن حرکت «دو ضربه برای قفل»، مجوز دسترس‌پذیری لازم است. هیچ داده‌ای که GadgetLauncher از طریق این سرویس به دست می‌آورد از دستگاه شما خارج نخواهد شد.</string>
-    <string name="close">بستن</string>
     <string name="not_now">فعلاً نه</string>
     <string name="date">تاریخ</string>
     <string name="date_only">فقط تاریخ</string>
-    <string name="bottom_on">پایین: روشن</string>
-    <string name="bottom_off">پایین: خاموش</string>
-    <string name="please_set_olauncher_as_default_first">لطفاً ابتدا GadgetLauncher را به عنوان پیش‌فرض تنظیم کنید</string>
     <string name="accessibility_permission">مجوز دسترس‌پذیری</string>
     <string name="accessibility_disclosure">برنامهٔ GadgetLauncher از Accessibility Service API فقط برای یک قابلیت استفاده می‌کند: «دو ضربه برای قفل». این قابلیت به GadgetLauncher اجازه می‌دهد وقتی روی صفحهٔ اصلی دو ضربه می‌زنید، صفحه را قفل کند.\n\nاین سرویس فقط ضربه‌های داخل GadgetLauncher را می‌بیند و فقط برای قفل کردن صفحه از آن‌ها استفاده می‌کند. به برنامه‌های دیگر یا چیزهایی که تایپ می‌کنید نگاه نمی‌کند.\n\nهیچ داده‌ای جمع‌آوری، ذخیره یا به اشتراک گذاشته نمی‌شود. هیچ چیزی از دستگاه شما خارج نمی‌شود.\n\nروی «پذیرش» ضربه بزنید، سپس GadgetLauncher را در تنظیمات «دسترس‌پذیری» دستگاه خود روشن کنید.</string>
     <string name="accept">پذیرش</string>
@@ -57,17 +53,11 @@
     <string name="unable_to_open_app_info">باز کردن اطلاعات برنامه امکان‌پذیر نیست</string>
     <string name="system_app_cannot_delete">برنامهٔ سیستمی است، قابل حذف نیست</string>
     <string name="app_not_found">برنامه یافت نشد</string>
-    <string name="swipe_left_app_enabled">برنامهٔ کشیدن به چپ فعال شد</string>
-    <string name="swipe_right_app_enabled">برنامهٔ کشیدن به راست فعال شد</string>
-    <string name="swipe_left_app_disabled">برنامهٔ کشیدن به چپ غیرفعال شد</string>
-    <string name="swipe_right_app_disabled">برنامهٔ کشیدن به راست غیرفعال شد</string>
-    <string name="long_press_to_enable">لمس طولانی برای فعال‌سازی</string>
     <string name="no_hidden_apps">هیچ برنامهٔ پنهانی وجود ندارد</string>
     <string name="hidden_apps">برنامه‌های پنهان</string>
     <string name="adapter_show">نمایش</string>
     <string name="adapter_hide">پنهان کردن</string>
     <string name="screen_time">مدت‌زمان استفاده از صفحه</string>
-    <string name="alignment_changed">چینش تغییر کرد ✅</string>
     <string name="home_screen">صفحهٔ اصلی</string>
     <string name="notification_bar">نوار اعلان‌ها</string>
     <string name="private_space">فضای خصوصی</string>

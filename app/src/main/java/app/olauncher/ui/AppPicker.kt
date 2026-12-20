@@ -73,6 +73,7 @@ internal class AppListSheet(private val ctx: Context, private val newFolder: (()
         adapter: RecyclerView.Adapter<*>,
         filter: () -> Unit,
         done: (() -> Unit)? = null,
+        none: (() -> Unit)? = null,
         onDismiss: () -> Unit = {}
     ) {
         val header = LinearLayout(ctx).apply {
@@ -80,6 +81,13 @@ internal class AppListSheet(private val ctx: Context, private val newFolder: (()
             minimumHeight = ctx.px(48)
             addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
         }
+        if (none != null) header.addView(com.google.android.material.button.MaterialButton(ctx, null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            setText(R.string.gesture_none)
+            setTextColor(ctx.highlight)
+            minHeight = ctx.px(48)
+            setOnClickListener { dismiss(); none() }
+        })
         if (done != null) header.addView(com.google.android.material.button.MaterialButton(ctx).apply {
             setText(R.string.finish_choosing)
             gravity = Gravity.CENTER
@@ -130,11 +138,15 @@ internal class AppListSheet(private val ctx: Context, private val newFolder: (()
     }
 }
 
-internal fun HomeFragment.chooseApp(title: String, choices: List<AppModel>, pick: (AppModel) -> Unit) {
+internal fun LauncherFragment.chooseApp(title: String, choices: List<AppModel>, pick: (AppModel) -> Unit) {
     AppChoices(this, title, choices, null, { it.ref }, pick).show()
 }
 
-internal fun HomeFragment.chooseApps(
+internal fun LauncherFragment.chooseSwipeApp(title: String, pick: (AppModel?) -> Unit) {
+    AppChoices(this, title, apps, null, { it.ref }, pick).show(none = { pick(null) })
+}
+
+internal fun LauncherFragment.chooseApps(
     title: String, choices: List<AppModel>, saved: Set<String>, key: (AppModel) -> String = { it.ref },
     save: (Set<String>) -> Unit
 ) {
@@ -142,27 +154,27 @@ internal fun HomeFragment.chooseApps(
 }
 
 private class AppChoices(
-    private val home: HomeFragment,
+    private val owner: LauncherFragment,
     private val title: String,
     private val choices: List<AppModel>,
     private val saved: Set<String>?,
     key: (AppModel) -> String,
     private val pick: ((AppModel) -> Unit)?
 ) : RecyclerView.Adapter<AppChoices.Row>() {
-    private val ctx = home.requireContext()
+    private val ctx = owner.requireContext()
     private val sheet = AppListSheet(ctx)
     private val keys = choices.map(key)
     private val checked = BooleanArray(choices.size) { keys[it] in saved.orEmpty() }
     private var displayed = choices.indices.toList()
 
     @SuppressLint("NotifyDataSetChanged")
-    fun show(save: ((Set<String>) -> Unit)? = null) {
+    fun show(save: ((Set<String>) -> Unit)? = null, none: (() -> Unit)? = null) {
         sheet.heading.text = title
-        sheet.show(this, filter = {
+        sheet.show(this, none = none, filter = {
             displayed = choices.indices.filter { appLabelMatches(choices[it].appLabel, sheet.search.text) }
             notifyDataSetChanged()
         }, done = if (save == null) null else {
-            { if (home.isResumed) save(updateSelection(saved.orEmpty(), keys, checked)) }
+            { if (owner.isResumed) save(updateSelection(saved.orEmpty(), keys, checked)) }
         })
     }
 
@@ -192,7 +204,7 @@ private class AppChoices(
                 val choice = choices[index]
                 if (pick != null) {
                     sheet.dismiss()
-                    if (home.isResumed && home.apps.any { it.ref == choice.ref }) pick.invoke(choice)
+                    if (owner.isResumed && owner.apps.any { it.ref == choice.ref }) pick.invoke(choice)
                 } else {
                     checked[index] = !checked[index]
                     check.isChecked = checked[index]

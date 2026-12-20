@@ -4,15 +4,74 @@ import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import app.olauncher.helper.showToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.RandomAccessFile
 
-internal val Context.fontFile get() = File(filesDir, "personal-font")
-@Volatile private var custom: Typeface? = null
+// The original shared import remains usable even after replacing just one typeface.
+internal enum class FontSlot(val key: String, val fileName: String) {
+    SHARED("custom", "personal-font"), APP("custom-app", "app-font"), CLOCK("custom-clock", "clock-font");
+
+    @Volatile private var cached: Typeface? = null
+    fun file(ctx: Context) = File(ctx.filesDir, fileName)
+    fun face(ctx: Context) = cached ?: runCatching { loadFont(file(ctx)) }.getOrNull()?.also { cached = it }
+    fun store(ctx: Context, draft: ImportedFont): Boolean {
+        if (!draft.file.renameTo(file(ctx))) return false
+        cached = draft.face
+        return true
+    }
+}
 
 internal fun Context.face(name: String?): Typeface {
-    if (name != "custom") return Typeface.create(name, Typeface.NORMAL)
-    return custom ?: runCatching { loadFont(fontFile) }.getOrNull()?.also { custom = it } ?: Typeface.DEFAULT
+    val file = FontSlot.entries.find { it.key == name } ?: return Typeface.create(name, Typeface.NORMAL)
+    return file.face(this) ?: Typeface.DEFAULT
+}
+
+internal fun Context.fontNames(slot: FontSlot, pending: Boolean = false) = typefaces.toMutableMap().apply {
+    if (FontSlot.SHARED.file(this@fontNames).isFile) put(FontSlot.SHARED.key, "Original import")
+    if (pending || slot.file(this@fontNames).isFile) put(slot.key, "Imported")
+}
+
+internal fun Context.selectFont(title: Int, options: Map<String, String>, current: String, select: (String) -> Unit) {
+    HomeDialog(this).setTitle(title)
+        .setSingleChoiceItems(options.values.toTypedArray(), options.keys.indexOf(current)) { dialog, index ->
+            dialog.dismiss()
+            select(options.keys.elementAt(index))
+        }.setNegativeButton(android.R.string.cancel, null).show()
+}
+
+internal class ImportedFont(val file: File, val face: Typeface)
+
+internal class FontPicker(private val owner: Fragment, private val picked: (ImportedFont) -> Unit) {
+    private val picker = owner.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ctx = owner.requireContext().applicationContext
+        owner.viewLifecycleOwner.lifecycleScope.launch {
+            var result: ImportedFont? = null
+            try {
+                withContext(Dispatchers.IO) { result = ctx.readFont(uri) }
+                val draft = result
+                if (draft != null) {
+                    picked(draft)
+                    result = null
+                } else ctx.showToast("Choose a valid TTF or OTF file under 12 MB")
+            } finally {
+                result?.file?.delete()
+            }
+        }
+    }
+
+    fun open() {
+        runCatching {
+            picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-opentype", "application/octet-stream"))
+        }.onFailure { owner.requireContext().showToast("No file picker available") }
+    }
 }
 
 // Reject truncated or mislabelled files before Android can silently replace them
@@ -44,10 +103,10 @@ private fun loadFont(file: File): Typeface? {
     return if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(file).build() else Typeface.createFromFile(file)
 }
 
-internal fun Context.importFace(uri: Uri): Boolean {
-    val tmp = runCatching { File.createTempFile("incoming-font", ".tmp", filesDir) }.getOrNull() ?: return false
-    return try {
-        contentResolver.openInputStream(uri)?.use { input ->
+private fun Context.readFont(uri: Uri): ImportedFont? {
+    val tmp = runCatching { File.createTempFile("incoming-font", ".tmp", cacheDir) }.getOrNull() ?: return null
+    val font = runCatching {
+        contentResolver.openInputStream(uri)!!.use { input ->
             tmp.outputStream().use { output ->
                 val buffer = ByteArray(8192)
                 var total = 0
@@ -55,18 +114,16 @@ internal fun Context.importFace(uri: Uri): Boolean {
                     val count = input.read(buffer)
                     if (count <= 0) break
                     total += count
-                    if (total > 12 * 1024 * 1024) return false
+                    require(total <= 12 * 1024 * 1024)
                     output.write(buffer, 0, count)
                 }
             }
-        } ?: return false
-        val font = loadFont(tmp) ?: return false
-        if (!tmp.renameTo(fontFile)) return false
-        custom = font
-        true
-    } catch (_: Exception) {
-        false
-    } finally {
+        }
+        loadFont(tmp)
+    }.getOrNull()
+    if (font == null) {
         tmp.delete()
+        return null
     }
+    return ImportedFont(tmp, font)
 }

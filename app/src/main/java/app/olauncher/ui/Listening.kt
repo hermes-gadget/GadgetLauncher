@@ -2,6 +2,7 @@ package app.olauncher.ui
 
 import androidx.core.view.isNotEmpty
 import android.app.Notification
+import android.content.SharedPreferences
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
@@ -20,7 +21,6 @@ import android.view.Gravity
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.edit
 import androidx.core.view.isVisible
 import app.olauncher.R
 import app.olauncher.data.AppModel
@@ -35,6 +35,9 @@ internal fun externalAudio(type: Int) = when (type) {
     AudioDeviceInfo.TYPE_LINE_ANALOG, AudioDeviceInfo.TYPE_LINE_DIGITAL -> true
     else -> false
 }
+
+internal val SharedPreferences.audioApps: Set<String>
+    get() = getStringSet("audioApps", null) ?: setOfNotNull(getString("music", null))
 
 internal class Listening(private val home: HomeFragment, private val box: LinearLayout) : AudioDeviceCallback() {
     private val ctx = box.context
@@ -71,16 +74,6 @@ internal class Listening(private val home: HomeFragment, private val box: Linear
         if (!started) return
         connected = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { externalAudio(it.type) }
         render()
-    }
-
-    private fun selections(): Set<String> = prefs.getStringSet("audioApps", null)
-        ?: setOfNotNull(prefs.getString("music", null))
-
-    fun settings() {
-        home.chooseApps("With headphones or a speaker", home.apps, selections()) { selected ->
-            prefs.edit { putStringSet("audioApps", selected); remove("music") }
-            update()
-        }
     }
 
     // Consume only tokens from permitted personal notifications. No media library or
@@ -120,7 +113,7 @@ internal class Listening(private val home: HomeFragment, private val box: Linear
         val player = controller
         if (player != null) runCatching { addPlayer(player) }
         if (connected) {
-            val selected = selections()
+            val selected = prefs.audioApps
             for (app in home.apps.filter { it.ref in selected && it.appPackage != player?.packageName }) {
                 box.addView(TextView(ctx).apply {
                     text = ctx.getString(R.string.connected_app, app.choiceLabel())
@@ -133,7 +126,7 @@ internal class Listening(private val home: HomeFragment, private val box: Linear
             }
         }
         box.isVisible = box.isNotEmpty()
-        val shown = if (connected) selections() else emptySet()
+        val shown = if (connected) prefs.audioApps else emptySet()
         val active = player?.let { media -> home.apps.firstOrNull {
             it.appPackage == media.packageName && it.user == Process.myUserHandle()
         } }

@@ -30,13 +30,9 @@
     <string name="app_usage_message">Untuk menampilkan/menyembunyikan waktu layar di layar utama, izinkan atau tolak izin penggunaan aplikasi.
         \n\nCatatan: Tidak ada data penggunaan aplikasi yang dikumpulkan. Semua diproses di perangkat Anda.</string>
     <string name="accessibility_service_description">Izin aksesibilitas diperlukan untuk mengaktifkan gerakan ketuk dua kali untuk mengunci. Data apa pun yang diperoleh GadgetLauncher melalui layanan ini tidak akan meninggalkan perangkat Anda.</string>
-    <string name="close">Tutup</string>
     <string name="not_now">Tidak sekarang</string>
     <string name="date">Tanggal</string>
     <string name="date_only">Tanggal saja</string>
-    <string name="bottom_on">Bawah: Nyala</string>
-    <string name="bottom_off">Bawah: Mati</string>
-    <string name="please_set_olauncher_as_default_first">Silakan atur GadgetLauncher sebagai peluncur default Anda terlebih dahulu</string>
     <string name="accessibility_permission">Izin aksesibilitas</string>
     <string name="accessibility_disclosure">GadgetLauncher menggunakan Accessibility Service API hanya untuk satu fitur: Ketuk dua kali untuk mengunci. Fitur ini memungkinkan GadgetLauncher mengunci layar Anda saat Anda mengetuk dua kali layar utama.\n\nLayanan ini hanya melihat ketukan di dalam GadgetLauncher, dan hanya menggunakannya untuk mengunci layar Anda. Layanan ini tidak melihat aplikasi lain atau apa pun yang Anda ketik.\n\nTidak ada data yang dikumpulkan, disimpan, atau dibagikan. Tidak ada yang keluar dari perangkat Anda.\n\nKetuk Terima, lalu aktifkan GadgetLauncher di setelan Aksesibilitas perangkat Anda.</string>
     <string name="accept">Terima</string>
@@ -53,17 +49,11 @@
     <string name="unable_to_open_app">Tidak dapat membuka aplikasi</string>
     <string name="system_app_cannot_delete">Aplikasi sistem, tidak dapat di-uninstal</string>
     <string name="app_not_found">Aplikasi tidak ditemukan</string>
-    <string name="swipe_left_app_enabled">Aplikasi geser ke kiri diaktifkan</string>
-    <string name="swipe_right_app_enabled">Aplikasi geser ke kanan diaktifkan</string>
-    <string name="swipe_left_app_disabled">Aplikasi geser ke kiri dinonaktifkan</string>
-    <string name="swipe_right_app_disabled">Aplikasi geser ke kanan dinonaktifkan</string>
-    <string name="long_press_to_enable">Tekan lama untuk mengaktifkan</string>
     <string name="no_hidden_apps">Aplikasi tersembunyi tidak ada</string>
     <string name="hidden_apps">Aplikasi tersembunyi</string>
     <string name="adapter_show">Tampilkan</string>
     <string name="adapter_hide">Sembunyikan</string>
     <string name="screen_time">Waktu layar</string>
-    <string name="alignment_changed">Penyelarasan diubah ✅</string>
     <string name="home_screen">Layar beranda</string>
     <string name="notification_bar">Bilah pemberitahuan</string>
     <string name="private_space">Ruang pribadi</string>

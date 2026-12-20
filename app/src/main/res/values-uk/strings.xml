@@ -30,13 +30,9 @@
     <string name="app_usage_message">Щоб показати/ховати час роботи з екраном на головному екрані, будь ласка, дозвольте або забороніть дозвіл на використання програми.
         \n\nПримітка: Не збираються дані про використання програми. Все обробляється на вашому пристрої.</string>
     <string name="accessibility_service_description">Дозвіл спеціальних можливостей потрібен, щоб увімкнути жест подвійного торкання для блокування. Будь-які дані, отримані GadgetLauncher через цей сервіс, не залишать ваш пристрій.</string>
-    <string name="close">Закрити</string>
     <string name="not_now">Не зараз</string>
     <string name="date">Дата</string>
     <string name="date_only">Тільки дата</string>
-    <string name="bottom_on">Внизу: Увімк.</string>
-    <string name="bottom_off">Внизу: Вимк.</string>
-    <string name="please_set_olauncher_as_default_first">Спочатку встановіть GadgetLauncher як стандартний лаунчер.</string>
     <string name="accessibility_permission">Дозвіл спеціальних можливостей</string>
     <string name="accessibility_disclosure">GadgetLauncher використовує Accessibility Service API лише для однієї функції: «Блокування подвійним дотиком». Вона дозволяє GadgetLauncher блокувати екран, коли ви двічі торкаєтеся головного екрана.\n\nСлужба бачить лише дотики всередині GadgetLauncher і використовує їх лише для блокування екрана. Вона не стежить за іншими застосунками чи за тим, що ви вводите.\n\nЖодні дані не збираються, не зберігаються і не передаються. Ніщо не залишає ваш пристрій.\n\nТоркніться «Прийняти», а потім увімкніть GadgetLauncher у налаштуваннях спеціальних можливостей пристрою.</string>
     <string name="accept">Прийняти</string>
@@ -53,17 +49,11 @@
     <string name="unable_to_open_app">Неможливо відкрити додаток</string>
     <string name="system_app_cannot_delete">Неможливо видалити системну програму</string>
     <string name="app_not_found">Додаток не знайдено</string>
-    <string name="swipe_left_app_enabled">Додаток для свайпу вліво увімкнено</string>
-    <string name="swipe_right_app_enabled">Додаток для свайпу вправо увімкнено</string>
-    <string name="swipe_left_app_disabled">Додаток для свайпу вліво вимкнено</string>
-    <string name="swipe_right_app_disabled">Додаток для свайпу вправо вимкнено</string>
-    <string name="long_press_to_enable">Натисніть та утримуйте, щоб увімкнути</string>
     <string name="no_hidden_apps">Немає прихованих додатків</string>
     <string name="hidden_apps">Приховані додатки</string>
     <string name="adapter_show">Показати</string>
     <string name="adapter_hide">Приховати</string>
     <string name="screen_time">Час екрану</string>
-    <string name="alignment_changed">Вирівнювання змінено ✅</string>
     <string name="home_screen">Головний екран</string>
     <string name="notification_bar">Панель сповіщень</string>
     <string name="private_space">Приватний простір</string>

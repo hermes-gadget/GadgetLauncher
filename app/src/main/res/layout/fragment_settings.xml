@@ -10,7 +10,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingBottom="24dp">
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/settingsToolbar"
             android:layout_width="match_parent"
@@ -28,15 +29,18 @@
         <LinearLayout style="@style/SettingGroup">
             <TextView style="@style/SettingLink" android:id="@+id/editFavourites" android:text="@string/edit_favourites" />
             <TextView style="@style/SettingLink" android:id="@+id/homeWidgets" android:text="@string/home_widgets" />
-            <LinearLayout style="@style/SettingRow">
-                <TextView style="@style/SettingLabel" android:text="@string/date_and_clock" />
-                <TextView style="@style/SettingValue" android:id="@+id/dateTime" />
-            </LinearLayout>
+            <TextView style="@style/SettingLink" android:id="@+id/folders" android:text="@string/folders" />
+            <TextView style="@style/SettingLink" android:id="@+id/homeLayout" android:text="@string/home_layout" />
             <LinearLayout style="@style/SettingRow">
                 <TextView style="@style/SettingLabel" android:text="@string/home_layout_alignment" />
                 <TextView style="@style/SettingValue" android:id="@+id/alignment" />
             </LinearLayout>
-            <TextView style="@style/SettingLink" android:id="@+id/personalise" android:text="@string/personalise" />
+            <LinearLayout style="@style/SettingRow">
+                <TextView style="@style/SettingLabel" android:text="@string/date_and_clock" />
+                <TextView style="@style/SettingValue" android:id="@+id/dateTime" />
+            </LinearLayout>
+            <TextView style="@style/SettingLink" android:id="@+id/atAGlance" android:text="@string/at_a_glance" />
+            <TextView style="@style/SettingLink" android:id="@+id/audioApps" android:text="@string/headphones_and_speakers" />
         </LinearLayout>
         <TextView style="@style/SettingHeader" android:text="@string/appearance" />
         <LinearLayout style="@style/SettingGroup">
@@ -44,7 +48,8 @@
                 <TextView style="@style/SettingLabel" android:text="@string/accent_colour" />
                 <TextView style="@style/SettingValue" android:id="@+id/accent" />
             </LinearLayout>
-            <TextView style="@style/SettingLink" android:id="@+id/fonts" android:text="@string/fonts_and_icons" />
+            <TextView style="@style/SettingLink" android:id="@+id/fonts" android:text="@string/text_and_icons" />
+            <TextView style="@style/SettingLink" android:id="@+id/themes" android:text="@string/theme_library" />
             <LinearLayout style="@style/SettingRow">
                 <TextView style="@style/SettingLabel" android:text="@string/wallpaper" />
                 <TextView style="@style/SettingValue" android:id="@+id/chooseWallpaper" />
@@ -53,71 +58,46 @@
                 <TextView style="@style/SettingLabel" android:text="@string/theme_mode" />
                 <TextView style="@style/SettingValue" android:id="@+id/appThemeText" />
             </LinearLayout>
-            <LinearLayout style="@style/SettingRow">
-                <TextView style="@style/SettingLabel" android:text="@string/notification_bar" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/statusBar"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:saveEnabled="false" />
-            </LinearLayout>
-            <LinearLayout style="@style/SettingRow">
-                <TextView style="@style/SettingLabel" android:text="@string/bold_font" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/boldFont"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:saveEnabled="false" />
-            </LinearLayout>
-            <LinearLayout style="@style/SettingRow">
-                <TextView style="@style/SettingLabel" android:text="@string/text_size" />
-                <TextView style="@style/SettingValue" android:id="@+id/textSizeValue" />
-            </LinearLayout>
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/statusBar"
+                style="@style/SettingSwitch"
+                android:text="@string/notification_bar" />
         </LinearLayout>
         <TextView style="@style/SettingHeader" android:text="@string/search_section" />
         <LinearLayout style="@style/SettingGroup">
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/dimSearch"
+                style="@style/SettingSwitch"
+                android:text="@string/dim_search" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/autoShowKeyboard"
+                style="@style/SettingSwitch"
+                android:text="@string/auto_show_keyboard" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/openSingleMatch"
+                style="@style/SettingSwitch"
+                android:text="@string/open_single_match" />
             <LinearLayout style="@style/SettingRow">
-                <TextView style="@style/SettingLabel" android:text="@string/dim_search" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/dimSearch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:saveEnabled="false" />
-            </LinearLayout>
-            <LinearLayout style="@style/SettingRow">
-                <TextView style="@style/SettingLabel" android:text="@string/auto_show_keyboard" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/autoShowKeyboard"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:saveEnabled="false" />
-            </LinearLayout>
-            <LinearLayout style="@style/SettingRow">
-                <TextView style="@style/SettingLabel" android:text="@string/open_single_match" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/openSingleMatch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:saveEnabled="false" />
+                <TextView style="@style/SettingLabel" android:text="@string/list_alignment" />
+                <TextView style="@style/SettingValue" android:id="@+id/listAlignment" />
             </LinearLayout>
             <TextView style="@style/SettingLink" android:id="@+id/hiddenApps" android:text="@string/hidden_apps" />
-            <LinearLayout style="@style/SettingRow" android:id="@+id/privateSpaceRow" android:visibility="gone">
-                <TextView style="@style/SettingLabel" android:text="@string/private_space_in_drawer" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/displayPrivateSpace"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:saveEnabled="false" />
-            </LinearLayout>
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/displayPrivateSpace"
+                style="@style/SettingSwitch"
+                android:text="@string/private_space_in_drawer"
+                android:visibility="gone" />
         </LinearLayout>
         <TextView style="@style/SettingHeader" android:text="@string/gestures" />
         <LinearLayout style="@style/SettingGroup">
+            <LinearLayout style="@style/SettingRow">
+                <TextView style="@style/SettingLabel" android:text="@string/button_tap" />
+                <TextView style="@style/SettingValue" android:id="@+id/buttonTap" />
+            </LinearLayout>
+            <LinearLayout style="@style/SettingRow">
+                <TextView style="@style/SettingLabel" android:text="@string/button_swipe" />
+                <TextView style="@style/SettingValue" android:id="@+id/buttonSwipe" />
+            </LinearLayout>
             <LinearLayout style="@style/SettingRow">
                 <TextView style="@style/SettingLabel" android:text="@string/swipe_left_app" />
                 <TextView style="@style/SettingValue" android:id="@+id/swipeLeftApp" />
@@ -126,29 +106,24 @@
                 <TextView style="@style/SettingLabel" android:text="@string/swipe_right_app" />
                 <TextView style="@style/SettingValue" android:id="@+id/swipeRightApp" />
             </LinearLayout>
-            <LinearLayout style="@style/SettingRow">
-                <TextView style="@style/SettingLabel" android:text="@string/double_tap_to_lock_screen" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/toggleLock"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:saveEnabled="false" />
-            </LinearLayout>
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/toggleLock"
+                style="@style/SettingSwitch"
+                android:text="@string/double_tap_to_lock_screen" />
         </LinearLayout>
-        <TextView style="@style/SettingHeader" android:text="@string/about_privacy" />
+        <TextView style="@style/SettingHeader" android:text="@string/focus" />
         <LinearLayout style="@style/SettingGroup">
-            <LinearLayout style="@style/SettingRow" android:id="@+id/screenTimeLayout">
-                <TextView style="@style/SettingLabel" android:text="@string/screen_time" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/screenTimeOnOff"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:saveEnabled="false" />
-            </LinearLayout>
-            <TextView style="@style/SettingLink" android:id="@+id/appInfo" android:text="@string/launcher_info" />
+            <TextView style="@style/SettingLink" android:id="@+id/timeReminders" android:text="@string/time_reminders" />
+            <TextView style="@style/SettingLink" android:id="@+id/pauseApps" android:text="@string/pause_before_opening" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/screenTimeOnOff"
+                style="@style/SettingSwitch"
+                android:text="@string/screen_time" />
+        </LinearLayout>
+        <TextView style="@style/SettingHeader" android:text="@string/about" />
+        <LinearLayout style="@style/SettingGroup">
             <TextView style="@style/SettingLink" android:id="@+id/privacy" android:text="@string/about_privacy" />
+            <TextView style="@style/SettingLink" android:id="@+id/appInfo" android:text="@string/launcher_info" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

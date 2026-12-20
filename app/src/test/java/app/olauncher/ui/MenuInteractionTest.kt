@@ -18,8 +18,10 @@ import android.view.animation.AnimationUtils
 import android.view.animation.Transformation
 import android.widget.EditText
 import android.widget.TextView
+import androidx.core.os.bundleOf
 import androidx.core.view.descendants
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.findNavController
 import androidx.recyclerview.widget.RecyclerView
@@ -233,6 +235,103 @@ class MenuInteractionTest {
         controller.pause().stop().destroy()
     }
 
+    @Test fun holdingTheQuickButtonOpensSettingsAndEditsBothActionsInPlace() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        main.idle()
+        val folder = AppModel.Folder("work", "Work")
+        ctx.personal.edit().putStringSet("folderIds", setOf(folder.id))
+            .putString("name:${folder.id}", folder.appLabel).putString("up", folder.ref).apply()
+        activity.findViewById<View>(R.id.quick).performLongClick()
+        main.idle()
+        val settings = activity.findViewById<ViewGroup>(R.id.scrollView)
+        assertNotNull(settings)
+        assertTrue(activity.overlays.none { it.isShowing })
+        val tap = settings.findViewById<TextView>(R.id.buttonTap)
+        val swipe = settings.findViewById<TextView>(R.id.buttonSwipe)
+        assertEquals("Search apps", tap.text.toString())
+        assertEquals("Work", swipe.text.toString())
+        settings.scrollTo(0, settings.height)
+        val y = settings.scrollY
+        assertTrue(y > 0)
+        (tap.parent as View).performClick()
+        activity.tap("All apps")
+        assertEquals("drawer", ctx.personal.getString("tap", null))
+        assertEquals("All apps", tap.text.toString())
+        swipe.performClick()
+        activity.tap("Search apps")
+        assertEquals("search", ctx.personal.getString("up", null))
+        assertEquals("Search apps", swipe.text.toString())
+        assertSame(settings, activity.findViewById<View>(R.id.scrollView))
+        assertEquals(y, settings.scrollY)
+        activity.onBackPressedDispatcher.onBackPressed()
+        main.idle()
+        val button = activity.findViewById<View>(R.id.quick)
+        assertEquals("All apps. Hold for launcher settings", button.contentDescription.toString())
+        button.performClick()
+        main.idle()
+        assertTrue(activity.findViewById<View>(R.id.liveDrawer).isVisible)
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun homeEditorsReturnDirectlyToTheSamePositionInSettings() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        main.idle()
+        activity.findViewById<View>(R.id.homeSettings).performClick()
+        main.idle()
+        val scroll = activity.findViewById<ViewGroup>(R.id.scrollView)
+        scroll.scrollTo(0, ctx.px(172))
+        val y = scroll.scrollY
+        assertTrue(y > 0)
+        for ((id, title) in listOf(
+            R.id.homeLayout to "Home layout", R.id.folders to "Folders",
+            R.id.atAGlance to "At a glance",
+            R.id.homeWidgets to "Home widgets", R.id.audioApps to "With headphones or a speaker",
+            R.id.timeReminders to "Time reminders", R.id.pauseApps to "Pause for three seconds"
+        )) {
+            activity.findViewById<View>(id).performClick()
+            main.idle()
+            val menu = activity.menu()
+            assertTrue(title, menu.labels().any { it.text.toString() == title })
+            menu.cancel()
+            main.idle()
+            assertTrue(title, activity.overlays.none { it.isShowing })
+            assertEquals(title, y, activity.findViewById<View>(R.id.scrollView).scrollY)
+        }
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun aHomePreviewWaitsForTheSlideToFinishAndCanBeCancelledBeforeResume() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        main.idle()
+        val nav = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment)!!
+        val manager = nav.childFragmentManager
+        val home = manager.fragments.filterIsInstance<HomeFragment>().single()
+        fun queuePreview() {
+            // During a pop animation the incoming fragment has started but cannot show a sheet yet.
+            manager.beginTransaction().setMaxLifecycle(home, Lifecycle.State.STARTED).commitNow()
+            manager.setFragmentResult(HOME_EDITOR, bundleOf("target" to R.id.homeLayout))
+            main.idle()
+            assertTrue(activity.overlays.none { it.isShowing })
+        }
+        fun finishSlide() {
+            manager.beginTransaction().setMaxLifecycle(home, Lifecycle.State.RESUMED).commitNow()
+            main.idle()
+        }
+        queuePreview()
+        finishSlide()
+        assertTrue(activity.menu().labels().any { it.text.toString() == "Home layout" })
+        activity.menu().dismiss()
+        main.idle()
+        queuePreview()
+        activity.onBackPressedDispatcher.onBackPressed()
+        finishSlide()
+        assertTrue(activity.overlays.none { it.isShowing })
+        controller.pause().stop().destroy()
+    }
+
     @Test fun settingsAndAppPickersSlideTogetherAndReverseOnBack() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
         val graph = controller.get().findNavController(R.id.nav_host_fragment).graph
@@ -293,7 +392,8 @@ class MenuInteractionTest {
         main.idle()
         activity.findViewById<View>(R.id.quick).performLongClick()
         main.idle()
-        activity.tap("Home widgets")
+        activity.findViewById<View>(R.id.homeWidgets).performClick()
+        main.idle()
         activity.tap("Above favourites")
         val current = activity.menu()
         current.cancel()

@@ -30,13 +30,9 @@
     <string name="app_usage_message">Pour afficher/masquer le temps d\'écran sur l\'écran d\'accueil, autorisez ou refusez l\'autorisation d\'utilisation de l\'application.
         \n\nRemarque : Aucune donnée d\'utilisation de l\'application n\'est collectée. Tout est traité sur votre appareil.</string>
     <string name="accessibility_service_description">L\'autorisation d\'accessibilité est requise pour activer le geste Double appui pour verrouiller. Les données obtenues par GadgetLauncher via ce service ne quitteront pas votre appareil.</string>
-    <string name="close">Fermer</string>
     <string name="not_now">Plus tard</string>
     <string name="date">Date</string>
     <string name="date_only">Date uniquement</string>
-    <string name="bottom_on">Bas : Activé</string>
-    <string name="bottom_off">Bas : Désactivé</string>
-    <string name="please_set_olauncher_as_default_first">Veuillez d\'abord définir GadgetLauncher comme lanceur par défaut.</string>
     <string name="accessibility_permission">Autorisation d\'accessibilité</string>
     <string name="accessibility_disclosure">GadgetLauncher utilise l\'API Accessibility Service pour une seule fonctionnalité : Appuyer deux fois pour verrouiller. Elle permet à GadgetLauncher de verrouiller votre écran lorsque vous appuyez deux fois sur l\'écran d\'accueil.\n\nLe service voit uniquement les appuis effectués dans GadgetLauncher et ne s\'en sert que pour verrouiller votre écran. Il ne regarde ni les autres applications ni ce que vous saisissez.\n\nAucune donnée n\'est collectée, stockée ou partagée. Rien ne quitte votre appareil.\n\nAppuyez sur Accepter, puis activez GadgetLauncher dans les paramètres d\'Accessibilité de votre appareil.</string>
     <string name="accept">Accepter</string>
@@ -53,17 +49,11 @@
     <string name="unable_to_open_app">Impossible d\'ouvrir l\'application</string>
     <string name="system_app_cannot_delete">Application système, impossible de désinstaller</string>
     <string name="app_not_found">Application introuvable</string>
-    <string name="swipe_left_app_enabled">Balayage vers la gauche activé</string>
-    <string name="swipe_right_app_enabled">Balayage vers la droite activée</string>
-    <string name="swipe_left_app_disabled">Balayage vers la gauche désactivé</string>
-    <string name="swipe_right_app_disabled">Balayage vers la droite désactivé</string>
-    <string name="long_press_to_enable">Appuyez longuement pour activer.</string>
     <string name="no_hidden_apps">Aucune application cachée</string>
     <string name="hidden_apps">Applications cachées</string>
     <string name="adapter_show">Afficher</string>
     <string name="adapter_hide">Masquer</string>
     <string name="screen_time">Temps d\'écran</string>
-    <string name="alignment_changed">Alignement changé ✅</string>
     <string name="home_screen">Écran d\'accueil</string>
     <string name="notification_bar">Barre de notifications</string>
     <string name="private_space">Espace privé</string>

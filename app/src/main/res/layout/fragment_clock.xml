@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="vertical" android:background="?attr/colorSurface"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout style="@style/EditorBar">
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/clockToolbar" style="@style/EditorToolbar" app:title="@string/date_and_clock" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/saveClock" style="@style/EditorAction" android:text="@string/save_settings" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/clockPreview" style="@style/SettingGroup"
+        android:gravity="center" android:padding="16dp" android:layout_marginBottom="4dp">
+        <TextClock android:id="@+id/previewTime"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:gravity="center" android:textColor="?attr/colorOnSurface" />
+        <TextView android:id="@+id/previewDate" style="@style/TextAppearance.Material3.BodyLarge"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/clockHidden" style="@style/EditorNote" android:gravity="center"
+            android:visibility="gone" />
+    </LinearLayout>
+    <ScrollView android:id="@+id/clockScroll"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scrollbars="none" android:clipToPadding="false" android:paddingBottom="24dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <LinearLayout style="@style/SettingGroup">
+                <LinearLayout style="@style/SettingRow">
+                    <TextView style="@style/SettingLabel" android:text="@string/display_mode" />
+                    <TextView style="@style/SettingValue" android:id="@+id/clockMode" />
+                </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/batteryPercentage" style="@style/SettingSwitch"
+                    android:text="@string/battery_percentage" />
+            </LinearLayout>
+            <TextView android:id="@+id/automaticHelp" style="@style/EditorNote"
+                android:text="@string/automatic_clock_help" />
+            <LinearLayout android:id="@+id/clockOptions"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SettingHeader" android:text="@string/clock_layout" />
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/clockLayouts"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:paddingTop="6dp" android:paddingStart="28dp" android:paddingEnd="16dp"
+                    app:selectionRequired="true" app:singleSelection="true"
+                    app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="0dp" />
+                <LinearLayout style="@style/SettingGroup">
+                    <LinearLayout style="@style/SettingRow">
+                        <TextView style="@style/SettingLabel" android:text="@string/clock_font" />
+                        <TextView style="@style/SettingValue" android:id="@+id/clockFont" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/importClockFont" style="@style/SettingLink"
+                        android:text="@string/import_font" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

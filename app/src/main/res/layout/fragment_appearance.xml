@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:background="?attr/colorSurface" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout style="@style/EditorBar">
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/appearanceToolbar" style="@style/EditorToolbar" app:title="@string/text_and_icons" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/labelPreview" style="@style/SettingGroup"
+        android:paddingStart="16dp" android:paddingEnd="16dp"
+        android:layout_marginBottom="8dp" android:importantForAccessibility="noHideDescendants">
+        <TextView android:id="@+id/firstLabel" style="@style/PreviewLabel" />
+        <TextView android:id="@+id/secondLabel" style="@style/PreviewLabel" />
+    </LinearLayout>
+    <ScrollView android:id="@+id/appearanceScroll"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scrollbars="none" android:clipToPadding="false" android:paddingBottom="24dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/SettingHeader" android:text="@string/label_title" />
+            <LinearLayout style="@style/SettingGroup">
+                <LinearLayout style="@style/SettingRow">
+                    <TextView style="@style/SettingLabel" android:text="@string/label_font" />
+                    <TextView style="@style/SettingValue" android:id="@+id/labelFont" />
+                </LinearLayout>
+                <TextView android:id="@+id/importLabelFont" style="@style/SettingLink"
+                    android:text="@string/import_font" />
+                <include android:id="@+id/labelSize" layout="@layout/setting_slider" />
+                <include android:id="@+id/rowSpacing" layout="@layout/setting_slider" />
+            </LinearLayout>
+            <TextView style="@style/SettingHeader" android:text="@string/icons_title" />
+            <LinearLayout style="@style/SettingGroup">
+                <LinearLayout style="@style/SettingRow">
+                    <TextView style="@style/SettingLabel" android:text="@string/icon_style" />
+                    <TextView style="@style/SettingValue" android:id="@+id/iconStyle" />
+                </LinearLayout>
+                <include android:id="@+id/iconSize" layout="@layout/setting_slider" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/fillIconGaps" style="@style/SettingSwitch" android:text="@string/icon_gaps" />
+                <TextView android:id="@+id/iconAssistant" style="@style/SettingLink"
+                    android:text="@string/icon_assistant" />
+            </LinearLayout>
+            <TextView style="@style/SettingHeader" android:text="@string/launcher_text" />
+            <LinearLayout style="@style/SettingGroup">
+                <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/boldFont"
+                    style="@style/SettingSwitch" android:text="@string/bold_font" />
+                <LinearLayout style="@style/SettingRow">
+                    <TextView style="@style/SettingLabel" android:text="@string/text_size" />
+                    <TextView style="@style/SettingValue" android:id="@+id/textSizeValue" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView style="@style/EditorNote" android:text="@string/scale_help" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

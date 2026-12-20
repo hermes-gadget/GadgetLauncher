@@ -10,7 +10,7 @@ import android.os.Bundle
 import android.os.Process
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
-import androidx.appcompat.app.AlertDialog
+import app.olauncher.ui.HomeDialog
 import androidx.appcompat.app.AppCompatActivity
 import app.olauncher.R
 import app.olauncher.data.Prefs
@@ -75,7 +75,7 @@ class PinItemActivity : AppCompatActivity() {
     }
 
     private fun confirm(title: String, action: () -> Unit) {
-        AlertDialog.Builder(this).setTitle(title)
+        HomeDialog(this).setTitle(title)
             .setPositiveButton("Add") { _, _ -> action() }
             .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
             .setOnCancelListener { finish() }.show()

@@ -142,7 +142,9 @@ class LauncherTest {
             view.descendants.filterIsInstance<TextView>().first { it.text.toString() == label }.performClick()
             main.idle()
         }
-        click("Edit favourites")
+        main.idle()
+        activity.findViewById<View>(R.id.editFavourites).performClick()
+        main.idle()
         val editor = ShadowDialog.getLatestDialog()
         click(activity.getString(R.string.new_folder))
         val prompt = ShadowDialog.getLatestDialog() as AlertDialog
@@ -288,8 +290,8 @@ class LauncherTest {
             val view = ShadowDialog.getLatestDialog().window!!.decorView as android.view.ViewGroup
             return view.descendants.filterIsInstance<TextView>().first { it.text.startsWith(label) }
         }
-        row("Focus and time reminders").performClick()
-        row("Time reminders").performClick()
+        main.idle()
+        controller.get().findViewById<View>(R.id.timeReminders).performClick()
         row("Remind after").performClick()
         main.idle()
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog

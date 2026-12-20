@@ -14,9 +14,9 @@ import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.scheduleBreaks
 import app.olauncher.helper.showToast
 
-internal class BreakSettings(private val home: HomeFragment) {
-    private val ctx get() = home.requireContext()
-    private val permission = home.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+internal class BreakSettings(private val owner: SettingsFragment) {
+    private val ctx get() = owner.requireContext()
+    private val permission = owner.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) show() else ctx.showToast("Reminder notifications remain off")
     }
 
@@ -27,7 +27,7 @@ internal class BreakSettings(private val home: HomeFragment) {
             intent.data = null
             intent.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
         }
-        runCatching { home.startActivity(intent) }
+        runCatching { owner.startActivity(intent) }
     }
 
     fun show() {
@@ -46,7 +46,7 @@ internal class BreakSettings(private val home: HomeFragment) {
                     }.show()
             }
             if (!ctx.appUsagePermissionGranted()) row("Allow usage access") {
-                runCatching { home.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                runCatching { owner.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
                     .onFailure { ctx.showToast("Usage access unavailable") }
             }
             if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) row("Allow reminder notifications") {
@@ -61,10 +61,10 @@ internal class BreakSettings(private val home: HomeFragment) {
     }
 
     private fun selectApps() {
-        val apps = home.apps.filterIsInstance<AppModel.App>()
+        val apps = owner.apps.filterIsInstance<AppModel.App>()
             .filter { it.user == Process.myUserHandle() }.distinctBy { it.appPackage }
         val packages = ctx.personal.getStringSet("reminders", emptySet()).orEmpty()
-        home.chooseApps("Remind me in", apps, packages, { it.appPackage }) { selected ->
+        owner.chooseApps("Remind me in", apps, packages, { it.appPackage }) { selected ->
             ctx.personal.edit { putStringSet("reminders", selected) }
             ctx.scheduleBreaks()
             show()

@@ -30,13 +30,9 @@
     <string name="app_usage_message">Para mostrar/ocultar el tiempo de pantalla en la pantalla de inicio, permita o deniegue el permiso de uso de la aplicación.
         \n\nNota: No se recopilan datos de uso de la aplicación. Todo se procesa en su dispositivo.</string>
     <string name="accessibility_service_description">El permiso de accesibilidad es necesario para habilitar el gesto de doble toque para bloquear. Ningún dato obtenido por GadgetLauncher a través de este servicio saldrá de su dispositivo.</string>
-    <string name="close">Cerrar</string>
     <string name="not_now">Ahora no</string>
     <string name="date">Fecha</string>
     <string name="date_only">Sólo fecha</string>
-    <string name="bottom_on">Abajo: Sí</string>
-    <string name="bottom_off">Abajo: No</string>
-    <string name="please_set_olauncher_as_default_first">Por favor, primero configure GadgetLauncher como su lanzador principal</string>
     <string name="accessibility_permission">Permiso de accesibilidad</string>
     <string name="accessibility_disclosure">GadgetLauncher usa la Accessibility Service API solo para una función: Tocar dos veces para bloquear. Permite que GadgetLauncher bloquee su pantalla cuando toca dos veces la pantalla de inicio.\n\nEl servicio solo ve los toques dentro de GadgetLauncher y solo los usa para bloquear su pantalla. No mira otras aplicaciones ni nada de lo que escribe.\n\nNo se recopila, almacena ni comparte ningún dato. Nada sale de su dispositivo.\n\nToque Aceptar y, luego, active GadgetLauncher en la configuración de Accesibilidad de su dispositivo.</string>
     <string name="accept">Aceptar</string>
@@ -53,17 +49,11 @@
     <string name="unable_to_open_app">No se puede abrir la aplicación</string>
     <string name="system_app_cannot_delete">Aplicación del sistema, no se puede desinstalar</string>
     <string name="app_not_found">Aplicación no encontrada</string>
-    <string name="swipe_left_app_enabled">Deslizar a la izquierda - Activado</string>
-    <string name="swipe_right_app_enabled">Deslizar a la derecha - Activado</string>
-    <string name="swipe_left_app_disabled">Deslizar a la izquierda - Desactivado</string>
-    <string name="swipe_right_app_disabled">Deslizar a la derecha - Desactivado</string>
-    <string name="long_press_to_enable">Mantenga presionado para habilitar</string>
     <string name="no_hidden_apps">Sin aplicaciones ocultas</string>
     <string name="hidden_apps">Aplicaciones ocultas</string>
     <string name="adapter_show">Mostrar</string>
     <string name="adapter_hide">Ocultar</string>
     <string name="screen_time">Tiempo de pantalla</string>
-    <string name="alignment_changed">Alineación cambiada ✅</string>
     <string name="home_screen">Pantalla de inicio</string>
     <string name="notification_bar">Barra de notificaciones</string>
     <string name="private_space">Espacio privado</string>

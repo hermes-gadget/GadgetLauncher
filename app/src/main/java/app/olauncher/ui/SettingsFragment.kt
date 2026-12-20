@@ -13,43 +13,34 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
-import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import app.olauncher.BuildConfig
-import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
-import app.olauncher.data.Prefs
-import app.olauncher.databinding.DialogNotWorkingBinding
-import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.appUsagePermissionGranted
-import app.olauncher.helper.createDialog
-import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideStatusBar
 import app.olauncher.helper.isAccessServiceEnabled
-import app.olauncher.helper.isTablet
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
-import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
 import app.olauncher.helper.showLauncherSelector
 import app.olauncher.listener.DeviceAdmin
+import com.google.android.material.materialswitch.MaterialSwitch
 
-class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
+internal const val HOME_EDITOR = "homeEditor"
 
-    private lateinit var prefs: Prefs
-    private lateinit var viewModel: MainViewModel
+class SettingsFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickListener {
+
     private lateinit var deviceManager: DevicePolicyManager
     private lateinit var componentName: ComponentName
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
-    private var dialog: OlDialog? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
@@ -58,10 +49,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        prefs = Prefs(requireContext())
-        viewModel = activity?.run {
-            ViewModelProvider(this)[MainViewModel::class.java]
-        } ?: throw Exception("Invalid Activity")
         viewModel.isOlauncherDefault()
 
         deviceManager = requireContext().getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
@@ -69,6 +56,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         checkAdminPermission()
 
         val ctx = requireContext()
+        binding.settingsToolbar.fitTitle()
         binding.settingsToolbar.setNavigationOnClickListener { findNavController().popBackStack() }
         if (savedInstanceState == null) {
             val scroll = arguments?.getInt("settingsScroll") ?: 0
@@ -77,10 +65,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
             val bars = insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.systemBars()
                 or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
-            root.setPadding(bars.left, bars.top, bars.right, bars.bottom + ctx.px(24))
+            root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        binding.chooseWallpaper.setText(R.string.pick_wallpaper)
         binding.dimSearch.isChecked = ctx.personal.getBoolean("dimSearch", false)
         binding.dimSearch.setOnCheckedChangeListener { _, value ->
             ctx.personal.edit { putBoolean("dimSearch", value) }
@@ -91,8 +78,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateScreenTimeOnOff()
         populateLockSettings()
         populateAppThemeText()
-        populateTextSize()
-        populateBoldFont()
         populateAlignment()
         populateStatusBar()
         populateDateTime()
@@ -110,13 +95,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 val enabled = ctx.personal.getBoolean("screenTime", false) && ctx.appUsagePermissionGranted()
                 ctx.personal.edit { putBoolean("screenTime", !enabled) }
                 if (!enabled && !ctx.appUsagePermissionGranted()) {
-                    showDialog(ctx.createDialog(
-                        title = R.string.screen_time, message = R.string.app_usage_message, action = R.string.permission,
-                        onAction = {
+                    HomeDialog(ctx).setTitle(R.string.screen_time).setMessage(R.string.app_usage_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.permission) { _, _ ->
                             runCatching { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
                                 .onFailure { ctx.showToast("Usage access unavailable") }
-                        }
-                    ))
+                        }.show()
                 }
                 populateScreenTimeOnOff()
             }
@@ -128,25 +112,63 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 prefs.openSingleMatch = !prefs.openSingleMatch
                 populateKeyboardText()
             }
-            R.id.chooseWallpaper -> wallpaper.choose()
+            R.id.chooseWallpaper -> findNavController().navigate(R.id.editWallpaper)
             R.id.alignment -> showAlignmentMenu()
             R.id.statusBar -> toggleStatusBar()
-            R.id.dateTime -> showDateTimeMenu()
+            R.id.dateTime -> findNavController().navigate(R.id.editClock)
             R.id.appThemeText -> showAppThemeMenu()
-            R.id.textSizeValue -> showTextSizeDialog()
-            R.id.boldFont -> toggleBoldFont()
-
-            R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
-            R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
-
-            R.id.personalise, R.id.fonts, R.id.editFavourites, R.id.homeWidgets -> {
-                parentFragmentManager.setFragmentResult("personalise", bundleOf(
-                    "target" to view.id, "settingsScroll" to binding.root.scrollY
-                ))
-                findNavController().popBackStack()
-            }
+            R.id.swipeLeftApp -> editSwipe(left = true)
+            R.id.swipeRightApp -> editSwipe(left = false)
             R.id.privacy -> about()
         }
+    }
+
+    private fun chooseAudioApps() {
+        chooseApps("With headphones or a speaker", apps, personal.audioApps) { selected ->
+            personal.edit {
+                putStringSet("audioApps", selected)
+                remove("music")
+            }
+        }
+    }
+
+    private fun choosePausedApps() {
+        val choices = apps.filterIsInstance<AppModel.App>().distinctBy { it.user to it.appPackage }
+        val paused = personal.getStringSet("pause", emptySet()).orEmpty()
+        chooseApps("Pause for three seconds", choices, paused, { "${it.profileKey}|${it.appPackage}" }) {
+            personal.edit { putStringSet("pause", it) }
+        }
+    }
+
+    private fun actionName(key: String, default: String): String {
+        return when (val ref = personal.getString(key, default)) {
+            "none" -> getString(R.string.gesture_none)
+            "search" -> getString(R.string.search_apps)
+            "drawer" -> getString(R.string.all_applications)
+            "widgets" -> getString(R.string.widget_stack)
+            else -> folderEditor.all.find { it.ref == ref }?.appLabel
+                ?: apps.find { it.ref == ref }?.choiceLabel() ?: getString(R.string.app_not_found)
+        }
+    }
+
+    private fun chooseAction(key: String, title: Int) {
+        fun assign(value: String) {
+            personal.edit { putString(key, value) }
+            populateSwipeApps()
+        }
+        Actions(requireContext(), getString(title)).apply {
+            row(getString(R.string.gesture_none)) { assign("none") }
+            row(getString(R.string.search_apps)) { assign("search") }
+            row(getString(R.string.all_applications)) { assign("drawer") }
+            row("App or shortcut") {
+                chooseApp("Choose an app or shortcut", apps) { assign(it.ref) }
+            }
+            row("Folder") { folderEditor.pick { assign(it.ref) } }
+            row(getString(R.string.widget_stack)) {
+                assign("widgets")
+                widgets.manage("button:$key")
+            }
+        }.show()
     }
 
     private fun about() {
@@ -156,21 +178,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             note("Calendar access shows upcoming events. Notification access enables previews, replies and media controls. Notification content is kept in memory only. Android widgets are supplied by the apps you choose.")
             note("Usage access powers screen time and optional reminders. Alerts require permission to send notifications. Double-tap lock uses Android accessibility or device administrator access.")
             note("Weather sends your place search and selected coordinates to Open-Meteo. Opening or refreshing an online theme catalogue contacts the address you provide. Shared themes contain appearance settings only.")
-            row("Android app info") { openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID) }
             row("Original Olauncher source") { requireContext().openUrl(Constants.URL_OLAUNCHER_GITHUB) }
         }.show()
     }
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.alignment -> {
-                prefs.appLabelAlignment = prefs.homeAlignment
-                findNavController().navigate(R.id.action_settingsFragment_to_appListFragment)
-                requireContext().showToast(getString(R.string.alignment_changed))
-            }
-
-            R.id.swipeLeftApp -> toggleSwipeLeft()
-            R.id.swipeRightApp -> toggleSwipeRight()
             R.id.toggleLock -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 // Turning the service off needs no disclosure, turning it on does
                 if (isAccessServiceEnabled(requireContext()))
@@ -183,12 +196,31 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun initClickListeners() {
-        binding.editFavourites.setOnClickListener(this)
-        binding.homeWidgets.setOnClickListener(this)
-        binding.fonts.setOnClickListener(this)
+        // These editors need a live Home surface for previews and folder actions.
+        for (control in listOf(binding.homeWidgets, binding.homeLayout, binding.atAGlance, binding.folders)) {
+            control.setOnClickListener {
+                parentFragmentManager.setFragmentResult(HOME_EDITOR, bundleOf(
+                    "target" to it.id, "settingsScroll" to binding.root.scrollY
+                ))
+                findNavController().popBackStack()
+            }
+        }
+        binding.fonts.setOnClickListener { findNavController().navigate(R.id.editAppearance) }
+        binding.themes.setOnClickListener { gallery.show() }
+        binding.listAlignment.setOnClickListener {
+            select(R.string.list_alignment, alignmentOptions(), prefs.appLabelAlignment) {
+                prefs.appLabelAlignment = it
+                populateAlignment()
+            }
+        }
+        binding.editFavourites.setOnClickListener { FavouriteEditor(this).show() }
+        binding.audioApps.setOnClickListener { chooseAudioApps() }
+        binding.timeReminders.setOnClickListener { breaks.show() }
+        binding.pauseApps.setOnClickListener { choosePausedApps() }
+        binding.buttonTap.setOnClickListener { chooseAction("tap", R.string.button_tap) }
+        binding.buttonSwipe.setOnClickListener { chooseAction("up", R.string.button_swipe) }
         binding.appInfo.setOnClickListener(this)
         binding.setLauncher.setOnClickListener(this)
-        binding.personalise.setOnClickListener(this)
         binding.hiddenApps.setOnClickListener(this)
         binding.displayPrivateSpace.setOnClickListener {
             prefs.showPrivateSpace = !prefs.showPrivateSpace
@@ -207,41 +239,32 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.swipeLeftApp.setOnClickListener(this)
         binding.swipeRightApp.setOnClickListener(this)
         binding.appThemeText.setOnClickListener(this)
-        binding.textSizeValue.setOnClickListener(this)
-        binding.boldFont.setOnClickListener(this)
 
         binding.privacy.setOnClickListener(this)
-        for (control in listOf(binding.dimSearch, binding.accent, binding.displayPrivateSpace, binding.autoShowKeyboard, binding.openSingleMatch, binding.dateTime,
-            binding.alignment, binding.screenTimeOnOff, binding.chooseWallpaper, binding.statusBar,
-            binding.appThemeText, binding.textSizeValue, binding.boldFont, binding.swipeLeftApp,
-            binding.swipeRightApp, binding.toggleLock)) {
+        for (control in listOf(binding.accent, binding.dateTime, binding.alignment, binding.chooseWallpaper,
+            binding.appThemeText, binding.listAlignment, binding.swipeLeftApp, binding.swipeRightApp,
+            binding.buttonTap, binding.buttonSwipe)) {
             val row = control.parent as ViewGroup
             val label = row.getChildAt(0) as android.widget.TextView
             label.labelFor = control.id
             row.setOnClickListener { control.performClick() }
         }
 
-        binding.alignment.setOnLongClickListener(this)
-        binding.swipeLeftApp.setOnLongClickListener(this)
-        binding.swipeRightApp.setOnLongClickListener(this)
         binding.toggleLock.setOnLongClickListener(this)
     }
 
-    private val wallpaper = PersonalWallpaper(this)
+    private val gallery = ThemeGallery(this) { populateAccent() }
+    private val breaks = BreakSettings(this)
 
     private fun initObservers() {
         viewModel.isOlauncherDefault.observe(viewLifecycleOwner) {
             binding.setLauncher.setText(if (it) R.string.change_default_launcher else R.string.set_as_default_launcher)
         }
         viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) { available ->
-            binding.privateSpaceRow.visibility = if (available) View.VISIBLE else View.GONE
+            binding.displayPrivateSpace.visibility = if (available) View.VISIBLE else View.GONE
             binding.displayPrivateSpace.isChecked = prefs.showPrivateSpace
         }
-        viewModel.homeAppAlignment.observe(viewLifecycleOwner) {
-            populateAlignment()
-        }
         viewModel.visibleApps.observe(viewLifecycleOwner) { populateSwipeApps() }
-        viewModel.updateSwipeApps.observe(viewLifecycleOwner) { populateSwipeApps() }
     }
 
     private fun populateAccent() {
@@ -253,15 +276,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             compoundDrawablePadding = ctx.px(8)
             setCompoundDrawablesRelative(sample, null, null, null)
         }
+        binding.chooseWallpaper.text = getString(R.string.tint_summary, personal.wallpaperTint)
         binding.setLauncher.setTextColor(ctx.highlight)
         for (toggle in listOf(binding.dimSearch, binding.autoShowKeyboard, binding.openSingleMatch,
-            binding.displayPrivateSpace, binding.screenTimeOnOff, binding.toggleLock, binding.statusBar, binding.boldFont)) {
-            val checked = intArrayOf(android.R.attr.state_checked)
-            val states = arrayOf(checked, intArrayOf())
-            toggle.trackTintList = android.content.res.ColorStateList(states,
-                intArrayOf(ctx.highlight, ctx.getColorFromAttr(com.google.android.material.R.attr.colorSurfaceVariant)))
-            toggle.thumbTintList = android.content.res.ColorStateList(states,
-                intArrayOf(ctx.getColor(R.color.settings_surface), ctx.getColor(R.color.settings_detail)))
+            binding.displayPrivateSpace, binding.screenTimeOnOff, binding.toggleLock, binding.statusBar)) {
+            toggle.applyAccent()
         }
     }
 
@@ -273,26 +292,35 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    private fun showDateTimeMenu() {
-        select(R.string.date_and_clock, listOf(
-            Constants.DateTime.AUTO to getString(R.string.clock_auto),
-            Constants.DateTime.ON to getString(R.string.date_and_clock),
-            Constants.DateTime.TIME_ONLY to getString(R.string.time_only),
-            Constants.DateTime.DATE_ONLY to getString(R.string.date_only),
-            Constants.DateTime.OFF to getString(R.string.off)
-        ), prefs.dateTimeVisibility, ::toggleDateTime)
-    }
+    private fun alignmentOptions() = listOf(
+        Gravity.START to getString(R.string.left), Gravity.CENTER to getString(R.string.center),
+        Gravity.END to getString(R.string.right)
+    )
 
     private fun showAlignmentMenu() {
-        Actions(requireContext(), getString(R.string.home_layout_alignment)).apply {
-            row(getString(R.string.left)) { viewModel.updateHomeAlignment(Gravity.START) }
-            row(getString(R.string.center)) { viewModel.updateHomeAlignment(Gravity.CENTER) }
-            row(getString(R.string.right)) { viewModel.updateHomeAlignment(Gravity.END) }
-            divider()
-            row(getString(if (prefs.homeBottomAlignment) R.string.bottom_on else R.string.bottom_off)) {
-                updateHomeBottomAlignment()
+        val ctx = requireContext()
+        val options = alignmentOptions()
+        var gravity = prefs.homeAlignment
+        val bottom = MaterialSwitch(ctx).apply {
+            setText(R.string.align_bottom)
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
+            setTextColor(ctx.getColor(R.color.settings_ink))
+            setPadding(ctx.px(24), ctx.px(8), ctx.px(24), ctx.px(8))
+            minHeight = ctx.px(56)
+            isChecked = prefs.homeBottomAlignment
+            applyAccent()
+        }
+        HomeDialog(ctx).setTitle(R.string.home_layout_alignment)
+            .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == gravity }) { _, i ->
+                gravity = options[i].first
             }
-        }.show()
+            .setView(bottom)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.save_settings) { _, _ ->
+                prefs.homeAlignment = gravity
+                prefs.homeBottomAlignment = bottom.isChecked
+                populateAlignment()
+            }.show()
     }
 
     private fun showAppThemeMenu() {
@@ -303,66 +331,15 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         ), prefs.appTheme, ::updateTheme)
     }
 
-    // Dialogs
-
-    private fun showDialog(newDialog: OlDialog) {
-        dialog?.dismiss()
-        dialog = newDialog
-        newDialog.showRespectingStatusBar()
-    }
-
-    private fun showTextSizeDialog() {
-        var stepper: DialogTextSizeBinding? = null
-        val dialog = requireContext().createDialog(R.string.text_size, R.string.okay) { container ->
-            DialogTextSizeBinding.inflate(layoutInflater, container, false).also { stepper = it }.root
-        }
-        stepper?.apply {
-            textSizeCurrent.text = formatScale(pendingOrCurrentTextSizeScale())
-            textSizeMinus.setOnClickListener { adjustTextSizePreview(-0.1f, this) }
-            textSizePlus.setOnClickListener { adjustTextSizePreview(0.1f, this) }
-        }
-        dialog.setOnDismissListener { applyTextSizeScale() }
-        showDialog(dialog)
-    }
-
-    // Play policy: prominent disclosure and an explicit Accept before sending the user to
-    // accessibility settings. Not now, the close icon, back or tapping outside never count as consent.
+    // Only an explicit acceptance of the disclosure opens the accessibility settings.
     private fun showAccessibilityDialog() {
-        showDialog(
-            requireContext().createDialog(
-                title = R.string.accessibility_permission,
-                action = R.string.accept,
-                message = R.string.accessibility_disclosure,
-                neutral = R.string.not_now,
-                onAction = { openAccessibilityService() },
-            ) { container ->
-                DialogNotWorkingBinding.inflate(layoutInflater, container, false).root.apply {
-                    setOnClickListener { requireContext().openUrl(Constants.URL_DOUBLE_TAP) }
-                }
-            }
-        )
-    }
-
-    private fun toggleSwipeLeft() {
-        prefs.swipeLeftEnabled = !prefs.swipeLeftEnabled
-        if (prefs.swipeLeftEnabled) {
-            binding.swipeLeftApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColor))
-            requireContext().showToast(getString(R.string.swipe_left_app_enabled))
-        } else {
-            binding.swipeLeftApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
-            requireContext().showToast(getString(R.string.swipe_left_app_disabled))
-        }
-    }
-
-    private fun toggleSwipeRight() {
-        prefs.swipeRightEnabled = !prefs.swipeRightEnabled
-        if (prefs.swipeRightEnabled) {
-            binding.swipeRightApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColor))
-            requireContext().showToast(getString(R.string.swipe_right_app_enabled))
-        } else {
-            binding.swipeRightApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
-            requireContext().showToast(getString(R.string.swipe_right_app_disabled))
-        }
+        HomeDialog(requireContext())
+            .setTitle(R.string.accessibility_permission)
+            .setMessage(R.string.accessibility_disclosure)
+            .setNegativeButton(R.string.not_now, null)
+            .setNeutralButton(R.string.not_working) { _, _ -> requireContext().openUrl(Constants.URL_DOUBLE_TAP) }
+            .setPositiveButton(R.string.accept) { _, _ -> openAccessibilityService() }
+            .show()
     }
 
     private fun toggleStatusBar() {
@@ -371,6 +348,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateStatusBar() {
+        binding.root.clipToPadding = prefs.showStatusBar
         if (prefs.showStatusBar) {
             requireActivity().window.showStatusBar()
             binding.statusBar.isChecked = true
@@ -378,12 +356,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             requireActivity().window.hideStatusBar()
             binding.statusBar.isChecked = false
         }
-    }
-
-    private fun toggleDateTime(selected: Int) {
-        prefs.dateTimeVisibility = selected
-        populateDateTime()
-        viewModel.toggleDateTime()
     }
 
     private fun populateDateTime() {
@@ -457,36 +429,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
-    private var pendingTextSizeScale: Float = -1f
-
-    private fun pendingOrCurrentTextSizeScale(): Float =
-        if (pendingTextSizeScale > 0) pendingTextSizeScale else prefs.textSizeScale
-
-    private fun formatScale(scale: Float): String = String.format(java.util.Locale.getDefault(), "%.1f", scale)
-
-    private fun adjustTextSizePreview(delta: Float, dialogBinding: DialogTextSizeBinding) {
-        val maxScale = if (isTablet(requireContext())) 2.0f else 1.5f
-        val current = pendingOrCurrentTextSizeScale()
-        val newScale = Math.round((current + delta) * 10f) / 10f
-        val clamped = newScale.coerceIn(0.5f, maxScale)
-        if (clamped == current) return
-        pendingTextSizeScale = clamped
-        val formatted = formatScale(clamped)
-        binding.textSizeValue.text = formatted
-        dialogBinding.textSizeCurrent.text = formatted
-    }
-
-    private fun applyTextSizeScale() {
-        if (pendingTextSizeScale < 0 || prefs.textSizeScale == pendingTextSizeScale) {
-            pendingTextSizeScale = -1f
-            return
-        }
-        prefs.textSizeScale = pendingTextSizeScale
-        pendingTextSizeScale = -1f
-        val activity = activity ?: return
-        if (!activity.isChangingConfigurations) activity.recreate()
-    }
-
     private fun toggleKeyboardText() {
         prefs.autoShowKeyboard = !prefs.autoShowKeyboard
         populateKeyboardText()
@@ -507,20 +449,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
-    private fun populateTextSize() {
-        binding.textSizeValue.text = formatScale(prefs.textSizeScale)
-    }
-
-    private fun toggleBoldFont() {
-        prefs.boldFont = !prefs.boldFont
-        populateBoldFont()
-        requireActivity().recreate()
-    }
-
-    private fun populateBoldFont() {
-        binding.boldFont.isChecked = prefs.boldFont
-    }
-
     override fun onResume() {
         super.onResume()
         viewModel.isOlauncherDefault()
@@ -536,7 +464,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             binding.screenTimeOnOff.isChecked = requireContext().personal.getBoolean("screenTime", false)
                 && requireContext().appUsagePermissionGranted()
-        } else binding.screenTimeLayout.visibility = View.GONE
+        } else binding.screenTimeOnOff.visibility = View.GONE
     }
 
     private fun populateKeyboardText() {
@@ -544,22 +472,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.autoShowKeyboard.isChecked = prefs.autoShowKeyboard
     }
 
-    private fun updateHomeBottomAlignment() {
-        if (viewModel.isOlauncherDefault.value != true) {
-            requireContext().showToast(getString(R.string.please_set_olauncher_as_default_first), Toast.LENGTH_LONG)
-            return
-        }
-        prefs.homeBottomAlignment = !prefs.homeBottomAlignment
-        populateAlignment()
-        viewModel.updateHomeAlignment(prefs.homeAlignment)
-    }
-
     private fun populateAlignment() {
-        when (prefs.homeAlignment) {
-            Gravity.START -> binding.alignment.text = getString(R.string.left)
-            Gravity.CENTER -> binding.alignment.text = getString(R.string.center)
-            Gravity.END -> binding.alignment.text = getString(R.string.right)
-        }
+        val options = alignmentOptions().toMap()
+        val home = options[prefs.homeAlignment] ?: getString(R.string.left)
+        binding.alignment.text = if (prefs.homeBottomAlignment) getString(R.string.bottom_alignment_summary, home) else home
+        binding.listAlignment.text = options[prefs.appLabelAlignment] ?: getString(R.string.left)
     }
 
     private fun populateLockSettings() {
@@ -568,42 +485,33 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateSwipeApps() {
-        val apps = viewModel.visibleApps.value.orEmpty()
-        binding.swipeLeftApp.text = if (prefs.appPackageSwipeLeft.isBlank()) prefs.appNameSwipeLeft else
-            apps.resolve(prefs.appPackageSwipeLeft, prefs.appUserSwipeLeft, prefs.appActivityClassNameSwipeLeft,
+        binding.buttonTap.text = actionName("tap", "search")
+        binding.buttonSwipe.text = actionName("up", "drawer")
+        binding.swipeLeftApp.text = when {
+            !prefs.swipeLeftEnabled -> getString(R.string.gesture_none)
+            prefs.appPackageSwipeLeft.isBlank() -> prefs.appNameSwipeLeft
+            else -> apps.resolve(prefs.appPackageSwipeLeft, prefs.appUserSwipeLeft, prefs.appActivityClassNameSwipeLeft,
                 prefs.shortcutIdSwipeLeft.takeIf { prefs.isShortcutSwipeLeft })?.choiceLabel()
                 ?: getString(R.string.app_not_found)
-        binding.swipeRightApp.text = if (prefs.appPackageSwipeRight.isBlank()) prefs.appNameSwipeRight else
-            apps.resolve(prefs.appPackageSwipeRight, prefs.appUserSwipeRight, prefs.appActivityClassNameRight,
+        }
+        binding.swipeRightApp.text = when {
+            !prefs.swipeRightEnabled -> getString(R.string.gesture_none)
+            prefs.appPackageSwipeRight.isBlank() -> prefs.appNameSwipeRight
+            else -> apps.resolve(prefs.appPackageSwipeRight, prefs.appUserSwipeRight, prefs.appActivityClassNameRight,
                 prefs.shortcutIdSwipeRight.takeIf { prefs.isShortcutSwipeRight })?.choiceLabel()
                 ?: getString(R.string.app_not_found)
-        if (!prefs.swipeLeftEnabled)
-            binding.swipeLeftApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
-        if (!prefs.swipeRightEnabled)
-            binding.swipeRightApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
+        }
     }
 
-    private fun showAppListIfEnabled(flag: Int) {
-        if ((flag == Constants.FLAG_SET_SWIPE_LEFT_APP) and !prefs.swipeLeftEnabled) {
-            requireContext().showToast(getString(R.string.long_press_to_enable))
-            return
+    private fun editSwipe(left: Boolean) {
+        val title = getString(if (left) R.string.swipe_left_app else R.string.swipe_right_app)
+        chooseSwipeApp(title) { app ->
+            prefs.saveSwipeApp(left, app)
+            populateSwipeApps()
         }
-        if ((flag == Constants.FLAG_SET_SWIPE_RIGHT_APP) and !prefs.swipeRightEnabled) {
-            requireContext().showToast(getString(R.string.long_press_to_enable))
-            return
-        }
-        viewModel.getAppList()
-        findNavController().navigate(
-            R.id.action_settingsFragment_to_appListFragment,
-            bundleOf(Constants.Key.FLAG to flag)
-        )
     }
 
     override fun onDestroyView() {
-        // Dismissing the text size dialog applies any pending scale via its dismiss listener
-        dialog?.dismiss()
-        dialog = null
-        applyTextSizeScale()
         super.onDestroyView()
         _binding = null
     }

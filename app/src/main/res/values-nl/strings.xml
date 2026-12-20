@@ -30,13 +30,9 @@
     <string name="app_usage_message">Om je schermtijd op het startscherm te tonen of te verbergen, geef of weiger de toestemming voor app-gebruik.
         \n\nOpmerking: er worden geen app-gebruiksgegevens verzameld. Alles wordt op je apparaat verwerkt.</string>
     <string name="accessibility_service_description">De toegankelijkheidstoestemming is vereist om het gebaar dubbel tikken om te vergrendelen mogelijk te maken. Gegevens die GadgetLauncher via deze service verkrijgt, verlaten je apparaat niet.</string>
-    <string name="close">Sluiten</string>
     <string name="not_now">Niet nu</string>
     <string name="date">Datum</string>
     <string name="date_only">Alleen datum</string>
-    <string name="bottom_on">Onder: Aan</string>
-    <string name="bottom_off">Onder: Uit</string>
-    <string name="please_set_olauncher_as_default_first">Stel GadgetLauncher eerst in als standaard</string>
     <string name="accessibility_permission">Toestemming voor toegankelijkheid</string>
     <string name="accessibility_disclosure">GadgetLauncher gebruikt de Accessibility Service API voor maar één functie: Dubbel tik om te vergrendelen. Hiermee kan GadgetLauncher je scherm vergrendelen als je dubbel tikt op het startscherm.\n\nDe service ziet alleen tikken binnen GadgetLauncher en gebruikt ze alleen om je scherm te vergrendelen. Hij kijkt niet naar andere apps of naar wat je typt.\n\nEr worden geen gegevens verzameld, opgeslagen of gedeeld. Niets verlaat je apparaat.\n\nTik op Accepteren en zet daarna GadgetLauncher aan in de Toegankelijkheidsinstellingen van je apparaat.</string>
     <string name="accept">Accepteren</string>
@@ -53,17 +49,11 @@
     <string name="unable_to_open_app">Kan app niet openen</string>
     <string name="system_app_cannot_delete">Systeem-app, kan niet worden verwijderd</string>
     <string name="app_not_found">App niet gevonden</string>
-    <string name="swipe_left_app_enabled">Veeg links-app ingeschakeld</string>
-    <string name="swipe_right_app_enabled">Veeg rechts-app ingeschakeld</string>
-    <string name="swipe_left_app_disabled">Veeg links-app uitgeschakeld</string>
-    <string name="swipe_right_app_disabled">Veeg rechts-app uitgeschakeld</string>
-    <string name="long_press_to_enable">Lang indrukken om in te schakelen</string>
     <string name="no_hidden_apps">Geen verborgen apps</string>
     <string name="hidden_apps">Verborgen apps</string>
     <string name="adapter_show">Toon</string>
     <string name="adapter_hide">Verbergen</string>
     <string name="screen_time">Schermtijd</string>
-    <string name="alignment_changed">Uitlijning gewijzigd ✅</string>
     <string name="home_screen">Startscherm</string>
     <string name="notification_bar">Meldingenbalk</string>
     <string name="private_space">Privéruimte</string>

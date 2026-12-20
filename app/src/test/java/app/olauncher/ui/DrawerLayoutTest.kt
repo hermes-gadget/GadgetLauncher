@@ -3,15 +3,20 @@ package app.olauncher.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Insets
+import android.graphics.Rect
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
 import android.widget.EditText
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.view.descendants
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
@@ -19,7 +24,9 @@ import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
+import app.olauncher.data.Constants.DateTime
 import app.olauncher.data.Prefs
+import com.google.android.material.materialswitch.MaterialSwitch
 import java.io.File
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
@@ -69,11 +76,91 @@ class DrawerLayoutTest {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(0xff1f2937.toInt())
+        canvas.translate(-surface.scrollX.toFloat(), -surface.scrollY.toFloat())
         surface.draw(canvas)
         File(path, "$name.png").outputStream().use {
             assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
         }
         bitmap.recycle()
+    }
+
+    @Test fun settingsShowsHomeControlsOnceAndKeepsTheLastGroupReachable() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle()
+        activity.findViewById<View>(R.id.homeSettings).performClick()
+        main.idleFor(500, TimeUnit.MILLISECONDS)
+        val screen = activity.findViewById<ScrollView>(R.id.scrollView)
+        layout(screen)
+        val labels = screen.descendants.filterIsInstance<TextView>().map { it.text.toString() }.toList()
+        for (id in listOf(R.string.edit_favourites, R.string.home_widgets, R.string.home_layout,
+            R.string.at_a_glance, R.string.folders, R.string.headphones_and_speakers,
+            R.string.button_tap, R.string.button_swipe, R.string.time_reminders, R.string.pause_before_opening)) {
+            val text = activity.getString(id)
+            assertEquals(text, 1, labels.count { it == text })
+        }
+        assertFalse("More home options" in labels)
+        assertFalse("Personalise" in labels)
+        screen.descendants.filterIsInstance<MaterialSwitch>().filter { it.isVisible }.forEach { toggle ->
+            assertTrue(toggle.text.isNotBlank())
+            assertEquals((toggle.parent as View).width, toggle.width)
+            assertTrue(toggle.isClickable && toggle.height >= activity.px(48))
+        }
+        capture(screen, "settings")
+        screen.scrollTo(0, (screen.getChildAt(0).height - screen.height) / 2)
+        capture(screen, "settings-search")
+        screen.scrollTo(0, screen.getChildAt(0).height)
+        assertTrue(screen.canScrollVertically(-1))
+        assertFalse(screen.canScrollVertically(1))
+        capture(screen, "settings-gestures")
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun wallpaperPreviewUsesHomePositionsWithAndWithoutTheClock() {
+        val catalogue = apps.take(5)
+        val main = shadowOf(Looper.getMainLooper())
+        val bars = WindowInsets.Builder().setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 84)).build()
+        fun bounds(surface: ViewGroup, child: View) = Rect().also {
+            child.getDrawingRect(it)
+            surface.offsetDescendantRectToMyCoords(child, it)
+        }
+        for (clock in listOf(true, false)) {
+            Prefs(RuntimeEnvironment.getApplication()).apply {
+                hideSetDefaultLauncher = true
+                dateTimeVisibility = if (clock) DateTime.ON else DateTime.OFF
+                homeAlignment = if (clock) Gravity.START else Gravity.END
+                homeBottomAlignment = !clock
+                saveFavourites(catalogue.map { Prefs.Favourite(null, it) })
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+            try {
+                val activity = controller.get()
+                val model = ViewModelProvider(activity)[MainViewModel::class.java]
+                main.idle()
+                model.visibleApps.value = catalogue
+                val home = activity.findViewById<ViewGroup>(R.id.mainLayout)
+                home.dispatchApplyWindowInsets(bars)
+                layout(home)
+                val first = bounds(home, home.findViewById(R.id.homeApp1))
+                val time = bounds(home, home.findViewById(R.id.clock))
+                for (id in listOf(R.id.homeSettings, R.id.chooseWallpaper, R.id.previewWallpaper)) {
+                    activity.findViewById<View>(id).performClick()
+                    main.idleFor(500, TimeUnit.MILLISECONDS)
+                }
+                model.visibleApps.value = catalogue
+                val preview = activity.findViewById<View>(R.id.wallpaperHome).parent as ViewGroup
+                preview.dispatchApplyWindowInsets(bars)
+                layout(preview)
+                val rows = preview.findViewById<ViewGroup>(R.id.wallpaperLabels)
+                assertEquals(5, rows.childCount)
+                assertEquals(first, bounds(preview, rows.getChildAt(0)))
+                assertEquals(clock, preview.findViewById<View>(R.id.wallpaperDateTime).isVisible)
+                if (clock) assertEquals(time, bounds(preview, preview.findViewById(R.id.wallpaperClock)))
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        }
     }
 
     @Test fun upAndDownFollowTheFingerAndSettleWithoutCrossfading() {

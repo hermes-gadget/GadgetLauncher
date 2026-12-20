@@ -24,7 +24,7 @@ internal enum class ClockLayout(val title: String, val twelve: String, val full:
     LARGE("Large", "h:mm", "HH:mm", 62),
     STACK("Stacked", "h\nmm", "HH\nmm", 58),
     COMPACT("Compact", "h:mm a", "HH:mm", 36),
-    SECONDS("With seconds", "h:mm:ss", "HH:mm:ss", 42)
+    SECONDS("Seconds", "h:mm:ss", "HH:mm:ss", 42)
 }
 
 internal val typefaces = linkedMapOf(

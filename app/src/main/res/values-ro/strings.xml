@@ -28,13 +28,9 @@
     <string name="app_usage_message">Pentru a afișa/ascunde timpul petrecut pe ecran de pe ecranul de start, permite sau refuză permisiunea de utilizare a aplicațiilor.
         \n\nNotă: Nu se colectează date privind utilizarea aplicațiilor. Totul este procesat pe dispozitivul tău.</string>
     <string name="accessibility_service_description">Permisiunea de accesibilitate este necesară pentru a activa gestul - atinge dublu pentru blocare. Niciun fel de date obținute de GadgetLauncher prin acest serviciu nu părăsesc dispozitivul tău.</string>
-    <string name="close">Închide</string>
     <string name="not_now">Nu acum</string>
     <string name="date">Dată</string>
     <string name="date_only">Doar data</string>
-    <string name="bottom_on">Jos: Activat</string>
-    <string name="bottom_off">Jos: Dezactivat</string>
-    <string name="please_set_olauncher_as_default_first">Te rugăm să setezi mai întâi GadgetLauncher ca implicit</string>
     <string name="accessibility_permission">Permisiune de accesibilitate</string>
     <string name="accessibility_disclosure">GadgetLauncher folosește Accessibility Service API pentru o singură funcție: Atinge dublu pentru blocare. Aceasta îi permite lui GadgetLauncher să îți blocheze ecranul când atingi de două ori ecranul de pornire.\n\nServiciul vede doar atingerile din GadgetLauncher și le folosește doar pentru a-ți bloca ecranul. Nu se uită la alte aplicații sau la ce tastezi.\n\nNicio dată nu este colectată, stocată sau partajată. Nimic nu părăsește dispozitivul tău.\n\nAtinge Acceptă, apoi activează GadgetLauncher în setările de Accesibilitate ale dispozitivului.</string>
     <string name="accept">Acceptă</string>
@@ -52,17 +48,11 @@
     <string name="unable_to_open_app_info">Nu se pot deschide informațiile aplicației</string>
     <string name="system_app_cannot_delete">Aplicație de sistem, nu poate fi dezinstalată</string>
     <string name="app_not_found">Aplicația nu a fost găsită</string>
-    <string name="swipe_left_app_enabled">Aplicație la glisare stânga activată</string>
-    <string name="swipe_right_app_enabled">Aplicație la glisare dreapta activată</string>
-    <string name="swipe_left_app_disabled">Aplicație la glisare stânga dezactivată</string>
-    <string name="swipe_right_app_disabled">Aplicație la glisare dreapta dezactivată</string>
-    <string name="long_press_to_enable">Apasă lung pentru a activa</string>
     <string name="no_hidden_apps">Nicio aplicație ascunsă</string>
     <string name="hidden_apps">Aplicații ascunse</string>
     <string name="adapter_show">Afișează</string>
     <string name="adapter_hide">Ascunde</string>
     <string name="screen_time">Timp pe ecran</string>
-    <string name="alignment_changed">Aliniere schimbată ✅</string>
     <string name="home_screen">Ecran de start</string>
     <string name="notification_bar">Bară de notificări</string>
     <string name="private_space">Spațiu privat</string>

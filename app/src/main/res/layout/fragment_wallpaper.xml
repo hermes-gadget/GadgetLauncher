@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <!-- A transparent image shows Android's wallpaper directly, including live wallpapers. -->
+    <app.olauncher.ui.WallpaperPhotoView android:id="@+id/wallpaperImage" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:scaleType="matrix" android:clickable="true"
+        android:focusable="true" android:contentDescription="@string/wallpaper_preview" />
+    <View android:id="@+id/wallpaperShade" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <LinearLayout android:id="@+id/wallpaperHome"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" style="@style/HomeColumn"
+        android:layout_marginTop="@dimen/home_top"
+        android:visibility="gone" android:importantForAccessibility="noHideDescendants">
+        <LinearLayout android:id="@+id/wallpaperDateTime" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/home_clock_gap">
+            <TextClock android:id="@+id/wallpaperClock" style="@style/TextDefault"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/wallpaperDate" style="@style/TextDefault"
+                android:paddingHorizontal="3dp" android:textSize="16sp"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/wallpaperLabels" android:layout_marginTop="@dimen/home_apps_gap"
+            android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/wallpaperControls" android:orientation="vertical"
+        android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout style="@style/EditorBar">
+            <com.google.android.material.appbar.MaterialToolbar android:id="@+id/wallpaperToolbar"
+                style="@style/EditorToolbar" app:title="@string/wallpaper" />
+            <ImageButton android:id="@+id/previewWallpaper" android:src="@drawable/ic_preview"
+                android:contentDescription="@string/wallpaper_preview" android:layout_width="48dp" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/saveWallpaper"
+                style="@style/EditorAction" android:text="@string/save_settings" />
+        </LinearLayout>
+        <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <ScrollView android:id="@+id/wallpaperPanel" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:layout_marginBottom="12dp"
+            android:background="@drawable/setting_background">
+            <LinearLayout android:orientation="vertical" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:padding="8dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:baselineAligned="false" android:paddingStart="8dp" android:paddingEnd="8dp">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/currentWallpaper" android:text="@string/wallpaper_original" style="@style/WallpaperSource" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/photoWallpaper" android:text="@string/wallpaper_photo" style="@style/WallpaperSource" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/colourWallpaper" android:text="@string/wallpaper_colour" style="@style/WallpaperSource" />
+                </LinearLayout>
+                <include android:id="@+id/wallpaperZoom" layout="@layout/setting_slider" />
+                <include android:id="@+id/wallpaperTint" layout="@layout/setting_slider" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="4dp" android:baselineAligned="false">
+                    <TextView android:id="@+id/wallpaperHint" style="@style/TextAppearance.Material3.BodySmall"
+                        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/wallpaperPosition"
+                        style="@style/EditorAction" android:text="@string/wallpaper_position" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/resetWallpaper"
+                        style="@style/EditorAction" android:text="@string/wallpaper_reset" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+    <com.google.android.material.progressindicator.CircularProgressIndicator android:id="@+id/wallpaperBusy"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center"
+        android:indeterminate="true" android:visibility="gone" />
+</FrameLayout>

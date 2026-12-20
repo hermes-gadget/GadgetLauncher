@@ -1,12 +1,27 @@
 <resources>
-    <string translatable="false" name="personalise">More home options</string>
+    <string translatable="false" name="home_layout">Home layout</string>
+    <string translatable="false" name="folders">Folders</string>
+    <string translatable="false" name="at_a_glance">At a glance</string>
+    <string translatable="false" name="headphones_and_speakers">Headphones and speakers</string>
+    <string translatable="false" name="button_tap">Tap button</string>
+    <string translatable="false" name="button_swipe">Swipe up on button</string>
+    <string translatable="false" name="widget_stack">Widget stack</string>
+    <string translatable="false" name="focus">Focus</string>
+    <string translatable="false" name="time_reminders">Time reminders</string>
+    <string translatable="false" name="pause_before_opening">Pause before opening</string>
+    <string translatable="false" name="about">About</string>
     <string translatable="false" name="launcher_info">Android app info</string>
-    <string translatable="false" name="about_privacy">About and privacy</string>
+    <string translatable="false" name="about_privacy">Privacy and credits</string>
     <string translatable="false" name="edit_favourites">Edit favourites</string>
     <string translatable="false" name="home_widgets">Home widgets</string>
-    <string translatable="false" name="fonts_and_icons">Fonts, icons and themes</string>
+    <string translatable="false" name="text_and_icons">Text and icons</string>
+    <string translatable="false" name="theme_library">Themes</string>
+    <string translatable="false" name="align_bottom">Align to bottom</string>
+    <string translatable="false" name="bottom_alignment_summary">%1$s, bottom</string>
+    <string translatable="false" name="list_alignment">App list alignment</string>
+    <string translatable="false" name="gesture_none">None</string>
+    <string translatable="false" name="tint_summary">%1$d%% tint</string>
     <string translatable="false" name="back_home">Back to home</string>
-    <string translatable="false" name="clock_auto">Automatic (hide with built-in widgets)</string>
     <string translatable="false" name="automatic">Automatic</string>
     <string translatable="false" name="date_and_clock">Clock and date</string>
     <string translatable="false" name="search_section">App list and search</string>
@@ -49,6 +64,10 @@
         <item name="android:gravity">center_vertical</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+    <style name="SettingSwitch" parent="SettingLink">
+        <item name="android:saveEnabled">false</item>
+        <item name="switchPadding">16dp</item>
     </style>
     <style name="SettingLabel" parent="SettingLink">
         <item name="android:layout_width">0dp</item>

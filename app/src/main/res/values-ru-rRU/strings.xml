@@ -30,13 +30,9 @@
     <string name="app_usage_message">Чтобы показать/скрыть время экрана на домашнем экране, разрешите или запретите разрешение на использование приложения.
         \n\nПримечание: Не собираются данные об использовании приложения. Все обрабатывается на вашем устройстве.</string>
     <string name="accessibility_service_description">Разрешение специальных возможностей требуется для включения жеста двойного касания для блокировки. Любые данные, полученные GadgetLauncher через этот сервис, не покинут ваше устройство.</string>
-    <string name="close">Закрыть</string>
     <string name="not_now">Не сейчас</string>
     <string name="date">Дата</string>
     <string name="date_only">Только дата</string>
-    <string name="bottom_on">Внизу: Вкл</string>
-    <string name="bottom_off">Внизу: Выкл</string>
-    <string name="please_set_olauncher_as_default_first">Сначала установите GadgetLauncher в качестве лаунчера по умолчанию.</string>
     <string name="accessibility_permission">Разрешение специальных возможностей</string>
     <string name="accessibility_disclosure">GadgetLauncher использует Accessibility Service API только для одной функции: «Блокировка двойным касанием». Она позволяет GadgetLauncher блокировать экран, когда вы дважды касаетесь главного экрана.\n\nСлужба видит только касания внутри GadgetLauncher и использует их только для блокировки экрана. Она не следит за другими приложениями и за тем, что вы вводите.\n\nНикакие данные не собираются, не хранятся и не передаются. Ничто не покидает ваше устройство.\n\nНажмите «Принять», а затем включите GadgetLauncher в настройках специальных возможностей устройства.</string>
     <string name="accept">Принять</string>
@@ -53,17 +49,11 @@
     <string name="unable_to_open_app">Не удалось открыть приложение</string>
     <string name="system_app_cannot_delete">Невозможно удалить системное приложение</string>
     <string name="app_not_found">Приложение не найдено</string>
-    <string name="swipe_left_app_enabled">Приложение для левого свайпа включено</string>
-    <string name="swipe_right_app_enabled">Приложение для правого свайпа включено</string>
-    <string name="swipe_left_app_disabled">Приложение для левого свайпа отключено</string>
-    <string name="swipe_right_app_disabled">Приложение для правого свайпа отключено</string>
-    <string name="long_press_to_enable">Нажмите и удерживайте, чтобы включить</string>
     <string name="no_hidden_apps">Нет скрытых приложений</string>
     <string name="hidden_apps">Скрытые приложения</string>
     <string name="adapter_show">Показать</string>
     <string name="adapter_hide">Скрыть</string>
     <string name="screen_time">Время на экране</string>
-    <string name="alignment_changed">Выравнивание изменено ✅</string>
     <string name="home_screen">Главный экран</string>
     <string name="notification_bar">Панель уведомлений</string>
     <string name="private_space">Личное пространство</string>

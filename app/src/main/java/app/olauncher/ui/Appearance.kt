@@ -1,10 +1,6 @@
 package app.olauncher.ui
 
 import android.content.SharedPreferences
-import android.view.Gravity
-import android.widget.SeekBar
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import app.olauncher.data.AppModel
@@ -13,20 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal class Appearance(private val home: HomeFragment, private val refresh: () -> Unit) {
-    private val ctx get() = home.requireContext()
+internal class Appearance(private val owner: LauncherFragment, private val refresh: () -> Unit) {
+    private val ctx get() = owner.requireContext()
     private val prefs get() = ctx.personal
-    private val gallery = ThemeGallery(home, refresh)
-    private val importFont = home.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) home.viewLifecycleOwner.lifecycleScope.launch {
-            val context = ctx.applicationContext
-            val loaded = withContext(Dispatchers.IO) { context.importFace(uri) }
-            if (loaded) {
-                change { putString("font", "custom"); putString("clock", "custom") }
-            } else ctx.showToast("Choose a valid TTF or OTF file under 12 MB")
-        }
-    }
-
     private fun change(block: SharedPreferences.Editor.() -> Unit) {
         prefs.edit(action = block)
         refresh()
@@ -40,121 +25,39 @@ internal class Appearance(private val home: HomeFragment, private val refresh: (
             }.show()
     }
 
-    fun show() {
-        Actions(ctx, "Appearance").apply {
-            row("Accent colour   ·   ${prefs.accentName}", swatch(prefs.customAccent ?: prefs.palette.accent)) {
-                chooseAccent(ctx, refresh)
-            }
-            row("Wallpaper tint   ·   ${prefs.wallpaperTint}%") { editTint() }
-            row("Themes   ·   Presets and saved themes") { gallery.show() }
-            divider()
-            val pack = prefs.getString("iconPack", null)
-            val label = pack?.let { IconPacks.activeLabel(ctx, it) }
-            val iconTitle = if (pack == null) prefs.iconStyle.title else label ?: "Pack unavailable"
-            row("Icon style   ·   $iconTitle") {
-                val options = IconStyle.entries.map { it.title } + "Installed icon pack…"
-                choices("Icon style", options, if (pack != null) options.lastIndex else prefs.iconStyle.ordinal) { index ->
-                    if (index == options.lastIndex) choosePack()
-                    else change { remove("iconPack"); putString("iconStyle", IconStyle.entries[index].name) }
-                }
-            }
-            if (label != null) {
-                val fillGaps = prefs.getBoolean("fillIconGaps", true)
-                row("Missing icons   ·   " + if (fillGaps) "Auto-replace" else "Originals") {
-                    change { putBoolean("fillIconGaps", !fillGaps) }
-                }
-            }
-            row("Icon assistant") {
-                val apps = home.apps.filterIsInstance<AppModel.App>().distinctBy { it.appPackage to it.user }
-                home.chooseApp("Choose an app", apps, ::iconAssistant)
-            }
-            row("Clock layout   ·   ${prefs.clockLayout.title}") {
-                choices("Clock layout", ClockLayout.entries.map { it.title }, prefs.clockLayout.ordinal) { index ->
-                    change { putString("clockLayout", ClockLayout.entries[index].name) }
-                }
-            }
-            for ((key, title) in listOf("font" to "App font", "clock" to "Clock font")) {
-                val fonts = typefaces.toMutableMap()
-                if (ctx.fontFile.isFile) fonts["custom"] = "Imported"
-                val current = prefs.getString(key, LABEL_FONT)
-                row("$title   ·   ${fonts[current] ?: "Sans"}") {
-                    choices(title, fonts.values.toList(), fonts.keys.indexOf(current)) { i ->
-                        change { putString(key, fonts.keys.elementAt(i)) }
-                    }
-                }
-            }
-            row("Import font   ·   TTF or OTF") {
-                runCatching {
-                    importFont.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-opentype", "application/octet-stream"))
-                }.onFailure { ctx.showToast("No file picker available") }
-            }
-            val size = prefs.getInt("size", LABEL_SIZE)
-            row("Label size   ·   $size sp") {
-                val sizes = (14..28).toList()
-                choices("Label size", sizes.map { "$it sp" }, sizes.indexOf(size)) { index ->
-                    change { putInt("size", sizes[index]) }
-                }
-            }
-        }.show()
+    fun iconTitle(): String {
+        val pack = prefs.getString("iconPack", null) ?: return prefs.iconStyle.title
+        return IconPacks.activeLabel(ctx, pack) ?: "Pack unavailable"
     }
 
-    private fun editTint() {
-        val original = prefs.wallpaperTint
-        val bar = SeekBar(ctx).apply {
-            max = 100
-            progress = original
-            contentDescription = "Wallpaper tint"
-            setPadding(ctx.px(28), ctx.px(20), ctx.px(28), ctx.px(20))
+    fun chooseStyle() {
+        val options = IconStyle.entries.map { it.title } + "Installed icon pack…"
+        val current = if (prefs.contains("iconPack")) options.lastIndex else prefs.iconStyle.ordinal
+        choices("Icon style", options, current) { index ->
+            if (index == options.lastIndex) choosePack()
+            else change { remove("iconPack"); putString("iconStyle", IconStyle.entries[index].name) }
         }
-        var amount = original
-        val dialog = HomeDialog(ctx).setTitle("Wallpaper tint   ·   $original%")
-            .setView(bar)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setNeutralButton("Reset", null)
-            .setPositiveButton("Apply") { _, _ ->
-                amount = bar.progress
-                prefs.edit {
-                    putBoolean("tint", amount > 0)
-                    putInt("tintAmount", amount)
-                }
-            }
-            .setOnDismissListener { home.previewTint(amount) }
-            .create()
-        dialog.window?.apply {
-            setDimAmount(0f)
-            setGravity(Gravity.BOTTOM)
-        }
-        bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
-                dialog.setTitle("Wallpaper tint   ·   $value%")
-                home.previewTint(value)
-            }
-            override fun onStartTrackingTouch(bar: SeekBar) = Unit
-            override fun onStopTrackingTouch(bar: SeekBar) = Unit
-        })
-        dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { bar.progress = DEFAULT_TINT }
     }
 
     private fun choosePack() {
         val context = ctx.applicationContext
-        home.viewLifecycleOwner.lifecycleScope.launch {
+        owner.viewLifecycleOwner.lifecycleScope.launch {
             val packs = withContext(Dispatchers.IO) { IconPacks.installed(context) }
-            if (!home.isResumed) return@launch
+            if (!owner.isResumed) return@launch
             if (packs.isEmpty()) {
                 ctx.showToast("No compatible icon packs installed. Outlines and Tiles work offline.")
                 return@launch
             }
             val names = packs.map { it.label }
             choices("Installed packs", names, packs.indexOfFirst { it.pkg == prefs.getString("iconPack", null) }) { i ->
-                home.viewLifecycleOwner.lifecycleScope.launch {
+                owner.viewLifecycleOwner.lifecycleScope.launch {
                     val pack = packs[i]
                     val index = withContext(Dispatchers.IO) { IconPacks.load(context, pack.pkg) }
                     if (index == null) {
                         ctx.showToast("This pack has no compatible icon map")
                         return@launch
                     }
-                    val apps = home.apps.filterIsInstance<AppModel.App>()
+                    val apps = owner.apps.filterIsInstance<AppModel.App>()
                     val count = apps.count { index.nameFor(it.appPackage, it.activityClassName) != null }
                     var fill = prefs.getBoolean("fillIconGaps", true)
                     HomeDialog(ctx)
@@ -179,7 +82,7 @@ internal class Appearance(private val home: HomeFragment, private val refresh: (
         val label = app.appLabel
         val tile = prefs.iconStyle == IconStyle.TILE
         fun assign(source: String?) {
-            if (home.apps.none { it.ref == app.ref }) return
+            if (owner.apps.none { it.ref == app.ref }) return
             change { putString(key, source) }
         }
         fun Actions.glyph(glyph: Glyph) {
@@ -200,10 +103,10 @@ internal class Appearance(private val home: HomeFragment, private val refresh: (
             }
             row("Accent dot") { assign("dot") }
             row("Use another app’s icon") {
-                val choices = home.apps.filterIsInstance<AppModel.App>()
+                val choices = owner.apps.filterIsInstance<AppModel.App>()
                     .filter { it.user == app.user && it.appPackage != app.appPackage }.distinctBy { it.appPackage }
                 if (choices.isEmpty()) ctx.showToast("No other apps in this profile")
-                else home.chooseApp("Use icon from", choices) { assign(it.appPackage) }
+                else owner.chooseApp("Use icon from", choices) { assign(it.appPackage) }
             }
             row("Original app icon") { assign(app.appPackage) }
             row("Follow theme") { assign(null) }

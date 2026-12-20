@@ -28,13 +28,9 @@
     <string name="app_usage_message">For å vise/skjule skjermtiden din på startskjermen må du tillate eller avslå tillatelsen for appbruk.
         \n\nMerk: Ingen data om appbruk samles inn. Alt behandles på enheten din.</string>
     <string name="accessibility_service_description">Tilgjengelighetstillatelsen kreves for å aktivere bevegelsen - dobbelttrykk for å låse. Ingen data hentet av GadgetLauncher via denne tjenesten forlater enheten din.</string>
-    <string name="close">Lukk</string>
     <string name="not_now">Ikke nå</string>
     <string name="date">Dato</string>
     <string name="date_only">Kun dato</string>
-    <string name="bottom_on">Nederst: På</string>
-    <string name="bottom_off">Nederst: Av</string>
-    <string name="please_set_olauncher_as_default_first">Angi først GadgetLauncher som standard</string>
     <string name="accessibility_permission">Tillatelse for tilgjengelighet</string>
     <string name="accessibility_disclosure">GadgetLauncher bruker Accessibility Service API til bare én funksjon: Dobbelttrykk for å låse. Den lar GadgetLauncher låse skjermen når du dobbelttrykker på startskjermen.\n\nTjenesten ser bare trykk inne i GadgetLauncher og bruker dem bare til å låse skjermen. Den ser ikke på andre apper eller noe du skriver.\n\nIngen data blir samlet inn, lagret eller delt. Ingenting forlater enheten din.\n\nTrykk på Godta, og slå deretter på GadgetLauncher i Tilgjengelighet-innstillingene på enheten.</string>
     <string name="accept">Godta</string>
@@ -52,17 +48,11 @@
     <string name="unable_to_open_app_info">Kan ikke åpne appinformasjon</string>
     <string name="system_app_cannot_delete">Systemapp, kan ikke avinstalleres</string>
     <string name="app_not_found">App ikke funnet</string>
-    <string name="swipe_left_app_enabled">App ved sveip til venstre aktivert</string>
-    <string name="swipe_right_app_enabled">App ved sveip til høyre aktivert</string>
-    <string name="swipe_left_app_disabled">App ved sveip til venstre deaktivert</string>
-    <string name="swipe_right_app_disabled">App ved sveip til høyre deaktivert</string>
-    <string name="long_press_to_enable">Langt trykk for å aktivere</string>
     <string name="no_hidden_apps">Ingen skjulte apper</string>
     <string name="hidden_apps">Skjulte apper</string>
     <string name="adapter_show">Vis</string>
     <string name="adapter_hide">Skjul</string>
     <string name="screen_time">Skjermtid</string>
-    <string name="alignment_changed">Justering endret ✅</string>
     <string name="home_screen">Startskjerm</string>
     <string name="notification_bar">Varslingslinje</string>
     <string name="private_space">Privat område</string>

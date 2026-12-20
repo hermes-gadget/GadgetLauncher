@@ -25,9 +25,9 @@
     <string name="left">Left</string>
     <string name="right">Right</string>
     <string name="center">Center</string>
-    <string name="home_layout_alignment">App alignment</string>
-    <string name="swipe_left_app">Swipe left app</string>
-    <string name="swipe_right_app">Swipe right app</string>
+    <string name="home_layout_alignment">Home alignment</string>
+    <string name="swipe_left_app">Swipe left</string>
+    <string name="swipe_right_app">Swipe right</string>
     <string name="_8">8</string>
     <string name="okay">Okay</string>
     <string name="auto_show_keyboard">Auto show keyboard</string>
@@ -43,13 +43,9 @@
     <string name="app_usage_message">To show/hide your screen time on the home screen, please allow or disallow the app usage permission.
         \n\nNote: No app usage data is collected. Everything is processed on your device.</string>
     <string name="accessibility_service_description">Lock the screen when you double tap home or the alphabet. This service cannot read screen content.</string>
-    <string name="close">Close</string>
     <string name="not_now">Not now</string>
     <string name="date">Date</string>
     <string name="date_only">Date only</string>
-    <string name="bottom_on">Bottom: On</string>
-    <string name="bottom_off">Bottom: Off</string>
-    <string name="please_set_olauncher_as_default_first">Please set GadgetLauncher as default first</string>
     <string name="accessibility_permission">Accessibility permission</string>
     <string name="accessibility_disclosure">Double-tap lock uses Android’s accessibility service to lock the screen when you double tap home or the alphabet.\n\nThis service does not read screen contents, observe other apps or send any data.\n\nTap Accept and enable GadgetLauncher in Android’s Accessibility settings.</string>
     <string name="accept">Accept</string>
@@ -58,7 +54,7 @@
     <string name="info">Info</string>
     <string name="delete">Uninstall</string>
     <string name="remove">Remove</string>
-    <string name="text_size">Text size</string>
+    <string name="text_size">Interface scale</string>
     <string name="bold_font">Bold font</string>
     <string name="enabled">Enabled</string>
     <string name="please_turn_on_double_tap_to_unlock">Please turn on double tap to lock</string>
@@ -68,17 +64,11 @@
     <string name="unable_to_open_app_info">Unable to open app info</string>
     <string name="system_app_cannot_delete">System app, cannot delete</string>
     <string name="app_not_found">App not found</string>
-    <string name="swipe_left_app_enabled">Swipe left app enabled</string>
-    <string name="swipe_right_app_enabled">Swipe right app enabled</string>
-    <string name="swipe_left_app_disabled">Swipe left app disabled</string>
-    <string name="swipe_right_app_disabled">Swipe right app disabled</string>
-    <string name="long_press_to_enable">Long press to enable</string>
     <string name="no_hidden_apps">No hidden apps</string>
     <string name="hidden_apps">Hidden apps</string>
     <string name="adapter_show">Show</string>
     <string name="adapter_hide">Hide</string>
     <string name="screen_time">Screen time</string>
-    <string name="alignment_changed">Alignment changed ✅</string>
     <string name="home_screen">Home screen</string>
     <string name="notification_bar">Notification bar</string>
     <string name="private_space">Private space</string>

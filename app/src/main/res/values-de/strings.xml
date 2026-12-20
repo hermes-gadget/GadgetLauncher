@@ -5,7 +5,6 @@
     <string name="set_as_default_launcher_u"><u>Als Standard-Launcher festlegen</u></string>
     <string name="_8">8</string>
     <string name="okay">Okay</string>
-    <string name="long_press_to_enable">Zum Aktivieren lange drücken</string>
     <string name="no_hidden_apps">Keine versteckten Apps</string>
     <string name="hidden_apps">Versteckte Apps</string>
     <string name="accessibility_permission">Berechtigung für Bedienungshilfen</string>
@@ -50,20 +49,11 @@
     <string name="app_usage_message">Um die Bildschirmzeit auf dem Startbildschirm anzuzeigen oder zu verbergen, erteilen Sie bitte die Erlaubnis für die App-Nutzung oder verweigern Sie sie.
         \n\nHinweis: Es werden keine Daten zur App-Nutzung gesammelt. Alles wird auf Ihrem Gerät verarbeitet.</string>
     <string name="accessibility_service_description">Die Berechtigung für Bedienungshilfen ist erforderlich, um die Geste „Doppeltippen zum Sperren“ zu aktivieren. Daten, die GadgetLauncher über diesen Dienst erhält, verlassen Ihr Gerät nicht.</string>
-    <string name="close">Schließen</string>
     <string name="not_now">Nicht jetzt</string>
     <string name="date">Datum</string>
     <string name="date_only">Nur Datum</string>
-    <string name="bottom_on">Unten: Ein</string>
-    <string name="bottom_off">Unten: Aus</string>
-    <string name="please_set_olauncher_as_default_first">Bitte legen Sie zunächst GadgetLauncher als Ihren Standard-Launcher fest</string>
     <string name="app_not_found">App nicht gefunden</string>
-    <string name="swipe_left_app_enabled">App nach links wischen aktiviert</string>
-    <string name="swipe_right_app_enabled">App nach rechts wischen aktiviert</string>
-    <string name="swipe_left_app_disabled">App nach links wischen deaktiviert</string>
-    <string name="swipe_right_app_disabled">App nach rechts wischen deaktiviert</string>
     <string name="screen_time">Bildschirmzeit</string>
-    <string name="alignment_changed">Ausrichtung geändert ✅</string>
     <string name="home_screen">Startbildschirm</string>
     <string name="notification_bar">Benachrichtigungsleiste</string>
     <string name="private_space">Privater Bereich</string>

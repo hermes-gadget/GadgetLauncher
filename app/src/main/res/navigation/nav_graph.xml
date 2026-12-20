@@ -53,6 +53,42 @@
             app:exitAnim="@anim/exit_left"
             app:popEnterAnim="@anim/enter_left"
             app:popExitAnim="@anim/exit_right" />
+        <action
+            android:id="@+id/editClock"
+            app:destination="@id/clockFragment"
+            app:enterAnim="@anim/enter_right"
+            app:exitAnim="@anim/exit_left"
+            app:popEnterAnim="@anim/enter_left"
+            app:popExitAnim="@anim/exit_right" />
+        <action
+            android:id="@+id/editWallpaper"
+            app:destination="@id/wallpaperFragment"
+            app:enterAnim="@anim/enter_right"
+            app:exitAnim="@anim/exit_left"
+            app:popEnterAnim="@anim/enter_left"
+            app:popExitAnim="@anim/exit_right" />
+        <action
+            android:id="@+id/editAppearance"
+            app:destination="@id/appearanceFragment"
+            app:enterAnim="@anim/enter_right"
+            app:exitAnim="@anim/exit_left"
+            app:popEnterAnim="@anim/enter_left"
+            app:popExitAnim="@anim/exit_right" />
     </fragment>
 
+
+    <fragment
+        android:id="@+id/clockFragment"
+        android:name="app.olauncher.ui.ClockFragment"
+        tools:layout="@layout/fragment_clock" />
+
+    <fragment
+        android:id="@+id/wallpaperFragment"
+        android:name="app.olauncher.ui.WallpaperFragment"
+        tools:layout="@layout/fragment_wallpaper" />
+
+    <fragment
+        android:id="@+id/appearanceFragment"
+        android:name="app.olauncher.ui.AppearanceFragment"
+        tools:layout="@layout/fragment_appearance" />
 </navigation>

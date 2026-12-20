@@ -1,0 +1,113 @@
+<resources>
+    <string translatable="false" name="editor_measurement">%1$d%2$s</string>
+    <string translatable="false" name="editor_back">Back to settings</string>
+    <string translatable="false" name="save_settings">Save</string>
+    <string translatable="false" name="display_mode">Show</string>
+    <string translatable="false" name="battery_percentage">Battery percentage</string>
+    <string translatable="false" name="clock_layout">Clock layout</string>
+    <string translatable="false" name="clock_font">Clock font</string>
+    <string translatable="false" name="import_font">Import a font</string>
+    <string translatable="false" name="clock_hidden">Clock and date are hidden</string>
+    <string translatable="false" name="automatic_clock_hidden">A built-in widget already shows the time and date.</string>
+    <string translatable="false" name="automatic_clock_help">Automatic hides the clock and date when a built-in widget shows them.</string>
+    <string translatable="false" name="label_font">App font</string>
+    <string translatable="false" name="label_size">Label size</string>
+    <string translatable="false" name="row_spacing">Favourite spacing</string>
+    <string translatable="false" name="icon_size">Icon size</string>
+    <string translatable="false" name="icon_style">Icon style</string>
+    <string translatable="false" name="icons_title">Icons</string>
+    <string translatable="false" name="label_title">App labels</string>
+    <string translatable="false" name="launcher_text">Launcher text</string>
+    <string translatable="false" name="scale_help">Adjusts text throughout the launcher, including settings and the clock.</string>
+    <string translatable="false" name="icon_gaps">Fill missing icons</string>
+    <string translatable="false" name="icon_assistant">Change individual icons</string>
+    <string translatable="false" name="wallpaper_tint">Wallpaper tint</string>
+    <string translatable="false" name="wallpaper_photo">Photo</string>
+    <string translatable="false" name="wallpaper_colour">Colour</string>
+    <string translatable="false" name="wallpaper_original">Current</string>
+    <string translatable="false" name="wallpaper_zoom">Zoom</string>
+    <string translatable="false" name="wallpaper_preview">Preview</string>
+    <string translatable="false" name="wallpaper_position">Position</string>
+    <string translatable="false" name="wallpaper_reset">Reset</string>
+    <string translatable="false" name="wallpaper_crop_hint">Drag or pinch the photo to adjust the crop.</string>
+    <string translatable="false" name="wallpaper_crop_short">Drag or pinch</string>
+    <string translatable="false" name="wallpaper_source_hint">Tint only affects the launcher.</string>
+    <string translatable="false" name="wallpaper_show_controls">Show wallpaper controls</string>
+    <string translatable="false" name="wallpaper_position_x">Horizontal position</string>
+    <string translatable="false" name="wallpaper_position_y">Vertical position</string>
+    <style name="EditorBar">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">?attr/colorSurface</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:paddingEnd">8dp</item>
+    </style>
+    <style name="EditorToolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="navigationIcon">@drawable/ic_back</item>
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
+        <item name="navigationContentDescription">@string/editor_back</item>
+        <item name="titleTextAppearance">@style/TextAppearance.Material3.TitleLarge</item>
+    </style>
+    <style name="EditorAction" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="EditorNote" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:paddingStart">32dp</item>
+        <item name="android:paddingEnd">32dp</item>
+        <item name="android:paddingTop">8dp</item>
+    </style>
+    <style name="PreviewLabel" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="WallpaperSource" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="LauncherDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurfaceContainerHigh">@color/setting_group</item>
+        <item name="colorOnSurface">@color/settings_ink</item>
+        <item name="colorOnSurfaceVariant">@color/settings_detail</item>
+    </style>
+    <style name="LauncherSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/LauncherSheetSurface</item>
+    </style>
+    <style name="LauncherSheetSurface" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/settings_surface</item>
+        <item name="shapeAppearance">@style/LauncherSheetShape</item>
+    </style>
+    <style name="LauncherSheetShape" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+    <style name="PinRequest" parent="AppTheme">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowShowWallpaper">false</item>
+    </style>
+    <style name="NoWindowAnimation" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@null</item>
+    </style>
+</resources>

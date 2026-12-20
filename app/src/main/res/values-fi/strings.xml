@@ -28,13 +28,9 @@
     <string name="app_usage_message">Näyttääksesi/piilottaaksesi ruutuajan aloitusnäytöllä, salli tai kiellä sovellusten käyttöoikeus.
         \n\nHuomio: Sovellusten käyttötietoja ei kerätä. Kaikki käsitellään laitteellasi.</string>
     <string name="accessibility_service_description">Esteettömyysoikeus vaaditaan Lukitse kaksoisnapautuksella -eleen käyttöönottoon. Mitään GadgetLauncherin tämän palvelun kautta hankkimaa tietoa ei lähetetä laitteestasi pois.</string>
-    <string name="close">Sulje</string>
     <string name="not_now">Ei nyt</string>
     <string name="date">Päivämäärä</string>
     <string name="date_only">Vain päivämäärä</string>
-    <string name="bottom_on">Alaosa: Päällä</string>
-    <string name="bottom_off">Alaosa: Pois</string>
-    <string name="please_set_olauncher_as_default_first">Aseta ensin GadgetLauncher oletukseksi</string>
     <string name="accessibility_permission">Esteettömyyslupa</string>
     <string name="accessibility_disclosure">GadgetLauncher käyttää Accessibility Service API:a vain yhteen ominaisuuteen: Lukitse kaksoisnapautuksella. Sen avulla GadgetLauncher voi lukita näytön, kun napautat aloitusnäyttöä kahdesti.\n\nPalvelu näkee vain GadgetLauncherin sisällä tehdyt napautukset ja käyttää niitä vain näytön lukitsemiseen. Se ei katso muita sovelluksia eikä mitään, mitä kirjoitat.\n\nMitään tietoja ei kerätä, tallenneta eikä jaeta. Mikään ei poistu laitteeltasi.\n\nNapauta Hyväksy ja ota sitten GadgetLauncher käyttöön laitteesi Esteettömyys-asetuksista.</string>
     <string name="accept">Hyväksy</string>
@@ -52,17 +48,11 @@
     <string name="unable_to_open_app_info">Sovelluksen tietoja ei voida avata</string>
     <string name="system_app_cannot_delete">Järjestelmäsovellus, ei voida poistaa</string>
     <string name="app_not_found">Sovellusta ei löytynyt</string>
-    <string name="swipe_left_app_enabled">Sovellus vasemmalle pyyhkäisyllä otettu käyttöön</string>
-    <string name="swipe_right_app_enabled">Sovellus oikealle pyyhkäisyllä otettu käyttöön</string>
-    <string name="swipe_left_app_disabled">Sovellus vasemmalle pyyhkäisyllä poistettu käytöstä</string>
-    <string name="swipe_right_app_disabled">Sovellus oikealle pyyhkäisyllä poistettu käytöstä</string>
-    <string name="long_press_to_enable">Pitkä painallus ottaaksesi käyttöön</string>
     <string name="no_hidden_apps">Ei piilotettuja sovelluksia</string>
     <string name="hidden_apps">Piilotetut sovellukset</string>
     <string name="adapter_show">Näytä</string>
     <string name="adapter_hide">Piilota</string>
     <string name="screen_time">Ruutuaika</string>
-    <string name="alignment_changed">Tasaus muutettu ✅</string>
     <string name="home_screen">Aloitusnäyttö</string>
     <string name="notification_bar">Ilmoituspalkki</string>
     <string name="private_space">Yksityinen tila</string>

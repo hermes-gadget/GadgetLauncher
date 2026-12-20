@@ -14,7 +14,7 @@
         android:id="@+id/homeScroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="42dp"
+        android:layout_marginTop="@dimen/home_top"
         android:layout_marginBottom="106dp"
         android:fillViewport="true"
         android:scrollbars="none">
@@ -23,15 +23,14 @@
         android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingLeft="30dp"
-        android:paddingRight="56dp"
+        style="@style/HomeColumn"
         android:gravity="center_vertical">
     <!-- Clock and calendar-->
     <LinearLayout
         android:id="@+id/dateTimeLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="20dp"
+        android:layout_marginBottom="@dimen/home_clock_gap"
         android:orientation="vertical"
         android:visibility="gone"
         tools:visibility="visible">
@@ -69,7 +68,7 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="vertical"
-        android:layout_marginTop="6dp">
+        android:layout_marginTop="@dimen/home_apps_gap">
         <TextView
             android:id="@+id/homeApp1"
             style="@style/TextLarge"

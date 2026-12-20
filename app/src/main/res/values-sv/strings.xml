@@ -29,13 +29,9 @@
     <string name="app_usage_message">För att visa/dölja din skärmtid på startsidan, vänligen tillåt eller neka appanvändningsbehörigheten.
         \n\nObs: Inga data om appanvändning samlas in. Allt bearbetas på din enhet.</string>
     <string name="accessibility_service_description">Tillgänglighetsbehörigheten krävs för att aktivera gesten dubbeltryck för att låsa. Inga data som GadgetLauncher får via denna tjänst lämnar din enhet.</string>
-    <string name="close">Stäng</string>
     <string name="not_now">Inte nu</string>
     <string name="date">Datum</string>
     <string name="date_only">Endast datum</string>
-    <string name="bottom_on">Botten: På</string>
-    <string name="bottom_off">Botten: Av</string>
-    <string name="please_set_olauncher_as_default_first">Vänligen ange GadgetLauncher som förvald först</string>
     <string name="accessibility_permission">Behörighet för tillgänglighet</string>
     <string name="accessibility_disclosure">GadgetLauncher använder Accessibility Service API för endast en funktion: Dubbeltryck för att låsa. Den låter GadgetLauncher låsa skärmen när du dubbeltrycker på startskärmen.\n\nTjänsten ser bara tryck inuti GadgetLauncher och använder dem bara för att låsa skärmen. Den tittar inte på andra appar eller på något du skriver.\n\nIngen data samlas in, lagras eller delas. Inget lämnar din enhet.\n\nTryck på Godkänn och aktivera sedan GadgetLauncher under Tillgänglighet i enhetens inställningar.</string>
     <string name="accept">Godkänn</string>
@@ -52,17 +48,11 @@
     <string name="unable_to_open_app">Kunde inte öppna appen</string>
     <string name="system_app_cannot_delete">Systemapp, kan inte avinstalleras</string>
     <string name="app_not_found">Appen hittades inte</string>
-    <string name="swipe_left_app_enabled">Vänstersvepsapp aktiverad</string>
-    <string name="swipe_right_app_enabled">Högersvepsapp aktiverad</string>
-    <string name="swipe_left_app_disabled">Vänstersvepsapp inaktiverad</string>
-    <string name="swipe_right_app_disabled">Högersvepsapp inaktiverad</string>
-    <string name="long_press_to_enable">Långtryck för att aktivera</string>
     <string name="no_hidden_apps">Inga dolda appar</string>
     <string name="hidden_apps">Dolda appar</string>
     <string name="adapter_show">Visa</string>
     <string name="adapter_hide">Dölj</string>
     <string name="screen_time">Skärmtid</string>
-    <string name="alignment_changed">Justering ändrad ✅</string>
     <string name="home_screen">Startskärm</string>
     <string name="notification_bar">Aviseringsfält</string>
     <string name="private_space">Privat rum</string>

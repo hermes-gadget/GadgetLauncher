@@ -21,13 +21,13 @@ import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.showToast
 
 /** Keep edits in memory until Done. Never include a hidden app's name or icon. */
-internal class FavouriteEditor(private val home: HomeFragment, private val saved: () -> Unit) {
-    private val ctx = home.requireContext()
+internal class FavouriteEditor(private val owner: LauncherFragment, private val saved: () -> Unit = {}) {
+    private val ctx = owner.requireContext()
     private val prefs = Prefs(ctx)
     private val sheet = AppListSheet(ctx, ::newFolder)
     private val drafts = linkedMapOf<AppModel.Folder, Set<String>>()
     private val original = (1..Constants.MAX_FAVOURITES).filter(prefs::hasFavourite)
-        .mapTo(mutableListOf()) { Favourite(it, home.favourite(it)) }
+        .mapTo(mutableListOf()) { Favourite(it, owner.favourite(it)) }
     private val selected = original.toMutableList()
     private val count get() = sheet.heading
     private val search get() = sheet.search
@@ -59,8 +59,8 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
     private fun newFolder() {
         if (selected.size >= Constants.MAX_FAVOURITES) return ctx.showToast("Deselect a favourite to make room")
         search.hideKeyboard()
-        home.folders.promptName(drafts = drafts.keys) { folder ->
-            home.chooseApps(folder.appLabel, home.apps, emptySet()) { members ->
+        owner.folderEditor.promptName(drafts = drafts.keys) { folder ->
+            owner.chooseApps(folder.appLabel, owner.apps, emptySet()) { members ->
                 drafts[folder] = members
                 toggle(Favourite(null, folder))
                 list.scrollToPosition(0)
@@ -72,12 +72,12 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
         drag.attachToRecyclerView(list)
         // The first scan can finish while this sheet is open. Resolve any
         // existing slots without discarding edits or clearing the search.
-        val catalogue = home.appCatalogue
+        val catalogue = owner.appCatalogue
         val initialScan = object : Observer<List<AppModel>> {
             override fun onChanged(value: List<AppModel>) {
                 if (value.isNotEmpty()) catalogue.removeObserver(this)
                 fun resolve(item: Favourite) = if (item.previous != null && item.app == null)
-                    item.copy(app = home.favourite(item.previous)) else item
+                    item.copy(app = owner.favourite(item.previous)) else item
                 original.replaceAll(::resolve)
                 selected.replaceAll(::resolve)
                 reload()
@@ -87,19 +87,18 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
         }
         if (catalogue.value == null) sheet.empty.setText(R.string.loading_apps)
         sheet.show(adapter, ::reload, done = {
-            if (home.isResumed) {
+            if (owner.isResumed) {
                 for ((folder, members) in drafts) {
-                    if (selected.any { it.app == folder }) home.folders.save(folder, members)
+                    if (selected.any { it.app == folder }) owner.folderEditor.save(folder, members)
                 }
                 prefs.saveFavourites(selected)
-                if (drafts.isNotEmpty()) home.refreshIndex()
                 saved()
             }
         }, onDismiss = {
             catalogue.removeObserver(initialScan)
             drag.attachToRecyclerView(null)
         })
-        if (home.apps.isEmpty()) catalogue.observe(home.viewLifecycleOwner, initialScan)
+        if (owner.apps.isEmpty()) catalogue.observe(owner.viewLifecycleOwner, initialScan)
     }
 
     private fun name(item: Favourite): String {
@@ -114,7 +113,7 @@ internal class FavouriteEditor(private val home: HomeFragment, private val saved
             R.string.favourites_reorder_hint, amount, ctx.getString(R.string.reorder_favourites)
         ) else amount
         val refs = selected.mapNotNull { it.app?.ref }.toSet()
-        val choices = (home.folders.all + drafts.keys + home.apps).filter { it.ref !in refs }.map { app ->
+        val choices = (owner.folderEditor.all + drafts.keys + owner.apps).filter { it.ref !in refs }.map { app ->
             original.firstOrNull { it.app?.ref == app.ref } ?: Favourite(null, app)
         }
         rows = (selected + choices).filter {

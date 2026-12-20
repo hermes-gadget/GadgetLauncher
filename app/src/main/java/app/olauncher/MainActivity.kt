@@ -32,7 +32,6 @@ import app.olauncher.helper.transparentNavigation
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.hasBeenMinutes
 import app.olauncher.helper.isEinkDisplay
-import app.olauncher.helper.isSystemAnimationsDisabled
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -70,8 +69,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (::navController.isInitialized && navController.currentDestination?.id == R.id.settingsFragment)
-            return settingsBack.dispatch(ev) { super.dispatchTouchEvent(it) }
+        if (::navController.isInitialized) {
+            when (navController.currentDestination?.id) {
+                R.id.settingsFragment, R.id.clockFragment, R.id.wallpaperFragment, R.id.appearanceFragment ->
+                    return settingsBack.dispatch(ev) { super.dispatchTouchEvent(it) }
+            }
+        }
         return super.dispatchTouchEvent(ev)
     }
 
@@ -100,7 +103,6 @@ class MainActivity : AppCompatActivity() {
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
         super.onCreate(savedInstanceState)
         if (prefs.boldFont) theme.applyStyle(R.style.BoldFontOverlay, true)
-        if (isEinkDisplay() || isSystemAnimationsDisabled()) theme.applyStyle(R.style.NoAnimationOverlay, true)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.transparentNavigation()
         binding = ActivityMainBinding.inflate(layoutInflater)

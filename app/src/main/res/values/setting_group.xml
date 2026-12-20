@@ -3,4 +3,5 @@
     <color name="setting_group">#FFFFFF</color>
     <color name="settings_ink">#181B1E</color>
     <color name="settings_detail">#474A50</color>
+    <color name="settings_track">#DDE1E5</color>
 </resources>

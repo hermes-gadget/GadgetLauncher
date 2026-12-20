@@ -28,13 +28,9 @@
     <string name="app_usage_message">होम स्क्रीन पर अपना स्क्रीन टाइम दिखाने/छिपाने के लिए, कृपया ऐप उपयोग की अनुमति दें या हटाएं।
         \n\nनोट: कोई ऐप उपयोग डेटा एकत्र नहीं किया जाता। सब कुछ आपकी डिवाइस पर ही प्रोसेस होता है।</string>
     <string name="accessibility_service_description">डबल टैप से लॉक करने वाले जेस्चर को चालू करने के लिए एक्सेसिबिलिटी परमिशन ज़रूरी है। इस सर्विस के ज़रिए GadgetLauncher द्वारा प्राप्त कोई भी डेटा आपकी डिवाइस से बाहर नहीं जाता।</string>
-    <string name="close">बंद करें</string>
     <string name="not_now">अभी नहीं</string>
     <string name="date">दिनांक</string>
     <string name="date_only">सिर्फ़ दिनांक</string>
-    <string name="bottom_on">नीचे: चालू</string>
-    <string name="bottom_off">नीचे: बंद</string>
-    <string name="please_set_olauncher_as_default_first">कृपया पहले GadgetLauncher को डिफ़ॉल्ट सेट करें</string>
     <string name="accessibility_permission">एक्सेसिबिलिटी अनुमति</string>
     <string name="accessibility_disclosure">GadgetLauncher, Accessibility Service API का इस्तेमाल सिर्फ़ एक फ़ीचर के लिए करता है: “लॉक करने के लिए डबल टैप करें”। इससे होम स्क्रीन पर डबल टैप करने पर GadgetLauncher आपकी स्क्रीन लॉक कर पाता है।\n\nयह सर्विस सिर्फ़ GadgetLauncher के अंदर किए गए टैप देखती है, और उनका इस्तेमाल सिर्फ़ आपकी स्क्रीन लॉक करने के लिए करती है। यह दूसरे ऐप या आपका टाइप किया हुआ कुछ भी नहीं देखती।\n\nकोई डेटा इकट्ठा, सेव या शेयर नहीं किया जाता। कुछ भी आपके डिवाइस से बाहर नहीं जाता।\n\n“स्वीकार करें” पर टैप करें, फिर अपने डिवाइस की एक्सेसिबिलिटी सेटिंग में GadgetLauncher चालू करें।</string>
     <string name="accept">स्वीकार करें</string>
@@ -52,17 +48,11 @@
     <string name="unable_to_open_app_info">ऐप जानकारी खोलने में असमर्थ</string>
     <string name="system_app_cannot_delete">सिस्टम ऐप, अनइंस्टॉल नहीं कर सकते</string>
     <string name="app_not_found">ऐप नहीं मिला</string>
-    <string name="swipe_left_app_enabled">बाएँ स्वाइप ऐप चालू किया गया</string>
-    <string name="swipe_right_app_enabled">दाएँ स्वाइप ऐप चालू किया गया</string>
-    <string name="swipe_left_app_disabled">बाएँ स्वाइप ऐप बंद किया गया</string>
-    <string name="swipe_right_app_disabled">दाएँ स्वाइप ऐप बंद किया गया</string>
-    <string name="long_press_to_enable">चालू करने के लिए लॉन्ग प्रेस करें</string>
     <string name="no_hidden_apps">कोई छिपी हुई ऐप्स नहीं</string>
     <string name="hidden_apps">छिपी हुई ऐप्स</string>
     <string name="adapter_show">दिखाएं</string>
     <string name="adapter_hide">छुपाएं</string>
     <string name="screen_time">स्क्रीन टाइम</string>
-    <string name="alignment_changed">अलाइनमेंट बदल गया ✅</string>
     <string name="home_screen">होम स्क्रीन</string>
     <string name="notification_bar">नोटिफिकेशन बार</string>
     <string name="private_space">प्राइवेट स्पेस</string>

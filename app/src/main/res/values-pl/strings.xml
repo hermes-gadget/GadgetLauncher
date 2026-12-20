@@ -5,7 +5,6 @@
     <string name="set_as_default_launcher_u"><u>Ustaw jako domyślny program uruchamiający</u></string>
     <string name="_8">8</string>
     <string name="okay">OK</string>
-    <string name="long_press_to_enable">Naciśnij długo, aby włączyć</string>
     <string name="no_hidden_apps">Brak ukrytych aplikacji</string>
     <string name="hidden_apps">Ukryte aplikacje</string>
     <string name="accessibility_permission">Uprawnienie ułatwień dostępu</string>
@@ -50,20 +49,11 @@
     <string name="app_usage_message">Aby wyświetlić/ukryć czas ekranu na ekranie głównym, pozwól lub zabroń aplikacji na dostęp do danych o użyciu.
         \n\nUwaga: Nie są gromadzone żadne dane o użyciu aplikacji. Wszystko jest przetwarzane na Twoim urządzeniu.</string>
     <string name="accessibility_service_description">Uprawnienie ułatwień dostępu jest wymagane, aby włączyć gest podwójnego dotknięcia do zablokowania. Żadne dane pozyskane przez GadgetLauncher za pośrednictwem tej usługi nie opuszczą Twojego urządzenia.</string>
-    <string name="close">Zamknij</string>
     <string name="not_now">Nie teraz</string>
     <string name="date">Data</string>
     <string name="date_only">Tylko data</string>
-    <string name="bottom_on">Dół: wł.</string>
-    <string name="bottom_off">Dół: wył.</string>
-    <string name="please_set_olauncher_as_default_first">Najpierw ustaw GadgetLauncher jako domyślny program uruchamiający</string>
     <string name="app_not_found">Nie znaleziono aplikacji</string>
-    <string name="swipe_left_app_enabled">Gest Przesuń w lewo jest włączony</string>
-    <string name="swipe_right_app_enabled">Gest Przesuń w prawo jest włączony</string>
-    <string name="swipe_left_app_disabled">Gest Przesuń w lewo wyłączony</string>
-    <string name="swipe_right_app_disabled">Gest Przesuń w prawo jest wyłączony</string>
     <string name="screen_time">Czas ekranowy</string>
-    <string name="alignment_changed">Wyrównanie zmienione ✅</string>
     <string name="home_screen">Ekran główny</string>
     <string name="notification_bar">Pasek powiadomień</string>
     <string name="private_space">Przestrzeń prywatna</string>

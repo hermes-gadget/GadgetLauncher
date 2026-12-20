@@ -28,13 +28,9 @@
     <string name="app_usage_message">Για να εμφανίσετε/αποκρύψετε τον χρόνο οθόνης στην αρχική οθόνη, επιτρέψτε ή απορρίψτε την άδεια χρήσης εφαρμογών.
         \n\nΣημείωση: Δεν συλλέγονται δεδομένα χρήσης εφαρμογών. Όλα επεξεργάζονται στη συσκευή σας.</string>
     <string name="accessibility_service_description">Η άδεια προσβασιμότητας απαιτείται για την ενεργοποίηση της χειρονομίας - διπλό πάτημα για κλείδωμα. Κανένα δεδομένο που αποκτάται από το GadgetLauncher μέσω αυτής της υπηρεσίας δεν εγκαταλείπει τη συσκευή σας.</string>
-    <string name="close">Κλείσιμο</string>
     <string name="not_now">Όχι τώρα</string>
     <string name="date">Ημερομηνία</string>
     <string name="date_only">Μόνο ημερομηνία</string>
-    <string name="bottom_on">Κάτω: Ενεργό</string>
-    <string name="bottom_off">Κάτω: Ανενεργό</string>
-    <string name="please_set_olauncher_as_default_first">Ορίστε πρώτα το GadgetLauncher ως προεπιλογή</string>
     <string name="accessibility_permission">Άδεια προσβασιμότητας</string>
     <string name="accessibility_disclosure">Το GadgetLauncher χρησιμοποιεί το Accessibility Service API για μία μόνο λειτουργία: Διπλό πάτημα για κλείδωμα. Επιτρέπει στο GadgetLauncher να κλειδώνει την οθόνη σας όταν πατάτε δύο φορές στην αρχική οθόνη.\n\nΗ υπηρεσία βλέπει μόνο τα πατήματα μέσα στο GadgetLauncher και τα χρησιμοποιεί μόνο για να κλειδώσει την οθόνη σας. Δεν βλέπει άλλες εφαρμογές ούτε ό,τι πληκτρολογείτε.\n\nΚανένα δεδομένο δεν συλλέγεται, αποθηκεύεται ή κοινοποιείται. Τίποτα δεν φεύγει από τη συσκευή σας.\n\nΠατήστε Αποδοχή και, στη συνέχεια, ενεργοποιήστε το GadgetLauncher στις ρυθμίσεις Προσβασιμότητας της συσκευής σας.</string>
     <string name="accept">Αποδοχή</string>
@@ -52,17 +48,11 @@
     <string name="unable_to_open_app_info">Αδύνατο το άνοιγμα πληροφοριών εφαρμογής</string>
     <string name="system_app_cannot_delete">Εφαρμογή συστήματος, δεν μπορεί να απεγκατασταθεί</string>
     <string name="app_not_found">Η εφαρμογή δεν βρέθηκε</string>
-    <string name="swipe_left_app_enabled">Ενεργοποιήθηκε η εφαρμογή σε σύρσιμο αριστερά</string>
-    <string name="swipe_right_app_enabled">Ενεργοποιήθηκε η εφαρμογή σε σύρσιμο δεξιά</string>
-    <string name="swipe_left_app_disabled">Απενεργοποιήθηκε η εφαρμογή σε σύρσιμο αριστερά</string>
-    <string name="swipe_right_app_disabled">Απενεργοποιήθηκε η εφαρμογή σε σύρσιμο δεξιά</string>
-    <string name="long_press_to_enable">Παρατεταμένο πάτημα για ενεργοποίηση</string>
     <string name="no_hidden_apps">Καμία κρυφή εφαρμογή</string>
     <string name="hidden_apps">Κρυφές εφαρμογές</string>
     <string name="adapter_show">Εμφάνιση</string>
     <string name="adapter_hide">Απόκρυψη</string>
     <string name="screen_time">Χρόνος οθόνης</string>
-    <string name="alignment_changed">Η στοίχιση άλλαξε ✅</string>
     <string name="home_screen">Αρχική οθόνη</string>
     <string name="notification_bar">Γραμμή ειδοποιήσεων</string>
     <string name="private_space">Ιδιωτικός χώρος</string>

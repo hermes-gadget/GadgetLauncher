@@ -21,8 +21,6 @@ import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import app.olauncher.helper.showToast
 import kotlinx.coroutines.*
-import app.olauncher.data.Prefs
-import app.olauncher.data.Constants.DateTime
 import java.util.Date
 
 internal class Briefing(
@@ -43,22 +41,6 @@ internal class Briefing(
 
     fun settings() {
         Actions(ctx, "At a glance").apply {
-            val base = Prefs(ctx)
-            val mode = ctx.effectiveDateTime(base)
-            val clock = DateTime.isTimeVisible(mode)
-            val date = DateTime.isDateVisible(mode)
-            fun change(time: Boolean, day: Boolean) {
-                base.dateTimeVisibility = DateTime.visible(time, day)
-                owner.refreshHomeLayout()
-                settings()
-            }
-            row("Clock   ·   " + if (clock) "On" else "Off") { change(!clock, date) }
-            row("Date   ·   " + if (date) "On" else "Off") { change(clock, !date) }
-            val battery = prefs.getBoolean("battery", !base.showStatusBar)
-            row("Battery percentage   ·   " + if (battery) "On" else "Off") {
-                prefs.edit { putBoolean("battery", !battery) }
-                owner.refreshHomeLayout()
-            }
             val agenda = prefs.getBoolean("agenda", false) && hasCalendarAccess()
             row(if (agenda) "Hide agenda" else "Show next 24 hours") {
                 if (agenda) {
