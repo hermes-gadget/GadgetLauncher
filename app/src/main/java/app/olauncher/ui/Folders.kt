@@ -12,9 +12,7 @@ import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.helper.showToast
 import app.olauncher.helper.scheduleBreak
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.text.Collator
 import java.util.UUID
 
@@ -191,13 +189,7 @@ internal class Folders(private val home: HomeFragment) {
         val context = ctx
         home.viewLifecycleOwner.lifecycleScope.launch {
             val launcher = context.getSystemService(LauncherApps::class.java)
-            val shortcuts = if (Build.VERSION.SDK_INT >= 25) withContext(Dispatchers.IO) {
-                runCatching {
-                    val query = LauncherApps.ShortcutQuery().setPackage(app.appPackage).setQueryFlags(
-                        LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST)
-                    launcher.getShortcuts(query, app.user).orEmpty().filter { it.isEnabled }.sortedBy { it.rank }
-                }.getOrDefault(emptyList())
-            } else emptyList()
+            val shortcuts = if (Build.VERSION.SDK_INT >= 25) context.appShortcuts(app) else emptyList()
             if (!home.isResumed || home.apps.none { it.ref == app.ref }) return@launch
             Actions(context, title).apply {
                 if (context.personal.getBoolean("previews", true)) {

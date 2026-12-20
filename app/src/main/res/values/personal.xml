@@ -33,10 +33,16 @@
     <string translatable="false" name="no_matching_apps_search">No matching apps. Press Search to look online.</string>
     <string translatable="false" name="suggested_apps">Often used</string>
     <string translatable="false" name="favourites_selected">%1$d of %2$d favourites</string>
-    <string translatable="false" name="favourites_reorder_hint">%1$s\n%2$s</string>
+    <string translatable="false" name="home_profiles">Home profiles</string>
+    <string translatable="false" name="search_commands">Search commands</string>
+    <string translatable="false" name="several_commands">Keep typing to choose a command</string>
+    <string translatable="false" name="command_result">%1$s → %2$s</string>
+    <string translatable="false" name="backup_restore">Backup and restore</string>
+    <string translatable="false" name="favourites_reorder_hint">%1$s\nDrag here or on Home</string>
     <string translatable="false" name="favourite_move_up">Move up</string>
     <string translatable="false" name="favourite_move_down">Move down</string>
     <string translatable="false" name="secondary_action">Run swipe up action</string>
+    <string translatable="false" name="favourite_right_action">Run swipe right action</string>
     <string translatable="false" name="open_popup">Open pop-up and shortcuts</string>
     <string translatable="false" name="panel_weather">Open weather</string>
     <string translatable="false" name="panel_clock">Open clock</string>

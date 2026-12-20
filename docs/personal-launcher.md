@@ -22,7 +22,8 @@ Build a free, portrait-only Android launcher on the existing Olauncher codebase.
 | Make widget removal obvious | Press and hold the visible widget, then tap **Remove widget** in the first menu. Keep the rest of the stack intact. |
 | Keep the controls easy to reach | Put a settings gear beside the outline magnifying glass. Offer Material 3 menus, a selectable accent and a separate search dimming switch. |
 | Keep one settings screen | Open the same **Launcher settings** from the gear, a long press on the shortcut button or a long press on blank space. Put each option under the section it belongs to. Back from an editor should keep your place in the list. |
-| Fit the apps beside a widget | Show every selected favourite, up to eight. The user can add or remove them at any time. Keep clock and widget choices independent. |
+| Let me choose how many favourites to keep | Allow up to 12 with or without a clock or widgets. Scroll Home when the list extends beyond the screen. |
+| Keep everyday use minimal | Move favourites directly on Home. Put optional actions behind a hold, a swipe or a deliberate search. Keep profile management and local backups in Settings. |
 | “Don’t include a landscape mode” | Keep home, drawer and settings in portrait. No automatic rotation or landscape setting. |
 | Remove unsolicited pop-ups | No wallpaper offers or recurring promotional prompts. A folder opened by a deliberate swipe is useful. An unsolicited pitch interrupts the task. |
 | “Custom wallpapers as well not their pre-selected ones” | Let Ben choose his own pictures. No automatic wallpaper feed. Preserve the current background through theme changes and app updates. |
@@ -76,6 +77,12 @@ The [v7.0.4 swipe preview](screenshots/swipe.webp) shows the drag and release in
 | --- | --- | --- |
 | ![Empty home with one Add favourite row](screenshots/start.png) | ![Choose GadgetLauncher in Android settings](screenshots/default.png) | ![Home after choosing apps](screenshots/home.png) |
 
+These v7.0.6 captures show the same 12 favourites before and after scrolling on an Android 14 emulator. The right edge, gear and magnifying glass stay in place. In the last view, a right swipe on Camera opens the video camera.
+
+| Top of Home | Scrolled to Photos | Camera’s favourite menu |
+| --- | --- | --- |
+| ![Clock and first nine favourites](screenshots/twelve-top.png) | ![Last favourite reachable without opening All apps](screenshots/twelve-bottom.png) | ![Long-press menu with Video camera assigned to the right swipe](screenshots/favourite-menu.png) |
+
 | Holding M | After release | Search |
 | --- | --- | --- |
 | ![M while dragging](screenshots/wave.png) | ![M at the same height after release](screenshots/released.png) | ![Search with no extra wallpaper dimming](screenshots/search.png) |
@@ -96,9 +103,9 @@ The [v7.0.4 swipe preview](screenshots/swipe.webp) shows the drag and release in
 | --- | --- | --- |
 | ![Mix a custom RGB colour](screenshots/custom.png) | ![Eight favourites with the separate clock enabled](screenshots/clock-stack.png) | ![Select and reorder favourites](screenshots/picker.png) |
 
-The [Appearance and search sections](screenshots/settings-search.png) include wallpaper tint, theme mode and independent app list alignment. [Gestures and Focus](screenshots/settings-gestures.png) show both button actions and the left and right swipe assignments.
+The [Appearance and search sections](screenshots/settings-search.png) include wallpaper tint, theme mode, independent app list alignment and search commands. [Gestures, Focus and About](screenshots/settings-gestures.png) show both button actions, swipe assignments and the backup option.
 
-The [short-screen example](screenshots/short.png) shows how the widget adapts to a shorter display. **Edit favourites** controls the list directly. If the layout is taller than the screen, scroll to reach the last app. For more space, deselect a favourite or turn off the separate clock in **Clock and date**.
+The [short-screen example](screenshots/short.png) shows how the widget adapts to a shorter display. **Edit favourites** controls the list directly. Home keeps the chosen spacing and widget height when the layout needs to scroll. Scroll to the last favourite, then swipe up again to open **All apps**. The alphabet and bottom controls stay in reach.
 
 The examples below were captured on Android 16 with optional layouts and local test data. Some controls have changed since those captures.
 
@@ -118,7 +125,7 @@ The [pricing page](https://niagaralauncher.com/#pricing) showed Free at €0 and
 
 | Capability | GadgetLauncher | Scope and choices |
 | --- | --- | --- |
-| Favourites and alphabet | Select, drag, move, rename, replace and remove. Live wave, enlarged selected letter, haptics, section preview and return star. | Up to eight chosen apps, folders or pinned shortcuts, including when a widget is on Home. Search handles accents and separators. Automatic launches require a unique prefix of at least two characters and can be disabled. |
+| Favourites and alphabet | Select, drag, move, rename, replace and remove. Live wave, enlarged selected letter, haptics, section preview and return star. | Up to 12 chosen apps, folders or pinned shortcuts per Home, including when a widget is on Home. Search handles accents and separators. Automatic launches require a unique prefix of at least two characters and can be disabled. |
 | [Often-used apps](https://help.niagaralauncher.app/article/103-suggestion-algorithm) | Turn on **Home layout → Often used** by choosing eligible personal apps. After two launches, up to three suggestions fill spare places below the fixed list. Hold a suggestion to pin it or stop suggesting it. | Off until Ben chooses apps. Favourites, hidden apps, profiles and visible audio shortcuts are excluded. More recent opens count more. |
 | Notifications and replies | Enable previews for favourites. Swipe right for expanded messages, notification actions, dismissal and compatible text replies. | Android notification access is optional. Replies wait for an explicit **Send**. Group summaries, secret notifications and other profiles are excluded. |
 | Button | Assign tap and swipe up independently to search, all apps, a chosen app, a pinned shortcut, a folder or a stack. Hold for **Launcher settings**. | Right-hand placement. The settings gear stays visible if you hide the button. |
@@ -134,6 +141,12 @@ The [pricing page](https://niagaralauncher.com/#pricing) showed Free at €0 and
 | Wallpaper | Choose an image or six-digit solid colour. Crop and preview with the launcher tint from 0 to 100% before saving. | No bundled wallpaper, feed, recommendation dialog or daily scheduler. Upgrading the same app retires the old job. |
 
 ## Using the fork
+
+- **Reorder on Home.** Hold a favourite until it highlights, then drag. Pause at the top or bottom edge to scroll. Release without moving to open the menu. Use **Undo** after a move or removal to restore the previous order, custom names, swipe actions and expiry times.
+- **Set an end time.** Hold an app in All apps and choose **Add temporarily**, or hold an existing favourite and choose **Make temporary**. Pick one hour, local midnight or the start of next Monday. A full Home asks you to make space. Expiry removes only the favourite.
+- **Give a swipe or phrase a job.** Hold a favourite and choose **Swipe right**, or open **Launcher settings → Search commands**. Both pickers offer apps, pinned shortcuts, published shortcuts on Android 7.1 and later, folders, other Homes, directions and Android actions. A phrase such as `scan` can open a scanner shortcut if the app publishes one. Tap the command result or submit the phrase. Automatic app launch waits while the query could match a command. A leading `!` stays reserved for web search.
+- **Switch Home manually.** Use **Home profiles → New profile** to copy the current Home or start empty. Each profile remembers up to 12 favourites, their swipe actions and timers, clock visibility, alignment and both widget stacks. A copy shares the Android widget instances with the original. Each Home can resize, move or remove them independently. Use **Manage profiles** to rename a Home or delete an inactive custom Home. These layouts share apps, folders, colours, wallpaper and permissions.
+- **Back up and restore.** Choose **Backup and restore → Save backup**, then pick a location. To restore, select the JSON file, review the counts and confirm. The saved layout replaces the existing profiles and settings. Previously hidden apps stay hidden. Reconnect any missing widgets in the affected profile. Imported fonts, Android wallpaper, permissions, app data and widget provider settings stay on the device.
 
 - **Switch between favourites and All apps.** Start above the system gesture handle. Swipe up over a favourite or empty space. When browsing, scroll back to the top and keep pulling down to reveal favourites. A quick flick finishes the switch. A short, slow tug springs back. You can reverse direction mid-slide.
 - **Open Launcher settings** by tapping the gear, holding the magnifying glass or holding blank space on Home. Under **Home screen**, choose favourites, widgets, folders, layout, alignment, clock and date, **At a glance** or **Headphones and speakers**. Search’s automatic keyboard and **Auto-open unique search results** are separate choices.
@@ -161,12 +174,16 @@ The basic app list, favourites, search, local themes, clock and alphabet work of
 | Often used | Only successful app launches from GadgetLauncher count. The selected activities, score and most recent day stay on this device. Scores halve each week and stop counting after 14 days of inactivity. Turning the feature off clears the selections and scores. There is no app usage permission or background monitoring for this feature. |
 | Focus | Usage Access reads foreground transitions on the device. A reminder needs notification permission on supported Android versions. The launcher saves the chosen packages, time threshold and last reminder timestamp. |
 | Search and widgets | Submitting a web search hands the query to an external search app or browser. External Android widgets and their network access belong to their providers. Android’s backup settings may apply to local preferences. |
+| Commands and manual backups | Commands are matched locally. Running directions gives the chosen destination to the map app. The unencrypted JSON backup can include destinations, hidden app identifiers and shortcut labels. Store it somewhere private. The launcher only accesses the file you select. |
 
 The manifest requests portrait on home and the pin confirmation activity. The drawer and settings share the home activity. There are no landscape layouts or rotation preferences. Android can override orientation requests in certain windowing modes. See [Android 16 large-screen changes](https://developer.android.com/about/versions/16/behavior-changes-16).
 
 ## Technical notes
 
 - [HomeFragment](../app/src/main/java/app/olauncher/ui/HomeFragment.kt) owns the home view and the embedded app drawer. [AlphabetRail](../app/src/main/java/app/olauncher/ui/AlphabetRail.kt) stays mounted during the full gesture.
+- [FavouriteDrag](../app/src/main/java/app/olauncher/ui/FavouriteDrag.kt) previews the order while dragging and scrolls at the edges. Only a completed drop changes the saved order. [FavouriteChanges](../app/src/main/java/app/olauncher/ui/FavouriteChanges.kt) keeps one undo snapshot and checks the active profile and the current favourites before applying it.
+- [HomeProfiles](../app/src/main/java/app/olauncher/ui/HomeProfiles.kt) keeps the active layout in the original preference keys so upgrades can use the existing Home immediately. Inactive layouts retain their own slots and stack positions. The widget host releases an ID only when no layout or pop-up still uses it.
+- [QuickActions](../app/src/main/java/app/olauncher/ui/QuickActions.kt) shares one action picker between search and per-favourite swipes. App and shortcut actions resolve against the current app catalogue. [LauncherBackup](../app/src/main/java/app/olauncher/ui/LauncherBackup.kt) validates a versioned JSON file of up to 2 MiB before presenting the restore preview. [WidgetTransfer](../app/src/main/java/app/olauncher/ui/WidgetTransfer.kt) saves provider names and stack order so Android can rebind missing widgets without importing another device’s widget IDs.
 - [SettingsFragment](../app/src/main/java/app/olauncher/ui/SettingsFragment.kt) shares app and folder pickers with Home through [LauncherFragment](../app/src/main/java/app/olauncher/ui/LauncherFragment.kt). Editors that use the live Home view wait for the slide to finish. Dismissing the editor with Back restores the previous Settings scroll position.
 - [ClockFragment](../app/src/main/java/app/olauncher/ui/ClockFragment.kt) shares its clock formatting with Home in [ClockDisplay](../app/src/main/java/app/olauncher/ui/ClockDisplay.kt). [AppearanceFragment](../app/src/main/java/app/olauncher/ui/AppearanceFragment.kt) previews label changes using visible favourites. [Fonts](../app/src/main/java/app/olauncher/ui/Fonts.kt) preserves earlier shared imports when saving separate fonts for the clock and labels.
 - [DrawerMotion](../app/src/main/java/app/olauncher/ui/DrawerMotion.kt) keeps the app list under the finger and accounts for unused space below the last favourite or widget. [HomeSurface](../app/src/main/java/app/olauncher/ui/HomeSurface.kt) passes the remaining pull through when the app list reaches the top and keeps the [Android Home gesture](https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav) separate. Android draws the gesture handle and controls its own system animations.
@@ -175,6 +192,16 @@ The manifest requests portrait on home and the pin confirmation activity. The dr
 - [Tests](../app/src/test/java/app/olauncher) cover migration, profile identity, gestures, layout restoration, search, notifications, themes, icon choices, session timing, weather data and image transforms. [Build instructions](../README.md#build) include paths to the personal and development APKs.
 
 ## Verification
+
+### v7.0.6
+
+The optimised APK has version code 123. The package ID, certificate and requested permissions match the published v7.0.5 APK. Android lint reported zero errors and the same 37 warnings as v7.0.5.
+
+On an isolated Android 14 emulator, the update kept the original install time, default Home role and eight favourites in a deliberately non-alphabetical order. The APK read back from Android matched the release file byte for byte.
+
+All 147 automated tests passed with JDK 21, including gesture checks on Android 7, 14 and 16. [DrawerMotionTest](../app/src/test/java/app/olauncher/ui/DrawerMotionTest.kt) covers scrolling to the twelfth slot, dragging across the screen edge, cancelled drags, a stationary hold, Undo and switching to a profile with widgets via app search. It also checks that a matching command blocks automatic app opening, that an unfinished command stays out of web search and that direction queries preserve special characters.
+
+[ProfileAndBackupTest](../app/src/test/java/app/olauncher/ui/ProfileAndBackupTest.kt) covers expiry across daylight saving changes, shared widgets, inactive profiles, folder edits, Android widget ID remapping, invalid files and reconnecting widgets out of order. [PersonalisationMenuTest](../app/src/test/java/app/olauncher/ui/PersonalisationMenuTest.kt) uses the actual settings and favourite menus to edit commands, set a swipe, keep a temporary favourite, undo a removal and open Android’s document picker.
 
 ### v7.0.5
 

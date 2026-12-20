@@ -52,14 +52,14 @@ class DrawerMotionTest {
     private val homeIntent get() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
     private var start = 0L
 
-    private fun launch() {
+    private fun launch(favourites: Int = 8) {
         val apps = ('A'..'Z').flatMap { letter -> (1..3).map { index ->
             val name = "$letter$index"
             AppModel.App(name, null, "test.$name", "test.$name.Main", user = Process.myUserHandle())
         } }
         Prefs(ctx).apply {
             hideSetDefaultLauncher = true
-            saveFavourites(apps.take(8).map { Prefs.Favourite(null, it) })
+            saveFavourites(apps.take(favourites).map { Prefs.Favourite(null, it) })
         }
         controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
         val activity = controller.get()
@@ -207,6 +207,255 @@ class DrawerMotionTest {
         assertHome()
         assertEquals(145, Placement.read(ctx, HOME_STACK).height)
         assertTrue(home.findViewById<View>(R.id.homeApp8).isVisible)
+    }
+
+    @Test @Config(sdk = [24, 34, 36], qualifiers = "w360dp-h700dp-port")
+    fun scrollingToTheLastFavouriteNeedsANewSwipeToOpenAllApps() {
+        launch(12)
+        val scroll = home.findViewById<HomeViewport>(R.id.homeScroll)
+        val last = home.findViewById<View>(R.id.homeApp12)
+        val gear = surface.findViewById<View>(R.id.homeSettings)
+        val before = IntArray(2).also(gear::getLocationInWindow)
+        assertTrue(scroll.canScrollVertically(1))
+        touch(MotionEvent.ACTION_DOWN, 555)
+        for (step in 1..15) {
+            touch(MotionEvent.ACTION_MOVE, 555 - step * 30, step * 24L)
+            assertHome()
+        }
+        touch(MotionEvent.ACTION_UP, 105, 365)
+        settle()
+        assertHome()
+        assertTrue(scroll.scrollY > 0)
+        assertFalse(scroll.canScrollVertically(1))
+        val rect = Rect()
+        assertTrue(last.getGlobalVisibleRect(rect))
+        assertEquals(last.height, rect.height())
+        assertArrayEquals(before, IntArray(2).also(gear::getLocationInWindow))
+        val bottom = scroll.scrollY
+        swipe(515, 275)
+        settle()
+        assertTrue(drawer.isVisible && !home.isVisible)
+        swipe(170, 390)
+        settle()
+        assertHome()
+        assertEquals(bottom, scroll.scrollY)
+        swipe(100, 570)
+        settle()
+        assertHome()
+        assertEquals(0, scroll.scrollY)
+    }
+
+    @Test @Config(qualifiers = "w360dp-h700dp-port")
+    fun reversingAScrollFromTheLastFavouriteStaysOnHomeUntilLift() {
+        launch(12)
+        val scroll = home.findViewById<HomeViewport>(R.id.homeScroll)
+        scroll.scrollTo(0, scroll.getChildAt(0).height)
+        val bottom = scroll.scrollY
+        assertTrue(bottom > 0)
+        touch(MotionEvent.ACTION_DOWN, 235)
+        touch(MotionEvent.ACTION_MOVE, 280, 40)
+        touch(MotionEvent.ACTION_MOVE, 365, 100)
+        assertTrue(scroll.scrollY < bottom)
+        touch(MotionEvent.ACTION_MOVE, 310, 155)
+        assertHome()
+        touch(MotionEvent.ACTION_MOVE, 140, 230)
+        touch(MotionEvent.ACTION_UP, 140, 248)
+        settle()
+        assertHome()
+        assertEquals(bottom, scroll.scrollY)
+    }
+
+    private fun centerOf(id: Int): Int {
+        val row = home.findViewById<View>(id)
+        val rect = Rect(0, 0, row.width, row.height)
+        surface.offsetDescendantRectToMyCoords(row, rect)
+        return (rect.centerY() / ctx.resources.displayMetrics.density).toInt()
+    }
+
+    private fun holdRow(id: Int): Int {
+        val y = centerOf(id)
+        touch(MotionEvent.ACTION_DOWN, y)
+        // Android 7 adds the tap timeout before starting the long-press countdown.
+        val wait = ViewConfiguration.getTapTimeout() + ViewConfiguration.getLongPressTimeout()
+        main.idleFor(wait.toLong() + 20, TimeUnit.MILLISECONDS)
+        assertTrue(surface.favouriteDrag!!.active)
+        assertTrue(controller.get().overlays.none { it.isShowing })
+        return y
+    }
+
+    @Test @Config(sdk = [24, 34, 36])
+    fun draggingInsertsBetweenRowsAndOneTapUndoesTheMove() {
+        launch()
+        val prefs = Prefs(ctx)
+        val original = (1..8).map(prefs::getAppName)
+        val target = centerOf(R.id.homeApp4)
+        holdRow(R.id.homeApp1)
+        touch(MotionEvent.ACTION_MOVE, target, 660)
+        assertEquals(original, (1..8).map(prefs::getAppName))
+        touch(MotionEvent.ACTION_UP, target, 701)
+        settle()
+        assertHome()
+        assertFalse(surface.favouriteDrag!!.active)
+        assertEquals(listOf("A2", "A3", "B1", "A1"), (1..4).map(prefs::getAppName))
+        val bar = controller.get().undoBar!!.view
+        val undo = bar.findViewById<android.widget.TextView>(com.google.android.material.R.id.snackbar_action)
+        assertEquals(controller.get().highlight, undo.currentTextColor)
+        assertEquals(controller.get().getColor(R.color.settings_ink),
+            bar.findViewById<android.widget.TextView>(com.google.android.material.R.id.snackbar_text).currentTextColor)
+        assertTrue(undo.performClick())
+        settle()
+        assertEquals(original, (1..8).map(prefs::getAppName))
+    }
+
+    @Test @Config(qualifiers = "w360dp-h700dp-port")
+    fun draggingAtTheEdgeScrollsAllTheWayToSlotTwelve() {
+        launch(12)
+        val scroll = home.findViewById<HomeViewport>(R.id.homeScroll)
+        val edge = ((scroll.bottom - 2) / ctx.resources.displayMetrics.density).toInt()
+        holdRow(R.id.homeApp2)
+        touch(MotionEvent.ACTION_MOVE, edge, 710)
+        advanceFrames(70)
+        assertFalse(scroll.canScrollVertically(1))
+        assertTrue(scroll.scrollY > 0)
+        touch(MotionEvent.ACTION_UP, edge, 1920)
+        settle()
+        assertEquals("A2", Prefs(ctx).getAppName(12))
+        assertHome()
+    }
+
+    @Test fun cancelledDragDoesNotReorderAndAStationaryHoldOpensTheMenuOnRelease() {
+        launch()
+        val at = holdRow(R.id.homeApp4)
+        touch(MotionEvent.ACTION_MOVE, at - 136, 650)
+        touch(MotionEvent.ACTION_CANCEL, at - 138, 660)
+        settle()
+        assertEquals("B1", Prefs(ctx).getAppName(4))
+        assertEquals(0f, home.findViewById<View>(R.id.homeApp4).translationY, 0f)
+        assertFalse(surface.favouriteDrag!!.active)
+        val y = holdRow(R.id.homeApp4)
+        touch(MotionEvent.ACTION_UP, y, 655)
+        settle()
+        assertTrue(controller.get().overlays.any { it.isShowing })
+        assertNull(controller.get().undoBar)
+        assertHome()
+    }
+
+    @Test fun customSwipeOpensAndroidSettingsAndFollowsTheFavourite() {
+        launch()
+        val prefs = Prefs(ctx)
+        prefs.setRightAction(2, QuickAction(ActionKind.BLUETOOTH).encode())
+        prefs.reorderFavourite(2, 4)
+        ViewModelProvider(controller.get())[MainViewModel::class.java].refreshHome(true)
+        settle()
+        val y = centerOf(R.id.homeApp4)
+        touch(MotionEvent.ACTION_DOWN, y, x = 82)
+        touch(MotionEvent.ACTION_MOVE, y + 2, 80, 160)
+        touch(MotionEvent.ACTION_UP, y + 2, 155, 242)
+        settle()
+        assertEquals(Settings.ACTION_BLUETOOTH_SETTINGS, shadowOf(controller.get()).nextStartedActivity.action)
+        assertHome()
+    }
+
+    @Test @Config(sdk = [24, 34])
+    fun searchWaitsForExplicitCommandsAndReturnsHomeWhenSubmitted() {
+        ctx.personal.edit { putString("command:a1wifi", QuickAction(ActionKind.WIFI).encode()) }
+        launch()
+        surface.findViewById<View>(R.id.quick).performClick()
+        settle()
+        val search = drawer.findViewById<androidx.appcompat.widget.SearchView>(R.id.search)
+        search.setQuery("A1", false)
+        advanceFrames(36)
+        assertTrue(drawer.isVisible)
+        val command = drawer.findViewById<android.widget.TextView>(R.id.commandRow)
+        assertTrue(command.isVisible && command.text.toString().contains("Wi-Fi"))
+        assertNull(shadowOf(controller.get()).nextStartedActivity)
+        search.setQuery("A1WIFI", true)
+        settle()
+        assertEquals(if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS,
+            shadowOf(controller.get()).nextStartedActivity.action)
+        assertHome()
+    }
+
+    @Test fun directionsUseTheSavedDestinationOnlyAfterAnExplicitTap() {
+        val place = "Corner of West & East #2"
+        ctx.personal.edit { putString("command:ride", QuickAction(ActionKind.NAVIGATE, place).encode()) }
+        launch()
+        surface.findViewById<View>(R.id.quick).performClick()
+        settle()
+        drawer.findViewById<androidx.appcompat.widget.SearchView>(R.id.search).setQuery("ride", false)
+        settle()
+        val host = shadowOf(controller.get())
+        assertNull(host.nextStartedActivity)
+        assertTrue(drawer.findViewById<View>(R.id.commandRow).performClick())
+        settle()
+        val intent = host.nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals("google.navigation:q=Corner%20of%20West%20%26%20East%20%232", intent.dataString)
+        assertHome()
+    }
+
+    @Test fun tappingAProfileCommandRefreshesTheLiveHomeAndItsWidgets() {
+        val profiles = HomeProfiles(ctx)
+        assertTrue(profiles.create("Study", false))
+        val study = profiles.active
+        ctx.addDayPanels()
+        Prefs(ctx).saveFavourite(1, AppModel.App("Z3", null, "test.Z3", "test.Z3.Main", user = Process.myUserHandle()))
+        assertTrue(profiles.activate(DEFAULT_HOME))
+        ctx.personal.edit { putString("command:study", QuickAction(ActionKind.PROFILE, study).encode()) }
+        launch(12)
+        val stack = home.findViewById<ViewGroup>(R.id.glance)
+        assertEquals(0, stack.childCount)
+        surface.findViewById<View>(R.id.quick).performClick()
+        settle()
+        drawer.findViewById<androidx.appcompat.widget.SearchView>(R.id.search).setQuery("stud", false)
+        settle()
+        assertTrue(drawer.findViewById<View>(R.id.commandRow).performClick())
+        settle()
+        assertHome()
+        assertEquals(study, profiles.active)
+        assertEquals("Z3", home.findViewById<android.widget.TextView>(R.id.homeApp1).text.toString())
+        assertTrue(stack.getChildAt(0) is WidgetFrame)
+        assertFalse(home.findViewById<View>(R.id.homeApp2).isVisible)
+        assertFalse(home.findViewById<View>(R.id.dateTimeLayout).isVisible)
+    }
+
+    @Test fun enterOnAnUnfinishedCommandNeverSearchesTheWeb() {
+        ctx.personal.edit {
+            putString("command:network", QuickAction(ActionKind.WIFI).encode())
+            putString("command:nearby", QuickAction(ActionKind.BLUETOOTH).encode())
+        }
+        launch()
+        surface.findViewById<View>(R.id.quick).performClick()
+        settle()
+        val search = drawer.findViewById<androidx.appcompat.widget.SearchView>(R.id.search)
+        search.setQuery("ne", true)
+        settle()
+        assertEquals(ctx.getString(R.string.several_commands),
+            drawer.findViewById<android.widget.TextView>(R.id.noResults).text.toString())
+        assertNull(shadowOf(controller.get()).nextStartedActivity)
+        search.setQuery("near", true)
+        settle()
+        assertEquals(Settings.ACTION_BLUETOOTH_SETTINGS, shadowOf(controller.get()).nextStartedActivity.action)
+        assertHome()
+    }
+
+    @Test @Config(qualifiers = "w360dp-h700dp-port")
+    fun swipeOnSearchButtonStillBypassesAnOverflowingList() {
+        launch(12)
+        val scroll = home.findViewById<HomeViewport>(R.id.homeScroll)
+        assertTrue(scroll.canScrollVertically(1))
+        val button = surface.findViewById<View>(R.id.quick)
+        val bounds = Rect()
+        assertTrue(button.getGlobalVisibleRect(bounds))
+        val density = ctx.resources.displayMetrics.density
+        val x = (bounds.centerX() / density).toInt()
+        val y = (bounds.centerY() / density).toInt()
+        touch(MotionEvent.ACTION_DOWN, y, x = x)
+        touch(MotionEvent.ACTION_MOVE, y - 110, 70, x)
+        touch(MotionEvent.ACTION_UP, y - 150, 105, x)
+        settle()
+        assertTrue(drawer.isVisible && !home.isVisible)
+        assertEquals(0, scroll.scrollY)
     }
 
     @Test fun customisedSwipeOnTheButtonStillOpensSearch() {

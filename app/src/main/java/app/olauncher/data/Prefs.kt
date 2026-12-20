@@ -8,8 +8,9 @@ import android.view.Gravity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
 
+internal val Context.launcherPrefs get() = getSharedPreferences("app.olauncher", Context.MODE_PRIVATE)
+
 class Prefs(context: Context) {
-    private val PREFS_FILENAME = "app.olauncher"
 
     private val FIRST_OPEN = "FIRST_OPEN"
     private val LOCK_MODE = "LOCK_MODE"
@@ -58,7 +59,7 @@ class Prefs(context: Context) {
     private val SHORTCUT_ID_SWIPE_RIGHT = "SHORTCUT_ID_SWIPE_RIGHT"
     private val IS_SHORTCUT_SWIPE_RIGHT = "IS_SHORTCUT_SWIPE_RIGHT"
 
-    private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_FILENAME, 0)
+    private val prefs = context.launcherPrefs
 
     var firstOpen: Boolean
         get() = prefs.getBoolean(FIRST_OPEN, true)
@@ -227,11 +228,12 @@ class Prefs(context: Context) {
     data class Favourite(val previous: Int?, val app: AppModel?)
 
     private fun SharedPreferences.Editor.copyFavourite(snapshot: Map<String, *>, from: Int?, to: Int) {
-        for (prefix in listOf("APP_NAME", "APP_PACKAGE", "APP_ACTIVITY_CLASS_NAME", "APP_USER", "IS_SHORTCUT", "SHORTCUT_ID", "FOLDER_ID")) {
+        for (prefix in favouriteFields) {
             val key = "${prefix}_$to"
             when (val value = from?.let { snapshot["${prefix}_$it"] }) {
                 is Boolean -> putBoolean(key, value)
                 is String -> putString(key, value)
+                is Long -> putLong(key, value)
                 else -> remove(key)
             }
         }
@@ -240,6 +242,8 @@ class Prefs(context: Context) {
     private fun SharedPreferences.Editor.writeFavourite(slot: Int, app: AppModel) {
         require(slot in 1..Constants.MAX_FAVOURITES && app !is AppModel.PrivateSpaceHeader)
         putString("FOLDER_ID_$slot", (app as? AppModel.Folder)?.id)
+        remove("UNTIL_$slot")
+        remove("RIGHT_ACTION_$slot")
         writeApp(slot.toString(), app)
     }
 
@@ -270,7 +274,39 @@ class Prefs(context: Context) {
         }
     }
 
-    fun saveFavourite(slot: Int, app: AppModel) = prefs.edit { writeFavourite(slot, app) }
+    fun saveFavourite(slot: Int, app: AppModel, until: Long = 0) = prefs.edit {
+        writeFavourite(slot, app)
+        if (until > 0) putLong("UNTIL_$slot", until)
+    }
+
+    fun favouriteUntil(slot: Int) = prefs.getLong("UNTIL_$slot", 0L)
+    fun setFavouriteUntil(slot: Int, until: Long) {
+        require(slot in 1..Constants.MAX_FAVOURITES && hasFavourite(slot))
+        prefs.edit { if (until > 0) putLong("UNTIL_$slot", until) else remove("UNTIL_$slot") }
+    }
+
+    fun rightAction(slot: Int) = prefs.getString("RIGHT_ACTION_$slot", null)
+    fun setRightAction(slot: Int, value: String?) {
+        require(slot in 1..Constants.MAX_FAVOURITES && hasFavourite(slot))
+        prefs.edit { putString("RIGHT_ACTION_$slot", value) }
+    }
+
+    fun expireFavourites(now: Long = System.currentTimeMillis()): Boolean {
+        val expired = (1..Constants.MAX_FAVOURITES).filter { favouriteUntil(it) in 1..now }
+        if (expired.isEmpty()) return false
+        prefs.edit { expired.forEach { n -> favouriteFields.forEach { remove("${it}_$n") } } }
+        return true
+    }
+
+    fun reorderFavourite(from: Int, to: Int) {
+        val filled = (1..Constants.MAX_FAVOURITES).filter(::hasFavourite)
+        require(from in filled && to in filled)
+        val order = filled.toMutableList()
+        val moved = order.removeAt(filled.indexOf(from))
+        order.add(filled.indexOf(to), moved)
+        val snapshot = prefs.all
+        prefs.edit { filled.forEachIndexed { index, slot -> copyFavourite(snapshot, order[index], slot) } }
+    }
 
     fun saveFavourites(order: List<Favourite>) {
         require(order.size <= Constants.MAX_FAVOURITES)
@@ -295,10 +331,13 @@ class Prefs(context: Context) {
     fun updateFolderSlots(id: String, name: String?) {
         val snapshot = prefs.all
         prefs.edit {
-            for (slot in 1..Constants.MAX_FAVOURITES) {
-                if (snapshot["FOLDER_ID_$slot"] != id) continue
-                if (name == null) copyFavourite(snapshot, null, slot)
-                else putString("APP_NAME_$slot", name)
+            for ((key, value) in snapshot) {
+                if (value != id || (':' in key && !key.startsWith("profile:")) ||
+                    key.substringAfterLast(':') !in folderSlotKeys) continue
+                val suffix = key.substringAfterLast('_')
+                val prefix = key.substringBeforeLast("FOLDER_ID_")
+                if (name == null) favouriteFields.forEach { remove("${prefix}${it}_$suffix") }
+                else putString("${prefix}APP_NAME_$suffix", name)
             }
         }
     }
@@ -338,3 +377,8 @@ class Prefs(context: Context) {
 
     fun setAppRenameLabel(appPackage: String, renameLabel: String) = prefs.edit { putString(appPackage, renameLabel) }
 }
+
+internal val favouriteFields = listOf("APP_NAME", "APP_PACKAGE", "APP_ACTIVITY_CLASS_NAME", "APP_USER",
+    "IS_SHORTCUT", "SHORTCUT_ID", "FOLDER_ID", "UNTIL", "RIGHT_ACTION")
+internal val favouriteKeys = (1..Constants.MAX_FAVOURITES).flatMap { n -> favouriteFields.map { "${it}_$n" } }.toSet()
+private val folderSlotKeys = (1..Constants.MAX_FAVOURITES).map { "FOLDER_ID_$it" }.toSet()

@@ -23,7 +23,7 @@ import app.olauncher.helper.showToast
 /** Keep edits in memory until Done. Never include a hidden app's name or icon. */
 internal class FavouriteEditor(private val owner: LauncherFragment, private val saved: () -> Unit = {}) {
     private val ctx = owner.requireContext()
-    private val prefs = Prefs(ctx)
+    private val prefs = Prefs(ctx).apply { expireFavourites() }
     private val sheet = AppListSheet(ctx, ::newFolder)
     private val drafts = linkedMapOf<AppModel.Folder, Set<String>>()
     private val original = (1..Constants.MAX_FAVOURITES).filter(prefs::hasFavourite)
@@ -91,7 +91,10 @@ internal class FavouriteEditor(private val owner: LauncherFragment, private val 
                 for ((folder, members) in drafts) {
                     if (selected.any { it.app == folder }) owner.folderEditor.save(folder, members)
                 }
-                prefs.saveFavourites(selected)
+                owner.changeFavourites("Favourites updated") {
+                    prefs.saveFavourites(selected)
+                    prefs.expireFavourites()
+                }
                 saved()
             }
         }, onDismiss = {
@@ -109,9 +112,7 @@ internal class FavouriteEditor(private val owner: LauncherFragment, private val 
     @SuppressLint("NotifyDataSetChanged")
     private fun reload() {
         val amount = ctx.getString(R.string.favourites_selected, selected.size, Constants.MAX_FAVOURITES)
-        count.text = if (selected.size > 1) ctx.getString(
-            R.string.favourites_reorder_hint, amount, ctx.getString(R.string.reorder_favourites)
-        ) else amount
+        count.text = if (selected.size > 1) ctx.getString(R.string.favourites_reorder_hint, amount) else amount
         val refs = selected.mapNotNull { it.app?.ref }.toSet()
         val choices = (owner.folderEditor.all + drafts.keys + owner.apps).filter { it.ref !in refs }.map { app ->
             original.firstOrNull { it.app?.ref == app.ref } ?: Favourite(null, app)

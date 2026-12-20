@@ -89,4 +89,20 @@
             android:layout_height="match_parent"
             android:layout_marginBottom="104dp" />
     </FrameLayout>
+    <TextView
+        android:id="@+id/commandRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:ellipsize="end"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:maxLines="2"
+        android:minHeight="54dp"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:textSize="18sp"
+        android:visibility="gone" />
 </LinearLayout>

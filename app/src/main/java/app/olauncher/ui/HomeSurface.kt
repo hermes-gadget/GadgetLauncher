@@ -27,6 +27,7 @@ class HomeSurface(context: Context, attrs: AttributeSet) : FrameLayout(context, 
     private var systemTouch = false
     private var homeGestureHeight = 0
     internal var motion: DrawerMotion? = null
+    internal var favouriteDrag: FavouriteDrag? = null
     var closeDrawer: (() -> Unit)? = null
         set(value) {
             field = value
@@ -42,11 +43,13 @@ class HomeSurface(context: Context, attrs: AttributeSet) : FrameLayout(context, 
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            favouriteDrag?.cancel()
             // A system Home swipe must never start a second launcher gesture,
             // including on devices where ACTION_CANCEL arrives a little late.
             systemTouch = homeGestureHeight > 0 && height > 0 && ev.y >= height - homeGestureHeight
         }
         if (systemTouch) return true
+        if (favouriteDrag?.active == true) return super.dispatchTouchEvent(ev)
         return motion?.dispatch(ev) { super.dispatchTouchEvent(it) } ?: super.dispatchTouchEvent(ev)
     }
 

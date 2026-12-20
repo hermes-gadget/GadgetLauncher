@@ -16,6 +16,7 @@ internal open class OnSwipeTouchListener(context: Context, private val target: V
     private var startY = 0f
     private var handled = false
     private var touched: View? = null
+    private var heldMotion: ((MotionEvent) -> Unit)? = null
     private val detector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent) = true
 
@@ -34,6 +35,8 @@ internal open class OnSwipeTouchListener(context: Context, private val target: V
         override fun onLongPress(e: MotionEvent) {
             if (handled || touched?.isAttachedToWindow != true) return
             handled = true
+            heldMotion = onHold(e)
+            if (heldMotion != null) return
             if (target != null) target.performLongClick() else onLongClick()
         }
     }).apply { if (target != null) setOnDoubleTapListener(null) }
@@ -46,6 +49,7 @@ internal open class OnSwipeTouchListener(context: Context, private val target: V
             fromEdge = event.rawX < edge || event.rawX > view.rootView.width - edge
             startY = event.y
             touched = view
+            heldMotion = null
             handled = false
             target?.isPressed = true
         }
@@ -56,7 +60,9 @@ internal open class OnSwipeTouchListener(context: Context, private val target: V
             view.parent?.requestDisallowInterceptTouchEvent(true)
         }
         detector.onTouchEvent(event)
+        heldMotion?.invoke(event)
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            heldMotion = null
             target?.isPressed = false
             touched = null
             if (!handled && action == MotionEvent.ACTION_UP) {
@@ -69,6 +75,8 @@ internal open class OnSwipeTouchListener(context: Context, private val target: V
         return true
     }
 
+    /** Return a receiver for the rest of this touch, or use the normal long click. */
+    open fun onHold(event: MotionEvent): ((MotionEvent) -> Unit)? = null
     open fun onSwipeRight() {}
     open fun onSwipeLeft() {}
     open fun onSwipeUp() {}

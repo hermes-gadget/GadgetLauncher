@@ -29,6 +29,7 @@ import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
+import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
@@ -71,6 +72,38 @@ class MenuInteractionTest {
         main.idle()
     }
 
+    @Test fun replacingMovingAndRemovingTheTwelfthFavouriteLeavesTheClockAlone() {
+        val apps = ('A'..'N').map { app(it.toString()) }
+        val prefs = Prefs(ctx)
+        prefs.saveFavourites(apps.take(12).map { Prefs.Favourite(null, it) })
+        // Bind the picker to this test's preferences. Robolectric's default
+        // AndroidViewModelFactory can retain a previous test's Application.
+        val picker = MainViewModel(ctx)
+        picker.selectedApp(apps[13], Constants.FLAG_SET_CLOCK_APP)
+        picker.selectedApp(apps[12], 12)
+        assertEquals("M", prefs.getAppName(12))
+        assertEquals(apps[13].appPackage, prefs.clockAppPackage)
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        main.idle()
+        val model = ViewModelProvider(activity)[MainViewModel::class.java]
+        model.visibleApps.value = apps
+        val last = activity.findViewById<TextView>(R.id.homeApp12)
+        assertEquals("M", last.text.toString())
+        assertTrue(last.performLongClick())
+        activity.tap("Move up")
+        assertEquals("M", prefs.getAppName(11))
+        assertEquals("K", last.text.toString())
+        assertTrue(last.performLongClick())
+        activity.tap("Remove from favourites")
+        assertFalse(prefs.hasFavourite(12))
+        assertFalse(last.isVisible)
+        assertEquals("M", prefs.getAppName(11))
+        assertEquals(apps[13].appPackage, prefs.clockAppPackage)
+        controller.pause().stop().destroy()
+    }
+
     @Test fun holdRemovesOnlyTheVisibleWidgetAndKeepsAllEightApps() {
         val apps = ('A'..'H').map { app(it.toString()) }
         Prefs(ctx).saveFavourites(apps.map { Prefs.Favourite(null, it) })
@@ -100,6 +133,24 @@ class MenuInteractionTest {
         assertFalse(ctx.personal.contains("currentWidget"))
         assertTrue(activity.findViewById<View>(R.id.homeApp8).isVisible)
         assertTrue(activity.findViewById<View>(R.id.dateTimeLayout).isVisible)
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun removingTheLastVisiblePanelKeepsPendingWidgetsAndTheirPlacement() {
+        ctx.saveStack(HOME_STACK, listOf(DAY_PANEL, 777), DAY_PANEL)
+        Placement(height = 210).save(ctx, HOME_STACK)
+        val data = LauncherBackup.export(ctx, mapOf(777 to "examples.clock/examples.clock.Time"))
+        LauncherBackup.read(data.inputStream(), emptyMap()).restore(ctx)
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        main.idle()
+        hold(activity.findViewById<ViewGroup>(R.id.glance).getChildAt(0) as WidgetFrame)
+        activity.tap("Remove widget")
+        assertTrue(ctx.stackIds(HOME_STACK).isEmpty())
+        val request = missingWidgets(ctx.personal.getString("reconnect", null)).single()
+        ctx.completeReconnect(HOME_STACK, request, 123)
+        assertEquals(listOf(123), ctx.stackIds(HOME_STACK))
+        assertEquals(210, Placement.read(ctx, HOME_STACK).height)
         controller.pause().stop().destroy()
     }
 

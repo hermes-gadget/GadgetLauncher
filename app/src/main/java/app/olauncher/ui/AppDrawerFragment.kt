@@ -56,6 +56,7 @@ class AppDrawerFragment : BaseFragment() {
     private var launchGeneration = 0
     private var pendingLaunch: Runnable? = null
     private var cjkKeyboard: Boolean? = null
+    private var commands = emptyMap<String, QuickAction>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         _binding = FragmentAppDrawerBinding.inflate(inflater, container, false)
@@ -71,6 +72,7 @@ class AppDrawerFragment : BaseFragment() {
         }
         val drawer = binding
         if (home != null) {
+            commands = ctx.commands()
             // Leave the entire list for browsing. Only an active search needs
             // a field, directly above the keyboard and within thumb reach.
             if (Build.VERSION.SDK_INT >= 30 && !ctx.isEinkDisplay()) followKeyboard(drawer)
@@ -232,9 +234,16 @@ class AppDrawerFragment : BaseFragment() {
             override fun onQueryTextSubmit(query: String?): Boolean {
                 cancelPendingLaunch()
                 val term = query.orEmpty().trim()
+                val phrase = commandKey(term)
+                val command = commands[phrase]
                 when {
                     !browsing && filtered.isEmpty() -> return true
+                    command != null && home != null -> home?.runAction(command)
                     browsing && term.startsWith("!") -> requireContext().openUrl(Constants.URL_DUCK_SEARCH + android.net.Uri.encode(term))
+                    filtered.isEmpty() && phrase.isNotEmpty() && commands.keys.any { it.startsWith(phrase) } -> {
+                        // Never send an unfinished local command to a search engine.
+                        if (binding.commandRow.isVisible) binding.commandRow.performClick()
+                    }
                     filtered.isEmpty() && term.isNotBlank() -> requireContext().openSearch(term)
                     else -> filtered.firstOrNull { it !is AppModel.PrivateSpaceHeader }?.let(::open)
                 }
@@ -300,6 +309,27 @@ class AppDrawerFragment : BaseFragment() {
     private fun filter(query: String, auto: Boolean = false, resetScroll: Boolean = false) {
         cancelPendingLaunch()
         val searching = query.isNotBlank()
+        val phrase = commandKey(query)
+        val matches = if (searching) commands.filterKeys { it.startsWith(phrase) } else emptyMap()
+        val match = matches[phrase]?.let { phrase to it }
+            ?: matches.entries.singleOrNull()?.toPair()
+        binding.commandRow.apply {
+            isVisible = match != null
+            if (match == null) {
+                text = null
+                setOnClickListener(null)
+            } else {
+                val (word, action) = match
+                val label = home?.let { action.description(it) } ?: "Unavailable"
+                text = getString(R.string.command_result, word, label)
+                setTextColor(context.highlight)
+                gravity = prefs.appLabelAlignment or android.view.Gravity.CENTER_VERTICAL
+                setOnClickListener {
+                    cancelPendingLaunch()
+                    home?.runAction(action)
+                }
+            }
+        }
         val recents = if (searchMode && !searching) indexed.filterIsInstance<AppModel.App>().filter {
             it.isNew && it.user == Process.myUserHandle()
         }.distinctBy { it.appPackage }.take(6) else emptyList()
@@ -314,9 +344,13 @@ class AppDrawerFragment : BaseFragment() {
             else -> combined
         }
         binding.noResults.apply {
-            isVisible = searching && filtered.isEmpty()
+            isVisible = searching && filtered.isEmpty() && match == null
             setTextColor(requireContext().ink)
-            text = getString(if (browsing) R.string.no_matching_apps_search else R.string.no_matching_apps)
+            setText(when {
+                matches.size > 1 -> R.string.several_commands
+                browsing -> R.string.no_matching_apps_search
+                else -> R.string.no_matching_apps
+            })
         }
         val snapshot = filtered
         val generation = launchGeneration
@@ -344,7 +378,7 @@ class AppDrawerFragment : BaseFragment() {
             letter?.let { jumpTo(it, previewing) }
             // Never auto-launch just because the app list changed underneath a query.
             val only = snapshot.singleOrNull()
-            if (auto && generation == launchGeneration && prefs.openSingleMatch && browsing && isResumed && only != null &&
+            if (auto && matches.isEmpty() && generation == launchGeneration && prefs.openSingleMatch && browsing && isResumed && only != null &&
                 only !is AppModel.Folder && only in indexed && autoLaunched != query &&
                 canOpenAutomatically(only.appLabel, query)
             ) {
@@ -405,7 +439,9 @@ class AppDrawerFragment : BaseFragment() {
             }
             app is AppModel.Folder -> home?.folders?.open(app)
             !browsing && !hidden -> {
-                viewModel.selectedApp(app, flag)
+                if (flag in 1..Constants.MAX_FAVOURITES) {
+                    changeFavourites("Favourite replaced") { viewModel.selectedApp(app, flag) }
+                } else viewModel.selectedApp(app, flag)
                 closeDrawer()
             }
             else -> requireContext().withPause(app) {
@@ -437,6 +473,7 @@ class AppDrawerFragment : BaseFragment() {
             if (regular && !hidden && home != null) {
                 row("Pop-up and shortcuts") { home?.appPopup(app) }
                 row("Add to favourites") { home?.pin(app) }
+                row("Add temporarily") { ctx.pinDuration { until -> home?.pin(app, until) } }
                 row("Add to folder") { home?.folders?.addTo(app) }
                 row("Change icon") { home?.changeIcon(app) }
             }

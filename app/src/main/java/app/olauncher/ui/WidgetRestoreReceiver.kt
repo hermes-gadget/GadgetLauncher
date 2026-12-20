@@ -21,8 +21,8 @@ class WidgetRestoreReceiver : BroadcastReceiver() {
         val snapshot = prefs.all
         prefs.edit {
             for ((key, value) in snapshot) {
-                if (key != "widgets" && !key.startsWith("widgets:")) continue
-                val current = "currentWidget" + key.removePrefix("widgets")
+                if (!isWidgetList(key)) continue
+                val current = key.replaceFirst("widgets", "currentWidget")
                 val ids = widgetIds(value as? String).mapNotNull { if (isPanel(it)) it else mapping[it] }
                 putString(key, ids.joinToString(","))
                 val active = snapshot[current] as? Int ?: -1
@@ -31,6 +31,7 @@ class WidgetRestoreReceiver : BroadcastReceiver() {
             remove("pendingWidget")
             remove("pendingStack")
             remove("replaceWidget")
+            remove("pendingReconnect")
         }
     }
 }

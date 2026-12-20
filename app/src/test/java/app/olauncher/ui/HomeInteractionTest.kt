@@ -253,8 +253,8 @@ class HomeInteractionTest {
         controller.pause().stop().destroy()
     }
 
-    @Test fun editorAllowsChoosingSevenAndEightWithALowerWidgetButRejectsANinth() {
-        val apps = ('A'..'I').map { app(it.toString()) }
+    @Test fun editorAllowsTwelveWithALowerWidgetAndRejectsAThirteenth() {
+        val apps = ('A'..'M').map { app(it.toString()) }
         val prefs = Prefs(ctx)
         prefs.saveFavourites(apps.take(6).map { Prefs.Favourite(null, it) })
         ctx.saveStack(BOTTOM_STACK, listOf(WEATHER_PANEL), WEATHER_PANEL)
@@ -269,18 +269,91 @@ class HomeInteractionTest {
         main.idle()
         val sheet = ShadowDialog.getLatestDialog().window!!.decorView as ViewGroup
         val list = sheet.descendants.filterIsInstance<RecyclerView>().single()
-        for (name in listOf("G", "H", "I")) {
-            measure(list, 360, 700)
-            val label = list.descendants.filterIsInstance<TextView>().single { it.text.toString() == name }
+        for (name in 'G'..'M') {
+            list.scrollToPosition(name - 'A')
+            measure(list, 360, 580)
+            val label = list.descendants.filterIsInstance<TextView>().single { it.text.toString() == name.toString() }
             (label.parent as View).performClick()
             main.idle()
         }
+        assertTrue(sheet.descendants.filterIsInstance<TextView>().any { it.text.startsWith("12 of 12") })
+        assertFalse(prefs.hasFavourite(7))
         sheet.descendants.filterIsInstance<TextView>().single { it.text == activity.getString(R.string.finish_choosing) }.performClick()
         main.idle()
-        assertEquals("G", prefs.getAppName(7))
-        assertEquals("H", prefs.getAppName(8))
-        assertTrue(activity.findViewById<View>(R.id.homeApp8).isVisible)
+        assertEquals(apps.take(12).map { it.appLabel }, (1..12).map(prefs::getAppName))
+        assertFalse(prefs.hasFavourite(13))
+        val rows = activity.findViewById<ViewGroup>(R.id.homeAppsLayout)
+        assertEquals(apps.take(12).map { it.appLabel },
+            rows.descendants.filterIsInstance<TextView>().filter { it.isVisible }.map { it.text.toString() }.toList())
         assertTrue(activity.findViewById<ViewGroup>(R.id.glanceBottom).childCount > 0)
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun oneNotificationPreviewDoesNotCauseAnUnnecessaryExtraSwipe() {
+        val apps = ('A'..'L').map { app(it.toString()) }
+        Prefs(ctx).apply {
+            hideSetDefaultLauncher = true
+            dateTimeVisibility = DateTime.OFF
+            saveFavourites(apps.map { Prefs.Favourite(null, it) })
+        }
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        shadowOf(Looper.getMainLooper()).idle()
+        ViewModelProvider(activity)[MainViewModel::class.java].visibleApps.value = apps
+        val viewport = activity.findViewById<HomeViewport>(R.id.homeScroll)
+        val preview = viewport.findViewById<TextView>(R.id.homeApp1).apply {
+            maxLines = 2
+            text = "A\nNew message"
+        }
+        measure(viewport, 360, 500)
+        val preferred = viewport.getChildAt(0).height
+        val previewHeight = preview.height
+        // Eleven single-line rows can save 6dp each. Keep both preview lines intact.
+        val available = preferred - ctx.px(60)
+        viewport.measure(View.MeasureSpec.makeMeasureSpec(ctx.px(360), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.EXACTLY))
+        viewport.layout(0, 0, viewport.measuredWidth, available)
+        assertEquals(2, preview.lineCount)
+        assertEquals(previewHeight, preview.height)
+        assertFalse(viewport.canScrollVertically(1))
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun overflowKeepsPreferredWidgetHeightAndSpacingUntilTheListFitsAgain() {
+        val apps = ('A'..'L').map { app(it.toString()) }
+        val prefs = Prefs(ctx).apply {
+            hideSetDefaultLauncher = true
+            dateTimeVisibility = DateTime.ON
+            homeBottomAlignment = true
+            saveFavourites(apps.map { Prefs.Favourite(null, it) })
+        }
+        ctx.personal.edit { putInt("spacing", 64) }
+        ctx.addDayPanels()
+        Placement(height = 202, space = 18).save(ctx, HOME_STACK)
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        val activity = controller.get()
+        shadowOf(Looper.getMainLooper()).idle()
+        val model = ViewModelProvider(activity)[MainViewModel::class.java]
+        model.visibleApps.value = apps
+        val root = activity.findViewById<ViewGroup>(R.id.homeContent)
+        val viewport = root.findViewById<HomeViewport>(R.id.homeScroll)
+        val frame = root.findViewById<ViewGroup>(R.id.glance).getChildAt(0)
+        val last = root.findViewById<TextView>(R.id.homeApp12)
+        measure(root, 360, 700)
+        assertTrue(viewport.canScrollVertically(1))
+        assertEquals(ctx.px(202), frame.height)
+        assertEquals(ctx.px(64), last.height)
+        viewport.scrollTo(0, viewport.getChildAt(0).height)
+        val bounds = android.graphics.Rect(0, 0, last.width, last.height)
+        viewport.offsetDescendantRectToMyCoords(last, bounds)
+        assertTrue(bounds.bottom - viewport.scrollY <= viewport.height)
+        assertEquals("L", last.text.toString())
+        prefs.saveFavourites(apps.take(3).map { Prefs.Favourite(null, it) })
+        model.refreshHome(true)
+        measure(root, 360, 700)
+        assertFalse(last.isVisible)
+        assertEquals(0, viewport.scrollY)
+        assertFalse(viewport.canScrollVertically(1))
         controller.pause().stop().destroy()
     }
 

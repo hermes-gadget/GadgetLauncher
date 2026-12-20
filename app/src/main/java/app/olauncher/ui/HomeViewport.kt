@@ -12,8 +12,8 @@ import app.olauncher.R
 /**
  * Fit actual measured content, including clock, media, stack controls, navigation
  * insets and font scale. Never overwrite the user's preferred widget dimensions.
- * ScrollView remains an accessibility fallback for content taller than the screen
- * even at minimum sizes. In the normal case the column has no scroll range.
+ * Compact a layout that can fit on one screen. When scrolling is necessary,
+ * keep the user's spacing and widget heights throughout the column.
  */
 class HomeViewport(context: Context, attrs: AttributeSet) : ScrollView(context, attrs) {
     private val column by lazy { findViewById<LinearLayout>(R.id.column) }
@@ -40,11 +40,19 @@ class HomeViewport(context: Context, attrs: AttributeSet) : ScrollView(context, 
                     .coerceAtLeast(0)
             else 0
         }
-        val trim = minOf(excess, savings.sum())
-        if (trim > 0) {
-            val step = (trim + labels.size - 1) / labels.size
-            labels.forEachIndexed { i, row ->
-                val delta = minOf(step, savings[i])
+        val minWidget = context.px(72)
+        val rowSavings = savings.sum()
+        val widgetSavings = frames.sumOf { it.preferredGap + (it.preferredHeight - minWidget).coerceAtLeast(0) }
+        if (excess > rowSavings + widgetSavings) return
+
+        // Start with the least flexible rows so the others can take up any
+        // slack left by two-line previews or large text.
+        if (rowSavings > 0) {
+            savings.indices.sortedBy { savings[it] }.forEachIndexed { i, index ->
+                val remaining = labels.size - i
+                val delta = minOf((excess + remaining - 1) / remaining, savings[index])
+                if (delta == 0) return@forEachIndexed
+                val row = labels[index]
                 row.fit(row.measuredHeight - delta)
                 excess -= delta
             }
@@ -58,7 +66,7 @@ class HomeViewport(context: Context, attrs: AttributeSet) : ScrollView(context, 
         frames.sortedBy { it.preferredHeight }.forEachIndexed { i, frame ->
             val remaining = frames.size - i
             val reduction = minOf((excess.coerceAtLeast(0) + remaining - 1) / remaining,
-                (frame.preferredHeight - context.px(72)).coerceAtLeast(0))
+                (frame.preferredHeight - minWidget).coerceAtLeast(0))
             frame.fit(frame.preferredHeight - reduction)
             excess -= reduction
         }

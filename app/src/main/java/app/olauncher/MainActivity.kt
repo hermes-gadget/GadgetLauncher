@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
 
     internal val widgets = WidgetStack(this)
+    internal var undoBar: com.google.android.material.snackbar.Snackbar? = null
     // Nested sheets and dialogs live above the navigation host. Track only this
     // activity's windows, without retaining dismissed editors or widget views.
     internal val overlays = java.util.Collections.newSetFromMap(java.util.WeakHashMap<android.app.Dialog, Boolean>())
@@ -223,6 +224,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        undoBar?.dismiss()
+        undoBar = null
         resumedSinceStart = false
         repeatingHome = false
         // A document picker, widget configuration or permission screen must be able to

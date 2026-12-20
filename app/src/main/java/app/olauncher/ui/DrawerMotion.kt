@@ -232,8 +232,14 @@ internal class DrawerMotion(
                 return send(event)
             }
             if (abs(dy) > slop && abs(dy) > abs(dx) * 1.15f) {
+                // Once Home starts scrolling, let it keep the whole gesture even
+                // at the last row or on reversal. A fresh swipe opens All apps.
+                if (!open && !fromButton && home.homeScroll.canScrollVertically(if (dy < 0) 1 else -1)) {
+                    resetTouch()
+                    return send(event)
+                }
                 val list = if (open) home.liveDrawer.findViewById<RecyclerView>(R.id.recyclerView) else null
-                val scrollContent = if (open) dy < 0 else dy > 0 || !fromButton && home.homeScroll.canScrollVertically(1)
+                val scrollContent = if (open) dy < 0 else dy > 0
                 if (scrollContent) {
                     startY = event.y
                     startX = event.x

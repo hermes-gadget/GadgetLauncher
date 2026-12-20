@@ -82,7 +82,6 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
         containers[BOTTOM_STACK] = lower
         action = actions
         stackChanged = changed
-        if (prefs.contains("widgets") || prefs.all.keys.any { it.startsWith("widgets:") }) listen()
         refresh()
     }
 
@@ -91,6 +90,9 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
     }
 
     fun refresh() {
+        // Switching to a Home with Android widgets need not recreate the view.
+        if (!listening && containers.isNotEmpty() &&
+            (prefs.contains("widgets") || prefs.all.keys.any { it.startsWith("widgets:") })) listen()
         hidden = Prefs(owner).hiddenApps.toSet()
         for ((slot, container) in containers) render(container, slot)
     }
@@ -123,8 +125,10 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
         WidgetPicker(owner) { provider -> requestBind(slot, provider, replace) }.show()
     }
 
-    private fun requestBind(slot: String, provider: AppWidgetProviderInfo, replace: Int?) {
-        if (owner.stackIds(slot).count { it > 0 && it != replace } >= STACK_CAPACITY) return
+    private fun requestBind(slot: String, provider: AppWidgetProviderInfo, replace: Int?,
+                            reconnect: MissingWidget? = null) {
+        if (owner.stackIds(slot).count { it > 0 && it != replace } >= STACK_CAPACITY)
+            return owner.showToast("Remove a widget to make space")
         if (pending > 0) finish(false)
         val id = runCatching { host.allocateAppWidgetId() }.getOrNull()
         if (id == null || id <= 0) return owner.showToast("Cannot allocate a widget")
@@ -132,6 +136,7 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
             putInt("pendingWidget", id)
             putString("pendingStack", slot)
             putInt("replaceWidget", replace ?: -1)
+            putString("pendingReconnect", reconnect?.encode()?.toString())
         }
         val bound = runCatching { manager.bindAppWidgetIdIfAllowed(id, provider.provider) }.getOrDefault(false)
         if (bound) configure()
@@ -163,17 +168,20 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
         val slot = prefs.getString("pendingStack", null) ?: HOME_STACK
         val ids = owner.stackIds(slot)
         val old = prefs.getInt("replaceWidget", -1)
-        prefs.edit { remove("pendingWidget"); remove("pendingStack"); remove("replaceWidget") }
+        val request = prefs.getString("pendingReconnect", null)?.let { MissingWidget.decode(org.json.JSONObject(it)) }
+        prefs.edit { remove("pendingWidget"); remove("pendingStack"); remove("replaceWidget"); remove("pendingReconnect") }
         if (!success || ids.count { it > 0 && it != old } >= STACK_CAPACITY || provider(id) == null) {
             runCatching { host.deleteAppWidgetId(id) }
             return
         }
         val replacement = if (old in ids) ids.map { if (it == old) id else it } else ids + id
-        owner.saveStack(slot, replacement, id)
-        if (old > 0 && old in ids) runCatching { host.deleteAppWidgetId(old) }
+        if (request == null) owner.saveStack(slot, replacement, id)
+        else owner.completeReconnect(slot, request, id)
+        if (old > 0 && old in ids) releaseUnused(setOf(old))
         if (containers.isNotEmpty()) listen()
         if (isHomeStack(slot)) redraw(slot)
         else owner.showToast("Widget added to pop-up")
+        if (request != null && isHomeStack(slot)) owner.showToast("Widget reconnected")
     }
 
     private fun provider(id: Int): AppWidgetProviderInfo? {
@@ -192,14 +200,45 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
         }
     }
 
+    fun releaseUnused(ids: Set<Int>) {
+        val used = prefs.hostedWidgetIds()
+        ids.filter { it > 0 && it !in used }.forEach { runCatching { host.deleteAppWidgetId(it) } }
+    }
+
     fun clear(slot: String) {
-        owner.stackIds(slot).filter { it > 0 }.forEach { runCatching { host.deleteAppWidgetId(it) } }
-        prefs.edit {
-            remove(stackKey("widgets", slot))
-            remove(stackKey("currentWidget", slot))
-            for (key in listOf("widgetHeight", "widgetWidth", "widgetOffset", "widgetGap", "widgetBackground")) {
-                remove(stackKey(key, slot))
-            }
+        val ids = owner.stackIds(slot).toSet()
+        prefs.edit { stackFields.forEach { remove(stackKey(it, slot)) } }
+        releaseUnused(ids)
+    }
+
+    internal fun reconnectRow(menu: Actions) {
+        val requests = prefs.all.flatMap { (key, value) ->
+            if (key != "reconnect" && !key.startsWith("reconnect:")) emptyList()
+            else missingWidgets(value as? String).map { key.substringAfter(':', HOME_STACK) to it }
+        }
+        if (requests.isEmpty()) return
+        menu.row("Reconnect widgets   ·   ${requests.size} waiting") {
+            val available = manager.installedProviders.filter {
+                it.profile == android.os.Process.myUserHandle() &&
+                    "${it.provider.packageName}|${it.profile}" !in Prefs(owner).hiddenApps
+            }.associateBy { it.provider.flattenToString() }
+            Actions(owner, "Reconnect widgets").apply {
+                note("Choose each widget to finish Android setup. Switch Home profiles to reconnect widgets on other Homes.")
+                for ((slot, request) in requests) {
+                    val provider = available[request.provider]
+                    val label = provider?.loadLabel(owner.packageManager)?.toString()
+                    val place = when (slot) {
+                        HOME_STACK -> "Above favourites"
+                        BOTTOM_STACK -> "Below favourites"
+                        "button:tap", "button:up" -> "Search button"
+                        else -> prefs.getString("name:" + slot.removePrefix("folder|"), null) ?: "Pop-up"
+                    }
+                    row("${label ?: "Unavailable widget"}   ·   $place") {
+                        if (provider != null) requestBind(slot, provider, null, request)
+                        else owner.showToast("Install or unhide the widget’s app first")
+                    }
+                }
+            }.show()
         }
     }
 
@@ -213,6 +252,7 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
             note("Swipe to switch widgets. Hold a widget to remove it, or hold and drag to resize it.")
             row("Above favourites   ·   ${summary(HOME_STACK)}") { manage(HOME_STACK) }
             row("Below favourites   ·   ${summary(BOTTOM_STACK)}") { manage(BOTTOM_STACK) }
+            reconnectRow(this)
             row("Add weekday and weather stack") {
                 installPanels()
                 stackChanged?.invoke()
@@ -265,14 +305,18 @@ internal class WidgetStack(private val owner: AppCompatActivity) {
         val ids = owner.stackIds(slot)
         val index = ids.indexOf(id)
         if (index < 0) return
-        if (ids.size == 1) {
+        if (ids.size == 1 && !prefs.contains(stackKey("reconnect", slot))) {
             clear(slot)
         } else {
             val remaining = ids - id
             val current = prefs.getInt(stackKey("currentWidget", slot), -1)
-            val next = current.takeIf { it in remaining } ?: remaining[index % remaining.size]
+            val next = when {
+                remaining.isEmpty() -> -1
+                current in remaining -> current
+                else -> remaining[index % remaining.size]
+            }
             owner.saveStack(slot, remaining, next)
-            if (id > 0) runCatching { host.deleteAppWidgetId(id) }
+            if (id > 0) releaseUnused(setOf(id))
         }
         if (isHomeStack(slot)) redraw(slot) else if (ids.size > 1) open(slot)
     }

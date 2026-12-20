@@ -1,13 +1,13 @@
 package app.olauncher.ui
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.view.Gravity
 import android.view.View
 import androidx.core.content.edit
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.data.launcherPrefs
 
 /** In portrait a short phone can fit the last row beside the button. Keep the
  * stack tall enough to read, then allow scrolling instead of shrinking touch targets. */
@@ -67,20 +67,12 @@ internal class Monochrome(private val context: Context) {
         "spacing", "iconSize", "widgetHeight", "widgetWidth", "widgetOffset", "widgetGap", "widgetBackground"
     )
 
-    private fun SharedPreferences.Editor.copy(key: String, value: Any?) {
-        when (value) {
-            is String -> putString(key, value)
-            is Int -> putInt(key, value)
-            is Boolean -> putBoolean(key, value)
-            else -> remove(key)
-        }
-    }
-
     fun apply() {
         if (!active) {
             val current = personal.all
             previous.edit {
-                fields.forEach { copy(it, current[it]) }
+                fields.forEach { writeValue(it, current[it]) }
+                putString("layoutHome", context.activeHome)
                 putInt("dateTime", base.dateTimeVisibility)
                 putInt("alignment", base.homeAlignment)
                 putBoolean("bottom", base.homeBottomAlignment)
@@ -116,16 +108,31 @@ internal class Monochrome(private val context: Context) {
     fun restore() {
         if (!active) return
         val snapshot = previous.all
-        personal.edit { fields.forEach { copy(it, snapshot[it]) } }
-        base.dateTimeVisibility = previous.getInt("dateTime", Constants.DateTime.ON)
-        base.homeAlignment = previous.getInt("alignment", Gravity.START)
-        base.homeBottomAlignment = previous.getBoolean("bottom", false)
         base.showStatusBar = previous.getBoolean("status", false)
-        val oldStack = widgetIds(previous.getString("stack", previous.getString("panels", "")))
-        val current = context.stackIds(HOME_STACK)
-        val retained = oldStack.filter { it in current } + current.filter { !isPanel(it) && it !in oldStack }
-        val selection = previous.getInt("selected", -1).takeIf { it in retained } ?: -1
-        context.saveStack(HOME_STACK, retained, selection)
+        // The preset's appearance is global. Its layout belongs to the Home
+        // on which it was applied, which may now be inactive or deleted.
+        val id = previous.getString("layoutHome", DEFAULT_HOME) ?: DEFAULT_HOME
+        val prefix = when {
+            id == context.activeHome -> ""
+            id in HomeProfiles(context).names -> profilePrefix(id)
+            else -> null
+        }
+        personal.edit {
+            fields.filterNot { it in homeStacks }.forEach { writeValue(it, snapshot[it]) }
+            if (prefix != null) {
+                fields.filter { it in homeStacks }.forEach { writeValue(prefix + it, snapshot[it]) }
+                val oldStack = widgetIds(previous.getString("stack", previous.getString("panels", "")))
+                val current = widgetIds(personal.getString(prefix + "widgets", null))
+                val retained = oldStack.filter { it in current } + current.filter { !isPanel(it) && it !in oldStack }
+                putString(prefix + "widgets", retained.joinToString(","))
+                putInt(prefix + "currentWidget", previous.getInt("selected", -1).takeIf { it in retained } ?: -1)
+            }
+        }
+        if (prefix != null) context.launcherPrefs.edit {
+            putInt(prefix + "DATE_TIME_VISIBILITY", previous.getInt("dateTime", Constants.DateTime.ON))
+            putInt(prefix + "HOME_ALIGNMENT", previous.getInt("alignment", Gravity.START))
+            putBoolean(prefix + "HOME_BOTTOM_ALIGNMENT", previous.getBoolean("bottom", false))
+        }
         previous.edit { clear() }
     }
 }

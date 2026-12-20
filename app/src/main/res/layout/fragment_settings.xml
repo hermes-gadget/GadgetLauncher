@@ -28,6 +28,10 @@
         <TextView style="@style/SettingHeader" android:text="@string/home_screen" />
         <LinearLayout style="@style/SettingGroup">
             <TextView style="@style/SettingLink" android:id="@+id/editFavourites" android:text="@string/edit_favourites" />
+            <LinearLayout style="@style/SettingRow">
+                <TextView style="@style/SettingLabel" android:text="@string/home_profiles" />
+                <TextView style="@style/SettingValue" android:id="@+id/homeProfiles" />
+            </LinearLayout>
             <TextView style="@style/SettingLink" android:id="@+id/homeWidgets" android:text="@string/home_widgets" />
             <TextView style="@style/SettingLink" android:id="@+id/folders" android:text="@string/folders" />
             <TextView style="@style/SettingLink" android:id="@+id/homeLayout" android:text="@string/home_layout" />
@@ -82,6 +86,7 @@
                 <TextView style="@style/SettingValue" android:id="@+id/listAlignment" />
             </LinearLayout>
             <TextView style="@style/SettingLink" android:id="@+id/hiddenApps" android:text="@string/hidden_apps" />
+            <TextView style="@style/SettingLink" android:id="@+id/searchCommands" android:text="@string/search_commands" />
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/displayPrivateSpace"
                 style="@style/SettingSwitch"
@@ -123,6 +128,7 @@
         <TextView style="@style/SettingHeader" android:text="@string/about" />
         <LinearLayout style="@style/SettingGroup">
             <TextView style="@style/SettingLink" android:id="@+id/privacy" android:text="@string/about_privacy" />
+            <TextView style="@style/SettingLink" android:id="@+id/backupRestore" android:text="@string/backup_restore" />
             <TextView style="@style/SettingLink" android:id="@+id/appInfo" android:text="@string/launcher_info" />
         </LinearLayout>
     </LinearLayout>

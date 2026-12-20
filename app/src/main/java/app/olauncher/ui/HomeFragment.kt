@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -49,7 +50,17 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
+    private var slots = emptyList<TextView>()
     private var pendingEditor: Bundle? = null
+    private val expirePins = Runnable {
+        if (_binding != null && prefs.expireFavourites()) populateHomeScreen()
+    }
+
+    private fun scheduleExpiry() {
+        binding.root.removeCallbacks(expirePins)
+        val next = (1..Constants.MAX_FAVOURITES).map(prefs::favouriteUntil).filter { it > 0 }.minOrNull() ?: return
+        binding.root.postDelayed(expirePins, (next - System.currentTimeMillis()).coerceAtLeast(0L))
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
@@ -62,6 +73,8 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
         val home = binding
+        // Capture the original slot order once. The empty Add row can move to the end.
+        slots = home.homeAppsLayout.children.filterIsInstance<TextView>().toList()
         ViewCompat.setAccessibilityPaneTitle(home.homeAppsLayout, getString(R.string.apps_on_home_screen))
         view.launcherInsets { extra, _ ->
             home.homeContent.setPadding(0, 0, 0, extra)
@@ -107,7 +120,8 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
 
     override fun onResume() {
         super.onResume()
-        if ((activity as? MainActivity)?.repeatingHome == true) return
+        val changed = prefs.expireFavourites()
+        if ((activity as? MainActivity)?.repeatingHome == true && !changed) return
         binding.mainLayout.motion?.refreshMotionPreference()
         briefing.render()
         populateHomeScreen()
@@ -123,15 +137,6 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
             R.id.date -> openCalendarApp()
             R.id.setDefaultLauncher -> requireActivity().showLauncherSelector()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
-
-            else -> {
-                try { // Launch app
-                    val appLocation = view.tag.toString().toInt()
-                    homeAppClicked(appLocation)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            }
         }
     }
 
@@ -159,7 +164,6 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            in slots.map { it.id } -> editFavourite(view.tag.toString().toInt())
             R.id.clock -> {
                 showAppList(Constants.FLAG_SET_CLOCK_APP)
             }
@@ -206,10 +210,32 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
         val context = requireContext()
         binding.homeContent.setOnTouchListener(getSwipeGestureListener(context))
         binding.column.setOnTouchListener(getSwipeGestureListener(context))
+        val drag = FavouriteDrag(binding, slots, prefs) { from, to ->
+            changeFavourites("Favourites reordered") { prefs.reorderFavourite(from, to) }
+            populateHomeScreen()
+        }
+        binding.mainLayout.favouriteDrag = drag
         slots.forEachIndexed { index, row ->
-            row.setOnTouchListener(getViewSwipeTouchListener(context, row) { popup(index + 1) })
+            val slot = index + 1
+            row.setOnClickListener { homeAppClicked(slot) }
+            row.setOnLongClickListener {
+                editFavourite(slot)
+                true
+            }
+            row.setOnTouchListener(object : OnSwipeTouchListener(context, row) {
+                override fun onSwipeLeft() = openSwipeLeftApp()
+                override fun onSwipeRight() = rightSwipe(slot)
+                override fun onSwipeUp() = showAppList(Constants.FLAG_LAUNCH_APP)
+                override fun onSwipeDown() = expandNotificationDrawer(context)
+                override fun onHold(event: MotionEvent): ((MotionEvent) -> Unit)? =
+                    if (drag.begin(slot, event)) drag::touch else null
+            })
             ViewCompat.addAccessibilityAction(row, getString(R.string.open_popup)) { _, _ ->
-                popup(index + 1)
+                popup(slot)
+                true
+            }
+            ViewCompat.addAccessibilityAction(row, getString(R.string.favourite_right_action)) { _, _ ->
+                rightSwipe(slot)
                 true
             }
         }
@@ -225,11 +251,6 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
         binding.setDefaultLauncher.setOnLongClickListener(this)
         binding.tvScreenTime.setOnClickListener(this)
         binding.tvScreenTime.setOnLongClickListener(this)
-
-        slots.forEach {
-            it.setOnClickListener(this)
-            it.setOnLongClickListener(this)
-        }
     }
 
     private fun setHomeAlignment(horizontalGravity: Int = prefs.homeAlignment) {
@@ -296,6 +317,7 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
         tickJob = viewLifecycleOwner.lifecycleScope.launch {
             while (isActive) {
                 delay(60_000L - System.currentTimeMillis() % 60_000L)
+                if (prefs.expireFavourites()) populateHomeScreen()
                 populateDateTime()
                 widgets.updatePanels()
                 if (System.currentTimeMillis() / 60_000L % 5 == 0L) briefing.render()
@@ -305,6 +327,7 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     override fun onPause() {
+        binding.mainLayout.favouriteDrag?.cancel()
         binding.mainLayout.motion?.interrupt()
         super.onPause()
     }
@@ -340,9 +363,6 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
-    private val slots get() = with(binding) {
-        listOf(homeApp1, homeApp2, homeApp3, homeApp4, homeApp5, homeApp6, homeApp7, homeApp8)
-    }
     internal fun refreshHomeLayout() {
         if (prefs.showStatusBar) requireActivity().window.showStatusBar() else requireActivity().window.hideStatusBar()
         setHomeAlignment()
@@ -357,6 +377,8 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateHomeScreen() {
+        binding.mainLayout.favouriteDrag?.cancel()
+        scheduleExpiry()
         val ctx = requireContext()
         populateDateTime()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) populateScreenTime()
@@ -577,7 +599,8 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
         populateHomeScreen()
     }.show()
 
-    internal fun pin(app: AppModel) {
+    internal fun pin(app: AppModel, until: Long = 0L) {
+        prefs.expireFavourites()
         val limit = Constants.MAX_FAVOURITES
         val existing = (1..limit).firstOrNull { favourite(it)?.ref == app.ref }
         val n = existing ?: (1..limit).firstOrNull { !prefs.hasFavourite(it) }
@@ -585,7 +608,11 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
             requireContext().showToast("All $limit favourites are in use. Hold one to replace it.")
             return
         }
-        if (!prefs.hasFavourite(n)) prefs.saveFavourite(n, app)
+        if (existing == null) prefs.saveFavourite(n, app, until)
+        else if (until != 0L && prefs.favouriteUntil(n) == 0L) {
+            requireContext().showToast("Already a permanent favourite")
+            return
+        } else prefs.setFavouriteUntil(n, until)
         closeDrawer()
         populateHomeScreen()
     }
@@ -595,6 +622,11 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
     internal fun changeIcon(app: AppModel) = appearance.iconAssistant(app)
 
     internal fun inPlayer(note: android.service.notification.StatusBarNotification) = listening.displays(note)
+
+    private fun rightSwipe(slot: Int) {
+        val action = QuickAction.decode(prefs.rightAction(slot))
+        if (action == null || favourite(slot) == null) popup(slot) else runAction(action)
+    }
 
     private fun popup(n: Int) {
         val app = favourite(n) ?: return editFavourite(n)
@@ -613,15 +645,18 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
                 row("Open folder") { folders.open(app) }
             } else if (app != null) {
                 row("Pop-up and shortcuts") { popup(n) }
-                row("Change icon") { changeIcon(app) }
             }
             val filled = (1..Constants.MAX_FAVOURITES).filter { prefs.hasFavourite(it) }
             fun move(to: Int?) {
-                prefs.moveFavourite(n, to)
+                changeFavourites(if (to == null) "Favourite removed" else "Favourite moved") {
+                    prefs.moveFavourite(n, to)
+                }
                 populateHomeScreen()
             }
-            filled.lastOrNull { it < n }?.let { row("Move up") { move(it) } }
-            filled.firstOrNull { it > n }?.let { row("Move down") { move(it) } }
+            row("Edit favourites") { editFavourites() }
+            row("Replace") { showAppList(n) }
+            row("Remove from favourites") { move(null) }
+            divider()
             if (app is AppModel.Folder) row("Rename folder") { folders.rename(app) }
             else if (app != null) row("Rename") {
                 val field = android.widget.EditText(requireContext()).apply {
@@ -631,13 +666,39 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
                 }
                 HomeDialog(requireContext()).setTitle("Rename favourite").setInput(field)
                     .setPositiveButton(android.R.string.ok) { _, _ ->
-                        prefs.renameFavourite(n, field.text.toString().trim().ifBlank { app.appLabel })
+                        changeFavourites("Favourite renamed") {
+                            prefs.renameFavourite(n, field.text.toString().trim().ifBlank { app.appLabel })
+                        }
                         populateHomeScreen()
                     }.setNegativeButton(android.R.string.cancel, null).show()
             }
-            row("Edit favourites") { editFavourites() }
-            row("Replace") { showAppList(n) }
-            row("Remove from favourites") { move(null) }
+            if (app != null) {
+                if (app !is AppModel.Folder && personal.iconStyle != IconStyle.NONE) {
+                    row("Change icon") { changeIcon(app) }
+                }
+                val swipe = QuickAction.decode(prefs.rightAction(n))
+                val label = if (swipe == null) "Pop-up and shortcuts"
+                    else swipe.description(this@HomeFragment) ?: "Unavailable"
+                row("Swipe right   ·   $label") {
+                    fun assign(action: QuickAction?) {
+                        if (favourite(n)?.ref == app.ref) {
+                            changeFavourites("Swipe updated") { prefs.setRightAction(n, action?.encode()) }
+                        }
+                    }
+                    ActionPicker(this@HomeFragment).choose("Swipe right", { assign(null) }, ::assign)
+                }
+                val until = prefs.favouriteUntil(n)
+                row(if (until == 0L) "Make temporary" else "Temporary favourite") {
+                    requireContext().pinDuration(until) { end ->
+                        if (favourite(n)?.ref == app.ref) {
+                            changeFavourites("Favourite updated") { prefs.setFavouriteUntil(n, end) }
+                            scheduleExpiry()
+                        }
+                    }
+                }
+            }
+            filled.lastOrNull { it < n }?.let { row("Move up") { move(it) } }
+            filled.firstOrNull { it > n }?.let { row("Move down") { move(it) } }
         }.show()
     }
 
@@ -661,6 +722,10 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun homeAppClicked(location: Int) {
+        if (prefs.expireFavourites()) {
+            populateHomeScreen()
+            if (!prefs.hasFavourite(location)) return
+        }
         if (!prefs.hasFavourite(location)) return editFavourites()
         val app = favourite(location) ?: return popup(location)
         if (app is AppModel.Folder) return folders.open(app)
@@ -857,11 +922,15 @@ class HomeFragment : LauncherFragment(), View.OnClickListener, View.OnLongClickL
 
     override fun onDestroyView() {
         pendingEditor = null
+        binding.root.removeCallbacks(expirePins)
+        binding.mainLayout.favouriteDrag?.cancel()
+        binding.mainLayout.favouriteDrag = null
         binding.mainLayout.motion?.dispose()
         binding.mainLayout.motion = null
         binding.mainLayout.closeDrawer = null
         super.onDestroyView()
         slots.forEach { it.cancelIcon() }
+        slots = emptyList()
         binding.suggestions.children.filterIsInstance<TextView>().forEach { it.cancelIcon() }
         _binding = null
     }

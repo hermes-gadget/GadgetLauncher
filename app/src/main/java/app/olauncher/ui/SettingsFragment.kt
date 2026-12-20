@@ -214,6 +214,15 @@ class SettingsFragment : LauncherFragment(), View.OnClickListener, View.OnLongCl
             }
         }
         binding.editFavourites.setOnClickListener { FavouriteEditor(this).show() }
+        binding.searchCommands.setOnClickListener { ActionPicker(this).commands() }
+        binding.backupRestore.setOnClickListener { backup.show() }
+        binding.homeProfiles.setOnClickListener {
+            ProfileMenu(this) {
+                populateAlignment()
+                populateDateTime()
+                viewModel.refreshHome(true)
+            }.show()
+        }
         binding.audioApps.setOnClickListener { chooseAudioApps() }
         binding.timeReminders.setOnClickListener { breaks.show() }
         binding.pauseApps.setOnClickListener { choosePausedApps() }
@@ -241,7 +250,7 @@ class SettingsFragment : LauncherFragment(), View.OnClickListener, View.OnLongCl
         binding.appThemeText.setOnClickListener(this)
 
         binding.privacy.setOnClickListener(this)
-        for (control in listOf(binding.accent, binding.dateTime, binding.alignment, binding.chooseWallpaper,
+        for (control in listOf(binding.homeProfiles, binding.accent, binding.dateTime, binding.alignment, binding.chooseWallpaper,
             binding.appThemeText, binding.listAlignment, binding.swipeLeftApp, binding.swipeRightApp,
             binding.buttonTap, binding.buttonSwipe)) {
             val row = control.parent as ViewGroup
@@ -254,6 +263,16 @@ class SettingsFragment : LauncherFragment(), View.OnClickListener, View.OnLongCl
     }
 
     private val gallery = ThemeGallery(this) { populateAccent() }
+    private val backup = BackupMenu(this)
+
+    internal fun onBackupRestored() {
+        val host = requireActivity()
+        viewModel.getAppList()
+        viewModel.refreshHome(true)
+        findNavController().popBackStack(R.id.mainFragment, false)
+        host.showToast("Backup restored")
+        host.recreate()
+    }
     private val breaks = BreakSettings(this)
 
     private fun initObservers() {
@@ -473,6 +492,8 @@ class SettingsFragment : LauncherFragment(), View.OnClickListener, View.OnLongCl
     }
 
     private fun populateAlignment() {
+        val profiles = HomeProfiles(requireContext())
+        binding.homeProfiles.text = profiles.names[profiles.active]
         val options = alignmentOptions().toMap()
         val home = options[prefs.homeAlignment] ?: getString(R.string.left)
         binding.alignment.text = if (prefs.homeBottomAlignment) getString(R.string.bottom_alignment_summary, home) else home

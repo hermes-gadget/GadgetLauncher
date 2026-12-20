@@ -81,7 +81,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
-            in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_HOME_APP_8 -> {
+            in 1..Constants.MAX_FAVOURITES -> {
                 prefs.saveFavourite(flag, appModel)
                 refreshHome(false)
             }
